@@ -386,6 +386,20 @@ object GuidanceStepNavigator {
             return WrongScreenDiagnosis.OnTrack
         }
 
+        val overlayBlocker = BlockerDetector.detect(snapshot, steps[currentIndex].labels)
+        if (overlayBlocker != null && overlayBlocker.kind in setOf(
+                BlockerDetector.Kind.PERMISSION_DIALOG,
+                BlockerDetector.Kind.NOTIFICATION_SHADE,
+                BlockerDetector.Kind.PIP_WINDOW,
+                BlockerDetector.Kind.HEADS_UP_BANNER,
+            )
+        ) {
+            return WrongScreenDiagnosis.UnexpectedDialog(
+                overlayBlocker.dismissElementId.orEmpty(),
+                overlayBlocker.dismissLabel ?: "Dismiss",
+            )
+        }
+
         val expectedPkg = steps[currentIndex].expectedPackage
             ?: expectedAppPackage
             ?: steps.firstNotNullOfOrNull { it.expectedPackage }
@@ -397,9 +411,11 @@ object GuidanceStepNavigator {
             return WrongScreenDiagnosis.LeftTargetApp(expectedPkg, snapshot.packageName)
         }
 
-        val dismiss = StepResolver.resolveDialogDismissTarget(snapshot, steps[currentIndex].labels)
-        if (dismiss != null) {
-            return WrongScreenDiagnosis.UnexpectedDialog(dismiss.first, dismiss.second)
+        if (overlayBlocker != null) {
+            return WrongScreenDiagnosis.UnexpectedDialog(
+                overlayBlocker.dismissElementId.orEmpty(),
+                overlayBlocker.dismissLabel ?: "Dismiss",
+            )
         }
 
         val backtrackIdx = findBacktrackIndex(steps, currentIndex, snapshot)

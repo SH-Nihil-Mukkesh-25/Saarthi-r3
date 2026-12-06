@@ -25,6 +25,7 @@ import ai.saarthi.resolve.BackNavigation
 import ai.saarthi.resolve.ClickAttributor
 import ai.saarthi.resolve.EscalationLadder
 import ai.saarthi.resolve.GuidanceConfig
+import ai.saarthi.resolve.LiveBoundsTracker
 import ai.saarthi.resolve.LocalNavGraph
 import ai.saarthi.resolve.PathVerifier
 import ai.saarthi.resolve.PostContext
@@ -169,6 +170,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private var liveAgentMode = false
     private var cardVisible = true
     private var isTransitioningStep = false
+    private var lastEventWasContentChangeOnly = false
     private var lastLiveScreenSigSent: String? = null
     private var lastLiveSpokenKey: String? = null
     private val latestPxBoundsBySnapshot = LinkedHashMap<String, List<RectF>>()
@@ -1112,7 +1114,12 @@ class SaarthiAccessibilityService : AccessibilityService() {
         v2LastLadderMs = nowMs
         val scrollables = snap.appNodes().filter { it.scrollable }
         scrollables.firstOrNull()?.let { scrollHintState.onContainer(it.canScrollForward, it.canScrollBackward) }
-        val exhausted = scrollHintState.exhausted ||
+        val scrollRepeated = if (ctrl.ladder.current == EscalationLadder.Rung.SCROLL_HINT) {
+            scrollHintState.onScreenAfterScroll(ScrollHintState.computeScrollHash(snap.appNodes()))
+        } else {
+            false
+        }
+        val exhausted = scrollHintState.exhausted || scrollRepeated ||
             (scrollables.isNotEmpty() && scrollables.none { it.canScrollForward || it.canScrollBackward })
         val ctx = EscalationLadder.Context(
             hasScrollableContainer = scrollables.isNotEmpty(),
@@ -1488,6 +1495,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
             event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
         if (!relevant) return
 
+        lastEventWasContentChangeOnly =
+            event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         val isWin = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         val curWinClass = if (isWin) event.className?.toString() else null
 
@@ -2162,6 +2171,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
             }
         }
 
+        val prevMatchedBoundsForLive = lastMatchedBounds
         lastMatchedBounds = if (sensitiveHold) null else matchedBounds
         if (!sensitiveHold && matchedBounds != null) {
             lastAttributedTargetBounds = RectF(matchedBounds)
@@ -2200,7 +2210,13 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val rWin = primaryRootWinClass
         val rSnapId = latestFastSnap?.snapshotId ?: "live_${System.currentTimeMillis()}"
         val resolvedNull = matchedBounds == null
-        if (legacy && nodesToRedact != null && rPkg != null &&
+        val boundsDecision = LiveBoundsTracker.realignAndroidRectsOnContentChanged(
+            previousBounds = prevMatchedBoundsForLive,
+            updatedBounds = matchedBounds,
+            initialScreenSent = lastLiveScreenSigSent != null,
+            triggeredByContentChangeOnly = lastEventWasContentChangeOnly,
+        )
+        if (legacy && nodesToRedact != null && rPkg != null && boundsDecision.shouldCallBackend &&
             (planAheadExecutor != null || streamClient != null || backendClient != null || (visualFallbackEnabled && resolvedNull))
         ) {
             redactionJob?.cancel()

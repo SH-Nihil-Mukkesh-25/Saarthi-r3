@@ -65,11 +65,38 @@ class ScrollHintState {
     var reversed: Boolean = false
         private set
     private var targetSeenWhileScrolling = false
+    private var lastPostScrollHash: String? = null
+    private var scrollLoopStopped = false
 
     fun start(hint: ai.saarthi.net.model.ScrollHint) {
         direction = if (hint == ai.saarthi.net.model.ScrollHint.UP) Dir.UP else Dir.DOWN
         reversed = false
         targetSeenWhileScrolling = false
+        lastPostScrollHash = null
+        scrollLoopStopped = false
+    }
+
+    /** Records a post-scroll content hash and returns true when unchanged screen repeats -> loop stopped. */
+    fun onScreenAfterScroll(screenHash: String): Boolean {
+        if (screenHash.isBlank()) return false
+        if (lastPostScrollHash == screenHash) {
+            scrollLoopStopped = true
+            reversed = true
+            return true
+        }
+        lastPostScrollHash = screenHash
+        return false
+    }
+
+    companion object {
+        fun computeScrollHash(nodes: List<ai.saarthi.screen.SnapNode>): String =
+            nodes.filter { it.visible }
+                .take(40)
+                .joinToString("|") { n ->
+                    val top = if (n.boundsNorm.size >= 2) "%.2f".format(n.boundsNorm[1]) else ""
+                    val lbl = (n.text ?: n.desc ?: "").take(24)
+                    "$lbl@$top"
+                }
     }
 
     /** Returns true when the direction flipped (end of list reached). */
@@ -95,5 +122,5 @@ class ScrollHintState {
         return true
     }
 
-    val exhausted: Boolean get() = reversed
+    val exhausted: Boolean get() = reversed || scrollLoopStopped
 }

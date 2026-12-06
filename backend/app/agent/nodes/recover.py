@@ -116,10 +116,83 @@ def extract_screen_header(snap: ScreenSnapshot) -> str | None:
     return None
 
 
+def _detect_blocker(snap: ScreenSnapshot) -> tuple[str, str, str | None] | None:
+    """Detect overlay/system blockers (P-5): permission, shade, heads-up, PiP, rating, update."""
+    pkg_low = (snap.package or "").lower()
+    joined = " ".join(
+        f"{el.text or ''} {el.desc or ''} {el.view_id or ''}".lower()
+        for el in snap.elements
+    )
+
+    if pkg_low in (
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+    ) or (
+        "while using the app" in joined
+        or ("don't allow" in joined and "allow" in joined)
+        or ("allow" in joined and "to access" in joined)
+    ):
+        choice_id: str | None = None
+        choice_lbl = "While using the app"
+        for el in snap.elements:
+            if not (el.visible and (el.clickable or el.clickable_ancestor_id)):
+                continue
+            lbl = (el.text or el.desc or "").strip()
+            low = lbl.lower()
+            if any(
+                k in low
+                for k in ("while using the app", "only this time", "allow", "don't allow")
+            ):
+                choice_id = el.id
+                choice_lbl = lbl
+                break
+        return "permission_dialog", choice_lbl, choice_id
+
+    for el in snap.elements:
+        vid = (el.view_id or "").lower()
+        lbl = (el.text or el.desc or "").lower()
+        if "pip" in vid or "picture_in_picture" in vid or "pip window" in lbl:
+            is_act = el.visible and (el.clickable or el.clickable_ancestor_id)
+            close_id = el.id if is_act else None
+            return "pip_window", (el.text or el.desc or "Close"), close_id
+
+    for el in snap.elements:
+        vid = (el.view_id or "").lower()
+        top_band = len(el.bounds_norm) >= 4 and el.bounds_norm[3] <= 0.28
+        if ("heads_up" in vid or ("notification" in vid and top_band)) and el.visible:
+            return "heads_up_banner", "notification", None
+
+    if pkg_low == "com.android.systemui" or "clear all" in joined:
+        clear_id = None
+        for el in snap.elements:
+            if not (el.visible and (el.clickable or el.clickable_ancestor_id)):
+                continue
+            if (el.text or el.desc or "").strip().lower() in ("clear all", "dismiss"):
+                clear_id = el.id
+                break
+        return "notification_shade", "Clear all", clear_id
+
+    if any(k in joined for k in ("how was your trip", "rate your", "enjoying", "★", "review app")):
+        dismiss_id, dismiss_lbl = find_dialog_dismiss_element(snap)
+        if dismiss_lbl:
+            return "rating_sheet", dismiss_lbl, dismiss_id
+
+    if any(k in joined for k in ("update available", "new version", "update app", "what's new")):
+        dismiss_id, dismiss_lbl = find_dialog_dismiss_element(snap)
+        if dismiss_lbl:
+            return "update_sheet", dismiss_lbl, dismiss_id
+
+    return None
+
+
 def _diagnose_deviation(
     snap: ScreenSnapshot, expected_package: str
 ) -> tuple[str, str, str | None]:
     """Deterministic diagnosis of deviations returning (kind, detail, element_id)."""
+    blocker = _detect_blocker(snap)
+    if blocker is not None:
+        return blocker
+
     labels_lower = {
         (el.text or el.desc or "").strip().lower() for el in snap.elements
     }
@@ -180,10 +253,25 @@ def _localized_recovery_copy(
                 "நீங்கள் செயலியை விட்டு வெளியேறிவிட்டீர்கள். மீண்டும் திறக்கட்டுமா?",
                 "செயலியை விட்டு வெளியேறிவிட்டீர்கள். மீண்டும் திறக்கலாமா?",
             )
-        if kind == "unexpected_dialog":
+        if kind in ("unexpected_dialog", "rating_sheet", "update_sheet"):
             return (
                 f"ஒரு பாப்-அப் வந்துள்ளது. '{detail}'-ஐத் தட்டவும்.",
                 f"பாப்-அப் வந்துள்ளது. அதை மூட '{detail}' தட்டவும்.",
+            )
+        if kind == "pip_window":
+            return (
+                "ஒரு சிறிய வீடியோ சாளரம் திரையை மறைக்கிறது. அதை மூடவும்.",
+                "சிறிய வீடியோ (PiP) சாளரத்தை மூடவும்.",
+            )
+        if kind in ("heads_up_banner", "notification_shade"):
+            return (
+                "அறிவிப்புப் பலகை வந்துள்ளது. மேலே தள்ளி அதை மூடவும்.",
+                "notification-ஐ மேலே தள்ளி மூடவும்.",
+            )
+        if kind == "permission_dialog":
+            return (
+                f"அனுமதி கேட்கிறது. '{detail}' அல்லது 'Don't allow' தேர்ந்தெடுக்கவும்.",
+                f"அனுமதி: '{detail}' தேர்ந்தெடுக்கவும்.",
             )
         if kind in ("neighbour_item", "wrong_subscreen"):
             where = detail or "வேறு திரை"
@@ -217,10 +305,25 @@ def _localized_recovery_copy(
                 "आप ऐप से बाहर आ गए हैं। क्या मैं इसे फिर से खोलूँ?",
                 "आप ऐप से बाहर आ गए हैं। क्या मैं फिर से खोलूँ?",
             )
-        if kind == "unexpected_dialog":
+        if kind in ("unexpected_dialog", "rating_sheet", "update_sheet"):
             return (
                 f"एक पॉप-अप आया है। बंद करने के लिए '{detail}' दबाएँ।",
                 f"पॉप-अप आया है। बंद करने के लिए '{detail}' दबाएँ।",
+            )
+        if kind == "pip_window":
+            return (
+                "एक छोटा वीडियो स्क्रीन ढक रहा है। कृपया इसे बंद करें।",
+                "छोटा वीडियो (PiP) विंडो बंद करें।",
+            )
+        if kind in ("heads_up_banner", "notification_shade"):
+            return (
+                "नोटिफिकेशन पैनल ऊपर दिख रहा है। इसे ऊपर स्वाइप कर हटाएँ।",
+                "notification हटाने के लिए ऊपर स्वाइप करें।",
+            )
+        if kind == "permission_dialog":
+            return (
+                f"अनुमति पूछ रहा है। '{detail}' या 'Don't allow' चुनें।",
+                f"अनुमति संवाद: '{detail}' चुनें।",
             )
         if kind in ("neighbour_item", "wrong_subscreen"):
             where = detail or "दूसरी स्क्रीन"
@@ -254,10 +357,25 @@ def _localized_recovery_copy(
                 "Neenga app-la irundhu veliya vandhutteenga. Thirumba thirakkatta?",
                 "You left the app. Tap to open it again?",
             )
-        if kind == "unexpected_dialog":
+        if kind in ("unexpected_dialog", "rating_sheet", "update_sheet"):
             return (
                 f"Oru popup vandhirukku. '{detail}' thodunga.",
                 f"A popup appeared. Tap '{detail}' to dismiss it.",
+            )
+        if kind == "pip_window":
+            return (
+                "Oru chinna video window screen-a maraikkudhu. Adha close pannunga.",
+                "Close or drag away the small video window.",
+            )
+        if kind in ("heads_up_banner", "notification_shade"):
+            return (
+                "Notification banner mela irukku. Mela swipe panni close pannunga.",
+                "Swipe up to dismiss the notification panel.",
+            )
+        if kind == "permission_dialog":
+            return (
+                f"Permission kekkudhu. '{detail}' thodunga.",
+                f"Permission popup: tap '{detail}' or deny.",
             )
         if kind in ("neighbour_item", "wrong_subscreen"):
             where = detail or "another screen"
@@ -291,10 +409,30 @@ def _localized_recovery_copy(
             "You left the app. Shall I open it again?",
             "We left the app. Shall I open it again?",
         )
-    if kind == "unexpected_dialog":
+    if kind in ("unexpected_dialog", "rating_sheet", "update_sheet"):
         return (
             f"A popup appeared. Tap '{detail}' to close it.",
             f"A popup appeared. Tap '{detail}' to dismiss it.",
+        )
+    if kind == "pip_window":
+        return (
+            "A small floating video window is on screen. Close or drag it away.",
+            "Close the small floating video window to continue.",
+        )
+    if kind == "heads_up_banner":
+        return (
+            "A notification banner appeared at the top. Wait or swipe it up.",
+            "Swipe up to dismiss the notification banner.",
+        )
+    if kind == "notification_shade":
+        return (
+            "The notification panel is open. Swipe up to close notifications.",
+            "Swipe up or tap Clear all to close the notification panel.",
+        )
+    if kind == "permission_dialog":
+        return (
+            f"Permission dialog shown. Tap '{detail}' if you trust this app.",
+            f"Permission prompt: choose '{detail}' or Don't allow.",
         )
     if kind in ("neighbour_item", "wrong_subscreen"):
         where = detail or "a different screen"
@@ -366,7 +504,37 @@ async def recover_node(state: SessionState) -> dict[str, Any]:
         }
 
     if diagnosis == "unexpected_dialog":
-        sp, cap = _localized_recovery_copy(lang, "unexpected_dialog", detail)
+        sp, cap = _localized_recovery_copy(lang, diagnosis, detail)
+        return {
+            "phase": "recovering",
+            "directive": SpeakDirective(
+                speech_text=sp,
+                caption_text=cap,
+            ).model_dump(),
+        }
+
+    if diagnosis in (
+        "rating_sheet",
+        "update_sheet",
+        "pip_window",
+        "heads_up_banner",
+        "notification_shade",
+        "permission_dialog",
+    ):
+        sp, cap = _localized_recovery_copy(lang, diagnosis, detail)
+        if target_el_id is not None:
+            return {
+                "phase": "recovering",
+                "directive": GuideStepDirective(
+                    snapshot_id=snap.snapshot_id,
+                    step_id=f"recover_blocker_{state.current_step}",
+                    step_index=state.current_step + 1,
+                    step_total=max(len(plan.steps), 1),
+                    target_id=target_el_id,
+                    speech_text=sp,
+                    caption_text=cap,
+                ).model_dump(),
+            }
         return {
             "phase": "recovering",
             "directive": SpeakDirective(

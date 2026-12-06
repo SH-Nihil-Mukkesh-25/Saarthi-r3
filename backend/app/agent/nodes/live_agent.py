@@ -499,6 +499,17 @@ def _decision_to_directive(
         return CompleteDirective(speech_text=msg, caption_text=msg).model_dump()
 
     if decision.action in ("scroll_down", "scroll_up"):
+        recent_scrolls = sum(
+            1
+            for s in state.steps_done[-2:]
+            if s.startswith(("scroll_down:", "scroll_up:"))
+        )
+        if recent_scrolls >= 2:
+            return AskDirective(
+                speech_text="I scrolled already, but didn't find it. Should we go Back?",
+                caption_text="Screen stayed unchanged after scrolling. Go Back or clarify?",
+                chips=["Back", "Stop"],
+            ).model_dump()
         direction: Literal["up", "down"] = (
             "down" if decision.action == "scroll_down" else "up"
         )

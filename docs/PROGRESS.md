@@ -404,6 +404,21 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `python -m mypy` on all 5 production Python modules -> `Success: no issues found in 5 source files`.
   - `python -m pytest tests/agent/` -> `100 passed in 18.91s` (0 failed, 0 skipped).
 
+---
+
+## b1c — P-5 Blocker Detection & P-6 Live Bounds Tracking / Scroll Hash (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-06
+- **Summary:**
+  - **P-5 (Blocker detection, guide-only):** Added `BlockerDetector` (`mobile/android/app/src/main/kotlin/ai/saarthi/resolve/BlockerDetector.kt`), wired into `GuidanceStepNavigator.diagnoseWrongScreen` before `LeftTargetApp` for overlay blockers, and added `_detect_blocker` + localized EN/TA/HI/`ta_mixed` copy in `backend/app/agent/nodes/recover.py` to classify rating sheets, update sheets, PiP windows, heads-up banners, notification shade, and permission dialogs cleanly so Saarthi guides the user to dismiss/skip or close without performing clicks/actions.
+  - **P-6 (Local bounds tracking & scroll-loop hash):** Added `LiveBoundsTracker` (`mobile/android/app/src/main/kotlin/ai/saarthi/resolve/LiveBoundsTracker.kt`) and wired `lastEventWasContentChangeOnly` in `SaarthiAccessibilityService` so `TYPE_WINDOW_CONTENT_CHANGED` realigns shifted target highlight boxes locally without firing redundant backend `SCREEN_CHANGED` RPCs. Added `ScrollHintState.onScreenAfterScroll` + `computeScrollHash` in `EscalationLadder.kt` and consecutive-scroll cutoff in `live_agent.py` to break scroll loops cleanly into an honest `ASK`.
+- **Verification:**
+  - `ruff check` on `recover.py`, `live_agent.py`, `tests/agent/test_blocker_recovery.py` -> PASS; `python -m mypy` on `recover.py`, `live_agent.py` -> `Success: no issues found in 2 source files`.
+  - `python -m pytest tests/agent/` -> `107 passed in 14.35s` (0 failed, 0 skipped).
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 2m 9s` (`41` suites, `224` tests, `0` failures, `0` skipped).
+  - Guide-only grep (`performAction|dispatchGesture|performGlobalAction`) -> 0 violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Trigger a permission dialog, notification shade pull-down, YouTube PiP window, and dynamic banner content shift on a real Android phone during Guided Mode; confirm the highlight tracks shifted controls without backend calls and blockers guide user dismissal cleanly.
+
 
 
 
