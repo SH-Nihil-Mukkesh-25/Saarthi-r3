@@ -608,7 +608,9 @@ class SaarthiBackendApi {
           .toList();
       final compatible =
           !_hasDirectionConflict(message, goal, steps) &&
-          (pkgHint == null || packPkg.isEmpty || pkgHint == packPkg);
+          (pkgHint != null
+              ? (packPkg.isEmpty || pkgHint == packPkg)
+              : status != BackendStatus.rateLimited);
       if (compatible && steps.isNotEmpty && packPkg.isNotEmpty) {
         return GuidancePlan(
           replyText: goal,
@@ -1044,7 +1046,8 @@ class SaarthiBackendApi {
     final directiveCaption = (directive['caption_text'] as String?) ??
         (directive['speech_text'] as String?);
     final captionLower = (directiveCaption ?? '').toLowerCase();
-    final isQuickMode = captionLower.contains('quick guide mode') ||
+    final isQuickMode = data['rate_limited'] == true ||
+        captionLower.contains('quick guide mode') ||
         captionLower.contains('rate limit');
     if (isQuickMode && _status == BackendStatus.connected) {
       _status = BackendStatus.rateLimited;
@@ -1177,6 +1180,7 @@ class SaarthiBackendApi {
 
     if (directiveType == 'ASK' ||
         directiveType == 'HOLD' ||
+        data['rate_limited'] == true ||
         _isInformationalQuestion(message) ||
         (directiveType == 'SPEAK' && data['app_package'] == null) ||
         (!serverLiveActive && data['app_package'] == null)) {

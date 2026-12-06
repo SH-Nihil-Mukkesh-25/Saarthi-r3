@@ -34,13 +34,13 @@ from app.agent.schemas import (
 from app.agent.state import SessionState
 from app.core.config import get_settings
 from app.db.database import get_session_factory
-from app.integrations.groq_client import call_groq_structured
+from app.integrations.groq_client import GroqRateLimitedError, call_groq_structured
+from app.nav.app_map import has_app_map, plan_from_app_map
 from app.nav.fallbacks import (
     get_quick_settings_tile_hints,
     get_seed_hints_for_live_agent,
     get_settings_search_fallback_hints,
 )
-from app.nav.app_map import has_app_map, plan_from_app_map
 from app.nav.memory import (
     plan_from_subtask_graph,
     search_task_memory,
@@ -485,6 +485,8 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
                         if hits:
                             kb_score = hits[0].score
                         break
+        except GroqRateLimitedError:
+            raise
         except Exception:
             kb_result = None
             mem_hit = None
@@ -582,6 +584,8 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
                         language=state.prefs.language,
                         oem=state.oem,
                     )
+        except GroqRateLimitedError:
+            raise
         except Exception:
             subtask_hints = []
     if not subtask_hints:
@@ -842,7 +846,10 @@ async def confirm_node(state: SessionState) -> dict[str, Any]:
         # Intent echo <= 15 words, single active language
         lang = state.prefs.language
         echo_caption = _natural_confirm_text(
-            lang, _readable_goal(state.goal, plan.goal), _app_display_name(state.app, plan), len(plan.steps)
+            lang,
+            _readable_goal(state.goal, plan.goal),
+            _app_display_name(state.app, plan),
+            len(plan.steps),
         )
         echo_speech = echo_caption
         chips = {

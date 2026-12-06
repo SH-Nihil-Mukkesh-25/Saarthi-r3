@@ -524,4 +524,52 @@ void main() {
     expect(map['action'], 'TAP');
     expect(map.containsKey('expected_dialogs'), isFalse);
   });
+
+  test('rate_limited response and 429 never fall back to WhatsApp pack for other apps', () async {
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/v1/health/live') {
+        return http.Response(jsonEncode({'status': 'ok'}), 200);
+      }
+      if (request.url.path == '/v1/devices/register') {
+        return http.Response(jsonEncode({'device_token': 'tok_429'}), 201);
+      }
+      if (request.url.path == '/v1/sessions') {
+        return http.Response(jsonEncode({'session_id': 'sess_429'}), 201);
+      }
+      if (request.url.path == '/v1/sessions/sess_429/events') {
+        return http.Response(
+          jsonEncode({
+            'event_seq': 1,
+            'rate_limited': true,
+            'retry_after_s': 8,
+            'directive': {
+              'type': 'SPEAK',
+              'speech_text': 'Helper is busy right now. Try again in 8 seconds.',
+              'caption_text': 'Helper is busy right now. Try again in 8 seconds.',
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('not found', 404);
+    });
+
+    final api = SaarthiBackendApi(
+      client: mockClient,
+      isEmulatorOverride: false,
+      offlinePackMatcher: (q, {String? appPackage, String language = 'en'}) async => {
+        'packageName': 'com.whatsapp',
+        'goal': 'WhatsApp font size',
+        'steps': [
+          {'caption': 'Tap More options', 'speech': 'Tap More options', 'targetLabel': 'More'},
+        ],
+      },
+    );
+
+    final plan = await api.sendUtterance('play music playlist', AppLanguage.en);
+    expect(plan.backendStatus, equals(BackendStatus.rateLimited));
+    expect(plan.appPackage, isNull);
+    expect(plan.steps, isEmpty);
+    expect(plan.replyText.toLowerCase(), contains('busy'));
+  });
 }

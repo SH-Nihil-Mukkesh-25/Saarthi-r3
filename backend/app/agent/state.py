@@ -60,4 +60,13 @@ class SessionState(BaseModel):
     device_apps: list[dict[str, str]] = Field(default_factory=list)
     answer_speech: str | None = None
     answer_caption: str | None = None
+    token_usage: dict[str, int] = Field(
+        default_factory=lambda: {
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "calls": 0,
+            "rate_limit_hits": 0,
+        }
+    )
     visual_image_bytes: bytes | None = Field(default=None, exclude=True)

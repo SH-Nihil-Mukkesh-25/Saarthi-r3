@@ -182,6 +182,24 @@ MESSAGE_CATALOGUE: dict[str, dict[str, dict[str, str]]] = {
             "caption": "त्वरित गाइड मोड चालू है।",
         },
     },
+    "rate_limited_honest": {
+        "ta_mixed": {
+            "speech": "Helper ippo busy-a irukku. Konjam neram kalichu thirumba kelunga.",
+            "caption": "Helper is busy right now. Try again shortly.",
+        },
+        "ta": {
+            "speech": "உதவியாளர் இப்போது பிஸியாக உள்ளார். சற்று நேரத்தில் மீண்டும் கேளுங்கள்.",
+            "caption": "உதவியாளர் இப்போது பிஸியாக உள்ளார். சற்று காத்திருக்கவும்.",
+        },
+        "en": {
+            "speech": "Saarthi is busy right now. Please wait a few seconds and try again.",
+            "caption": "Helper is busy right now. Try again in a few seconds.",
+        },
+        "hi": {
+            "speech": "सहायक अभी व्यस्त है। कुछ सेकंड बाद फिर से कोशिश करें।",
+            "caption": "सहायक अभी व्यस्त है। कृपया थोड़ी देर में पूछें।",
+        },
+    },
     "stop": {
         "ta_mixed": {
             "speech": "Sari, nirutharen. Udhavi venumna mic-a thodunga.",

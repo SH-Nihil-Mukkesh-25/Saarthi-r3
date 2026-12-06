@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     groq_vision_model: str = "qwen/qwen3.8-27b"
     groq_temperature: float = 0.1
-    llm_intent_timeout_seconds: float = 2.5
+    llm_intent_timeout_seconds: float = 4.5
     llm_resolve_timeout_seconds: float = 3.0
     llm_plan_timeout_seconds: float = 5.0
     groq_plan_timeout_seconds: float = 5.0

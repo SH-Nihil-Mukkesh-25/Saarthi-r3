@@ -104,13 +104,17 @@ async def health_ready() -> JSONResponse:
         for key, val in checks.items()
         if key != "db"
     )
-    llm_state = get_llm_client().health_state()
+    llm_client = get_llm_client()
+    llm_state = llm_client.health_state()
+    metrics_fn = getattr(llm_client, "metrics_snapshot", None)
+    llm_metrics = metrics_fn() if callable(metrics_fn) else {}
     payload: dict[str, Any] = {
         "status": "down" if not db_ok else ("degraded" if degraded else "ok"),
         "degraded": degraded,
         "checks": checks,
         "models": llm_state.active_models,
         "vision_enabled": llm_state.vision_enabled,
+        "llm_metrics": llm_metrics,
     }
     code = status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE
     return JSONResponse(content=payload, status_code=code)

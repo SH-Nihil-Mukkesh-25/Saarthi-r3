@@ -531,6 +531,8 @@ class EventResponse(BaseModel):
     high_level_plan: list[str] = Field(default_factory=list)
     live_agent_active: bool = False
     settings_action: str | None = None
+    rate_limited: bool = False
+    retry_after_s: int | None = None
 
 
 class ErrorDetail(BaseModel):

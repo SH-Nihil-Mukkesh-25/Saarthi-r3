@@ -68,6 +68,7 @@ from app.db.models import (
 )
 from app.db.models import Session as DbSession
 from app.integrations.groq_client import GroqRateLimitedError, call_groq_structured
+from app.llm.groq import get_turn_usage, reset_turn_usage
 from app.nav.freshness import check_version_staleness, record_consented_field_outcome
 from app.nav.graph import build_nav_graph_subset
 from app.nav.ingest import detect_pii_reason
@@ -266,18 +267,41 @@ async def _run_agent(
     if event.control:
         state.control_command = event.control.command
 
+    reset_turn_usage()
     try:
         out_dict = await _GRAPH.ainvoke(state)
-    except GroqRateLimitedError:
-        msg = get_message("fast_path_only", state.prefs.language)
+    except GroqRateLimitedError as exc:
+        turn_u = get_turn_usage()
+        merged_u = dict(state.token_usage)
+        for k, v in turn_u.items():
+            merged_u[k] = merged_u.get(k, 0) + v
+        state.token_usage = merged_u
+        await store.save(session_id, state)
+        if cp_row is not None:
+            cp_row.checkpoint_json = state.model_dump_json()
+
+        wait_s = max(1, int(round(exc.retry_after or 5.0)))
+        msg = get_message("rate_limited_honest", state.prefs.language)
+        speech_txt = msg["speech"]
+        caption_txt = msg["caption"]
+        if state.prefs.language == "en":
+            caption_txt = f"Helper is busy right now. Try again in {wait_s} seconds."
+            speech_txt = caption_txt
         return EventResponse(
             event_seq=event.event_seq,
+            rate_limited=True,
+            retry_after_s=wait_s,
             directive=SpeakDirective(
-                speech_text=msg["speech"],
-                caption_text=msg["caption"],
+                speech_text=speech_txt,
+                caption_text=caption_txt,
             ),
         )
     new_state = SessionState.model_validate(out_dict)
+    turn_u = get_turn_usage()
+    merged_u = dict(new_state.token_usage)
+    for k, v in turn_u.items():
+        merged_u[k] = merged_u.get(k, 0) + v
+    new_state.token_usage = merged_u
     await store.save(session_id, new_state)
     if cp_row is not None:
         cp_row.checkpoint_json = new_state.model_dump_json()

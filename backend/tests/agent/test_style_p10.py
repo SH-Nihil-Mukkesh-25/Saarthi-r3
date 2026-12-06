@@ -135,8 +135,13 @@ async def test_groq_429_returns_fast_path_only_message_h5() -> None:
                     },
                 )
             assert resp.status_code == 200
-            assert resp.json()["directive"]["type"] == "SPEAK"
-            assert "quick guide mode" in resp.json()["directive"]["caption_text"].lower()
+            body = resp.json()
+            assert body["directive"]["type"] == "SPEAK"
+            assert body["rate_limited"] is True
+            assert body["plan"] is None
+            assert body["app_package"] is None
+            cap = body["directive"]["caption_text"].lower()
+            assert "busy" in cap or "try again" in cap
     finally:
         settings.groq_api_key = orig_key
 

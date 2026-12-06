@@ -355,6 +355,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `ruff check --config backend/pyproject.toml scripts/multi_app_probe.py` (PASS), `scripts/multi_app_probe.py` offline + `--live` runs (EXIT 0).
   - Guide-only check + targeted tests: `pytest tests/api/test_health.py tests/llm/test_llm_client.py tests/agent/test_groq_client.py` (13 passed); `flutter test test/consent_screen_test.dart` (2 passed).
 
+---
+
+## B0 — Groq Reliability, Retry-After, Token Buckets & Cost Telemetry (`integrate/maga`)
+- **Date:** 2026-12-06
+- **Summary:**
+  - Added `Retry-After` parsing/cooldowns, per-model `ModelTokenBucket`, and automatic candidate failover (`20B <-> 120B` / fallback models) in `backend/app/llm/groq.py`; propagated `GroqRateLimitedError` cleanly from `text()` and `plan.py` Layer 2/3 instead of silently dropping plans.
+  - Added per-turn/per-session `token_usage` tracking (`SessionState.token_usage` persisted across `/v1/sessions/{id}/events`) and exposed sanitized `llm_metrics` on `/v1/health/ready` and `/v1/health`.
+  - Replaced misleading empty `fast_path_only` 429 output with honest `rate_limited=True` + `retry_after_s` `SpeakDirective` (`rate_limited_honest`), bumped default `llm_intent_timeout_seconds` `2.5 -> 4.5` to prevent live Tamil/Hindi drops, and guarded Flutter `SaarthiBackendApi` (`_offlinePlanWithPacks`) against falling back to WhatsApp/Settings packs on unmatched rate-limited queries.
+- **Files touched:**
+  - `backend/app/integrations/embedder.py`, `backend/app/llm/groq.py`, `backend/app/agent/{state.py,schemas.py}`, `backend/app/agent/nodes/plan.py`, `backend/app/agent/prompts/messages.py`, `backend/app/core/config.py`, `backend/app/api/v1/{sessions.py,health.py}`
+  - `backend/tests/llm/test_groq_reliability.py`, `backend/tests/agent/test_style_p10.py`
+  - `mobile/lib/core/backend_api.dart`, `mobile/test/backend_api_test.dart`
+- **Verification:**
+  - `ruff check` on all touched B0 backend files (PASS), `pytest` (`tests/llm/`, `tests/api/test_health.py`, `tests/agent/test_{groq_client,style_p10,final_e2e}.py`), `flutter test test/backend_api_test.dart`, guide-only grep check.
+
+
 
 
 
