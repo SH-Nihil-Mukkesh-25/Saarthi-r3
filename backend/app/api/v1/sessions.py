@@ -6,6 +6,7 @@ import base64
 import contextlib
 import hashlib
 import json
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
@@ -139,6 +140,19 @@ class RecoverRequest(BaseModel):
     step_id: str | None = None
     expected_package: str | None = None
     language: str = "en"
+
+
+def _extract_step_target_label(selector_key: str, instruction: str) -> str:
+    """Resolve stable semantic control label from trace step instead of ephemeral eN ids."""
+    key = (selector_key or "").strip()
+    if key and not re.fullmatch(r"e\d+", key) and not key.startswith("step_"):
+        return key
+    raw = (instruction or "").strip().rstrip(".!")
+    for prefix in ("tap ", "select ", "open ", "press ", "click ", "choose "):
+        if raw.lower().startswith(prefix):
+            raw = raw[len(prefix) :].strip()
+            break
+    return raw or key
 
 
 def _canned_response(event: Event) -> EventResponse:
@@ -320,7 +334,14 @@ async def _run_agent(
                 "to_signature": new_state.snapshot.get("screen_signature", "unknown")
                 if new_state.snapshot
                 else "unknown",
-                "selector_key": s.split(":")[1] if ":" in s else f"step_{i}",
+                "selector_key": _extract_step_target_label(
+                    s.split(":")[1] if ":" in s else f"step_{i}",
+                    s.split(":", 2)[2] if s.count(":") >= 2 else s,
+                ),
+                "target_label": _extract_step_target_label(
+                    s.split(":")[1] if ":" in s else f"step_{i}",
+                    s.split(":", 2)[2] if s.count(":") >= 2 else s,
+                ),
                 "action": s.split(":")[0] if ":" in s else "tap",
                 "instruction": s.split(":", 2)[2] if s.count(":") >= 2 else s,
             }

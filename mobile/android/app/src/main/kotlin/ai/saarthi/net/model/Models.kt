@@ -336,7 +336,8 @@ data class NavGraphSubsetDto(
 
 data class AssistSpecDto(
     val type: String = "OPEN_APP",
-    val packageName: String,
+    val packageName: String = "",
+    val action: String? = null,
 )
 
 sealed class DirectiveDto {

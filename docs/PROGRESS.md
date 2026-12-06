@@ -419,6 +419,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Trigger a permission dialog, notification shade pull-down, YouTube PiP window, and dynamic banner content shift on a real Android phone during Guided Mode; confirm the highlight tracks shifted controls without backend calls and blockers guide user dismissal cleanly.
 
+---
+
+## b1d — Route Memory Reuse & m5 Safe Intent Shortcuts (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-06
+- **Summary:**
+  - **Route Memory (`sessions.py`, `nav/memory.py`, `plan.py`):** Added `_extract_step_target_label` so completed live-agent traces store semantic button labels (`"Playback speed"`, `"Captions"`) in `target_label` / `selector_key` instead of transient snapshot IDs (`"e2"`). Updated `search_task_memory(..., install_id=...)` and `plan.py` so a user's own consented completed routes reuse immediately at 0 LLM calls on repeat requests (while cross-install crowd promotion continues to require `distinct_installs >= 2` + `consent_trace=True` + PII check).
+  - **m5 Safe Intent Shortcuts (`SafeIntentShortcuts.kt`, `SaarthiHostApiImpl.kt`, `schemas.py`, `Models.kt`, `gen_models.py`):** Extended `AssistSpec` / `AssistSpecDto` cleanly with optional `OPEN_SETTINGS`, `OPEN_ALARM`, `PREFILL_DIALER` types + `action`. Added allow-listed `SafeIntentShortcuts` opening Wi-Fi/Bluetooth/Display/Sound/Accessibility/App-Details Settings, Clock `ACTION_SET_ALARM` with `EXTRA_SKIP_UI = false` strictly enforced, and `Intent.ACTION_DIAL` prefill (never `ACTION_CALL`, never `upi://`, never financial packages).
+- **Verification:**
+  - `ruff check` on `schemas.py`, `sessions.py`, `memory.py`, `plan.py`, `test_route_memory_reuse.py` -> `All checks passed!`.
+  - `python -m mypy` on all 4 touched production Python files -> 0 errors in changed files (2 pre-existing errors in untouched `app/nav/app_map.py`).
+  - `python -m pytest tests/nav/test_route_memory_reuse.py tests/nav/test_app_memory.py tests/contract/test_schemas.py tests/agent/` -> `131 passed in 24.17s`.
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 2m 20s` (`42` suites, `227` tests, `0` failures, `0` skipped).
+  - Guide-only + no-`ACTION_CALL` grep across Android main Kotlin sources -> 0 violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Launch an `"OPEN_ALARM:07:30"`, `"OPEN_WIFI"`, and `"PREFILL_DIALER:+919876543210"` shortcut on a real Android device; confirm Android Clock / Settings / Dialer opens pre-filled and waits for the user to tap Save or Call without auto-triggering.
+
 
 
 

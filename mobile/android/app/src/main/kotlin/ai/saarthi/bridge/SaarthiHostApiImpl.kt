@@ -9,6 +9,7 @@ import ai.saarthi.net.BackendConfig
 import ai.saarthi.overlay.AssistantUiState
 import ai.saarthi.overlay.FloatingOverlayService
 import ai.saarthi.resolve.AppLaunchHelper
+import ai.saarthi.resolve.SafeIntentShortcuts
 import ai.saarthi.safety.SafetyGuard
 import ai.saarthi.session.SessionCoordinator
 import ai.saarthi.voice.OfflinePromptPlayer
@@ -483,6 +484,13 @@ class SaarthiHostApiImpl(
     }
 
     private fun resolveSettingsIntent(action: String): Intent? {
+        SafeIntentShortcuts.resolve(action)?.let { shortcut ->
+            if (context.packageManager.resolveActivity(shortcut, 0) != null) return shortcut
+        }
+        val low = action.trim().lowercase()
+        if (low.startsWith("upi:") || low.contains("action.call") || low.startsWith("prefill_dialer:")) {
+            return null
+        }
         val intent = Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         if (context.packageManager.resolveActivity(intent, 0) != null) return intent
         return Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }

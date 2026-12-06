@@ -1122,15 +1122,24 @@ async def search_task_memory(
     app_version: str = "*",
     top_k: int = 5,
     fallback_on_rate_limit: bool = True,
+    install_id: str | None = None,
 ) -> list[TaskMemoryHit]:
-    """Search active learned/composite tasks with hybrid dense cosine + multi-script BM25 + RRF."""
+    """Search active tasks plus the caller's own candidate routes for 0-LLM repeat reuse."""
     lang = normalize_search_lang(language, query)
-    stmt = select(NavTaskMemoryRow).where(NavTaskMemoryRow.status == "active")
+    statuses = ["active", "candidate"] if install_id else ["active"]
+    stmt = select(NavTaskMemoryRow).where(NavTaskMemoryRow.status.in_(statuses))
     if app_package:
         stmt = stmt.where(NavTaskMemoryRow.package == app_package)
     if oem:
         stmt = stmt.where(NavTaskMemoryRow.oem.in_([oem, "generic"]))
     rows = list((await db.execute(stmt)).scalars().all())
+    if install_id:
+        rows = [
+            r
+            for r in rows
+            if r.status == "active"
+            or install_id in json.loads(r.install_ids_json or "[]")
+        ]
     if not rows:
         return []
 
@@ -1264,8 +1273,13 @@ def task_memory_to_plan(
         )
 
     for idx, st in enumerate(raw_steps):
-        lbl = str(st.get("target_label") or st.get("selector_key") or "").strip()
+        raw_sel = str(st.get("selector_key") or "").strip()
+        lbl = str(st.get("target_label") or "").strip()
+        if not lbl and raw_sel and not re.fullmatch(r"e\d+", raw_sel):
+            lbl = raw_sel
         cap = str(st.get("caption_text") or st.get("instruction") or f"Tap {lbl}").strip()
+        if not lbl:
+            lbl = cap
         sp = str(st.get("speech_text") or cap).strip()
         steps.append(
             StepSpec(

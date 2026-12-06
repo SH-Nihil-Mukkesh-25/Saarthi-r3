@@ -264,8 +264,9 @@ Postcondition = (
 class AssistSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["OPEN_APP"] = "OPEN_APP"
-    package: str
+    type: Literal["OPEN_APP", "OPEN_SETTINGS", "OPEN_ALARM", "PREFILL_DIALER"] = "OPEN_APP"
+    package: str = ""
+    action: str | None = None
 
 
 class StepSpec(BaseModel):

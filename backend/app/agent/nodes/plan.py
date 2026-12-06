@@ -453,6 +453,7 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
                         app_version=state.app_version,
                         top_k=1,
                         fallback_on_rate_limit=True,
+                        install_id=state.install_id or None,
                     )
                     if (
                         mem_hits

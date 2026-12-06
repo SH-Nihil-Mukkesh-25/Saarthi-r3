@@ -292,8 +292,9 @@ Postcondition = (
 class AssistSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["OPEN_APP"] = "OPEN_APP"
-    package: str
+    type: Literal["OPEN_APP", "OPEN_SETTINGS", "OPEN_ALARM", "PREFILL_DIALER"] = "OPEN_APP"
+    package: str = ""
+    action: str | None = None
 
 
 class StepSpec(BaseModel):
@@ -1299,7 +1300,8 @@ data class NavGraphSubsetDto(
 
 data class AssistSpecDto(
     val type: String = "OPEN_APP",
-    val packageName: String,
+    val packageName: String = "",
+    val action: String? = null,
 )
 
 sealed class DirectiveDto {
