@@ -37,7 +37,11 @@ class AndroidSnapshotSource(private val service: AccessibilityService) {
             val root = runCatching { win.root }.getOrNull()
             val pkg = root?.packageName?.toString().orEmpty()
             rawWindows.add(RawWindow(wi, win.type, pkg, win.layer, PxRect(rect.left, rect.top, rect.right, rect.bottom)))
-            if (root != null && win.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY && pkg != OWN_PACKAGE) {
+            if (root != null &&
+                win.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
+                win.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+                pkg != OWN_PACKAGE
+            ) {
                 walk(root, wi, rawNodes)
             } else {
                 recycle(root)
@@ -87,6 +91,7 @@ class AndroidSnapshotSource(private val service: AccessibilityService) {
                     canScrollForward = actions.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD },
                     canScrollBackward = actions.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD },
                     isPassword = node.isPassword,
+                    editable = node.isEditable,
                 ),
             )
             // Push children in reverse so they pop in natural order.

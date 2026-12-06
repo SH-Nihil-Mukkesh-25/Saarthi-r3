@@ -35,6 +35,7 @@ data class SnapNode(
     val canScrollForward: Boolean = false,
     val canScrollBackward: Boolean = false,
     val isPassword: Boolean = false,
+    val editable: Boolean = false,
     val isTitle: Boolean = false,
     val isLoadingIndicator: Boolean = false,
     val windowKind: WindowKind = WindowKind.APPLICATION,
@@ -86,8 +87,34 @@ data class ScreenSnapshot(
         return inTop.ifEmpty { nodes }
     }
 
-    /** Nodes of app windows only; SystemUI nav/status bar nodes are excluded from target matching. */
-    fun appNodes(): List<SnapNode> = nodes.filter { it.windowKind != WindowKind.SYSTEM }
+    fun appNodes(): List<SnapNode> =
+        nodes.filter { it.windowKind != WindowKind.SYSTEM && it.windowKind != WindowKind.INPUT_METHOD }
+
+    /** Convert local on-device nodes to RawNodes preserving tree parent pointers for ScreenNormalizer. */
+    fun toRawNodesForBackend(): List<ScreenNormalizer.RawNode> {
+        val visibleApp = appNodes().filter { it.visible }
+        val indexById = visibleApp.withIndex().associate { (i, n) -> n.id to i }
+        return visibleApp.mapIndexed { idx, n ->
+            ScreenNormalizer.RawNode(
+                text = n.text,
+                desc = n.desc,
+                viewId = n.resourceId,
+                role = n.role,
+                boundsNorm = n.boundsNorm.map { it.toDouble() },
+                clickable = n.clickable,
+                checked = n.checked,
+                visible = n.visible,
+                isPassword = n.isPassword,
+                scrollable = n.scrollable,
+                clickableAncestorId = n.clickableAncestorId,
+                nodeIndex = idx,
+                parentIndex = n.parentId?.let { indexById[it] } ?: -1,
+                editable = n.editable,
+                windowKind = n.windowKind.tagName(),
+                windowPackage = n.packageName,
+            )
+        }
+    }
 
     /** SystemUI nodes (nav bar Back/Home/Recents), used only for Back guidance. */
     fun systemNodes(): List<SnapNode> = nodes.filter { it.windowKind == WindowKind.SYSTEM }

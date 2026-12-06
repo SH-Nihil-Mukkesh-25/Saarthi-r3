@@ -27,6 +27,60 @@ object ScreenNormalizer {
         val inputType: Int = 0,
         val scrollable: Boolean = false,
         val clickableAncestorId: String? = null,
+        val nodeIndex: Int = -1,
+        val parentIndex: Int = -1,
+        val editable: Boolean = false,
+        val windowKind: String = "application",
+        val windowPackage: String? = null,
+        val fromChatContainer: Boolean = false,
+    )
+
+    private val IME_PACKAGE_HINTS = listOf("inputmethod", "gboard", "swiftkey", "honeyboard")
+    private val CHROME_VIEW_HINTS = listOf(
+        "status_bar", "clock", "battery", "wifi", "mobile_signal",
+        "network_speed", "notification_icon", "trigger_container", "edge",
+    )
+
+    fun isOwnOverlay(node: RawNode): Boolean {
+        val pkg = node.windowPackage.orEmpty().lowercase()
+        val vid = node.viewId.orEmpty().lowercase()
+        return pkg == "ai.saarthi" || vid.startsWith("ai.saarthi:")
+    }
+
+    fun isKeyboardNode(node: RawNode): Boolean {
+        if (node.windowKind.equals("input_method", ignoreCase = true)) return true
+        val pkg = node.windowPackage.orEmpty().lowercase()
+        return IME_PACKAGE_HINTS.any { it in pkg }
+    }
+
+    fun isStatusBarChrome(node: RawNode): Boolean {
+        val pkg = node.windowPackage.orEmpty().lowercase()
+        val vid = node.viewId.orEmpty().lowercase()
+        val isSysWin = node.windowKind.equals("system", ignoreCase = true) ||
+            pkg == "com.android.systemui" ||
+            vid.startsWith("com.android.systemui:")
+        if (!isSysWin) return false
+        val bottom = node.boundsNorm.getOrNull(3) ?: 1.0
+        val top = node.boundsNorm.getOrNull(1) ?: 0.0
+        if (bottom <= 0.065 && top >= 0.0) return true
+        return CHROME_VIEW_HINTS.any { it in vid } || pkg == "com.sec.android.app.launcher"
+    }
+
+    /** Legacy unmerged/unfiltered normalizer kept strictly for before-vs-after eval baselines. */
+    fun normalizeAndRedactLegacy(
+        snapshotId: String,
+        packageName: String,
+        windowClass: String?,
+        rawNodes: List<RawNode>,
+        imeVisible: Boolean = false,
+    ): RedactedSnapshot? = buildSnapshot(
+        snapshotId = snapshotId,
+        packageName = packageName,
+        windowClass = windowClass,
+        rawNodes = rawNodes,
+        imeVisible = imeVisible,
+        redactAndHash = true,
+        mergeAndFilter = false,
     )
 
     /**
@@ -46,6 +100,7 @@ object ScreenNormalizer {
         rawNodes = rawNodes,
         imeVisible = imeVisible,
         redactAndHash = true,
+        mergeAndFilter = true,
     )
 
     /**
@@ -66,7 +121,93 @@ object ScreenNormalizer {
         rawNodes = rawNodes,
         imeVisible = imeVisible,
         redactAndHash = false,
+        mergeAndFilter = false,
     )
+
+    fun mergeClickableContainers(rawNodes: List<RawNode>): List<RawNode> {
+        if (rawNodes.isEmpty()) return emptyList()
+        val idxToPos = HashMap<Int, Int>(rawNodes.size * 2)
+        rawNodes.forEachIndexed { pos, n ->
+            val key = if (n.nodeIndex >= 0) n.nodeIndex else pos
+            idxToPos[key] = pos
+        }
+        val children = HashMap<Int, MutableList<Int>>()
+        rawNodes.forEachIndexed { pos, n ->
+            val pPos = if (n.parentIndex >= 0) idxToPos[n.parentIndex] else null
+            if (pPos != null && pPos != pos) {
+                children.getOrPut(pPos) { mutableListOf() }.add(pos)
+            }
+        }
+        val absorbed = BooleanArray(rawNodes.size)
+        val mergedByPos = HashMap<Int, RawNode>()
+
+        fun hasInteractiveDescendant(rootPos: Int): Boolean {
+            val stack = ArrayDeque<Int>()
+            children[rootPos]?.let { stack.addAll(it) }
+            while (stack.isNotEmpty()) {
+                val cur = stack.removeFirst()
+                val cn = rawNodes[cur]
+                if (cn.visible && (cn.clickable || cn.editable)) return true
+                children[cur]?.let { stack.addAll(it) }
+            }
+            return false
+        }
+
+        for (pos in rawNodes.indices) {
+            val container = rawNodes[pos]
+            if (!container.visible || !(container.clickable || container.editable)) continue
+            val area = boundsArea(container.boundsNorm)
+            if (area > 0.60 && hasInteractiveDescendant(pos)) continue
+
+            val descIndices = mutableListOf<Int>()
+            val queue = ArrayDeque<Int>()
+            children[pos]?.let { queue.addAll(it) }
+            while (queue.isNotEmpty()) {
+                val cPos = queue.removeFirst()
+                val child = rawNodes[cPos]
+                if (!child.visible) continue
+                if (child.clickable || child.editable) continue
+                descIndices.add(cPos)
+                children[cPos]?.let { queue.addAll(it) }
+            }
+            if (descIndices.isEmpty()) continue
+
+            val parts = mutableListOf<String>()
+            val seenLower = HashSet<String>()
+            fun pushLabel(s: String?) {
+                val clean = s?.trim()?.takeIf { it.isNotEmpty() } ?: return
+                if (seenLower.add(clean.lowercase())) parts.add(clean)
+            }
+            pushLabel(container.text)
+            pushLabel(container.desc)
+            var chatHint = isChatRowHint(container.viewId)
+            for (dPos in descIndices) {
+                val dn = rawNodes[dPos]
+                pushLabel(dn.text)
+                pushLabel(dn.desc)
+                if (isChatRowHint(dn.viewId)) chatHint = true
+                absorbed[dPos] = true
+            }
+            val joined = parts.joinToString(" · ").take(MAX_TEXT_LEN).ifEmpty { container.text }
+            mergedByPos[pos] = container.copy(
+                text = joined,
+                desc = container.desc ?: joined,
+                fromChatContainer = container.fromChatContainer || chatHint,
+            )
+        }
+        return rawNodes.indices.filter { !absorbed[it] }.map { mergedByPos[it] ?: rawNodes[it] }
+    }
+
+    private fun isChatRowHint(viewId: String?): Boolean {
+        val low = viewId.orEmpty().lowercase()
+        return "conversations_row" in low || "contact_row" in low || "chat_row" in low ||
+            "single_msg" in low || "message_text" in low || "chat_preview" in low
+    }
+
+    private fun boundsArea(b: List<Double>): Double {
+        if (b.size < 4) return 0.0
+        return (b[2] - b[0]).coerceAtLeast(0.0) * (b[3] - b[1]).coerceAtLeast(0.0)
+    }
 
     private fun buildSnapshot(
         snapshotId: String,
@@ -75,11 +216,27 @@ object ScreenNormalizer {
         rawNodes: List<RawNode>,
         imeVisible: Boolean,
         redactAndHash: Boolean,
+        mergeAndFilter: Boolean,
     ): RedactedSnapshot? {
         return try {
-            val localDetection = SensitiveScreenDetector.evaluate(packageName, rawNodes)
+            var effectiveIme = imeVisible
+            val preFiltered = if (mergeAndFilter) {
+                rawNodes.filter { n ->
+                    if (!n.visible) return@filter false
+                    if (isOwnOverlay(n)) return@filter false
+                    if (isKeyboardNode(n)) {
+                        effectiveIme = true
+                        return@filter false
+                    }
+                    if (isStatusBarChrome(n)) return@filter false
+                    true
+                }
+            } else {
+                rawNodes.filter { it.visible }
+            }
+            val visibleNodes = if (mergeAndFilter) mergeClickableContainers(preFiltered) else preFiltered
+            val localDetection = SensitiveScreenDetector.evaluate(packageName, visibleNodes)
             var sensitive = localDetection.isSensitive
-            val visibleNodes = rawNodes.filter { it.visible }
             val truncated = visibleNodes.size > MAX_ELEMENTS
             val capped = visibleNodes.take(MAX_ELEMENTS)
 
@@ -93,11 +250,31 @@ object ScreenNormalizer {
 
                 val outText = rawText?.let {
                     if (Redactor.isSensitiveOtpContext(it)) sensitive = true
-                    if (redactAndHash) Redactor.redactText(it) else it
+                    if (redactAndHash) {
+                        Redactor.redactForNode(
+                            it,
+                            node.viewId,
+                            if (isPwd) "password_field" else node.role,
+                            packageName,
+                            fromChatContainer = node.fromChatContainer,
+                        )
+                    } else {
+                        it
+                    }
                 }
                 val outDesc = rawDesc?.let {
                     if (Redactor.isSensitiveOtpContext(it)) sensitive = true
-                    if (redactAndHash) Redactor.redactText(it) else it
+                    if (redactAndHash) {
+                        Redactor.redactForNode(
+                            it,
+                            node.viewId,
+                            if (isPwd) "password_field" else node.role,
+                            packageName,
+                            fromChatContainer = node.fromChatContainer,
+                        )
+                    } else {
+                        it
+                    }
                 }
 
                 RedactedElement(
@@ -127,7 +304,7 @@ object ScreenNormalizer {
                 windowClass = windowClass,
                 elements = elements,
                 truncated = truncated,
-                imeVisible = imeVisible,
+                imeVisible = effectiveIme,
                 uiLocaleGuess = null,
                 signature = signature,
                 isSensitive = sensitive,

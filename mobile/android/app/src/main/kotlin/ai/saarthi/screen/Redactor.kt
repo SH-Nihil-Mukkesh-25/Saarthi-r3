@@ -27,6 +27,44 @@ object Redactor {
     private val UPI_REGEX = Regex("""[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}(?![a-zA-Z0-9]|\.[a-zA-Z])""")
     private val EMAIL_REGEX = Regex("""[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}""")
     private val OTP_CONTEXT_KEYWORDS = setOf("otp", "one time", "verify", "code", "passcode")
+    private val PRIVATE_CHAT_PACKAGES = setOf(
+        "com.whatsapp",
+        "com.whatsapp.w4b",
+        "org.telegram.messenger",
+        "com.google.android.apps.messaging",
+        "com.instagram.android",
+        "com.facebook.orca",
+    )
+    private val CHAT_ROW_VIEW_ID_HINTS = listOf(
+        "conversations_row",
+        "contact_row",
+        "chat_row",
+        "conversation_list_item",
+        "single_msg",
+        "message_text",
+        "chat_preview",
+        "row_inbox",
+    )
+    private val SAFE_CHAT_NAV_LABELS = setOf(
+        "chats",
+        "updates",
+        "calls",
+        "communities",
+        "settings",
+        "new chat",
+        "search",
+        "more options",
+        "back",
+        "camera",
+        "archive",
+        "locked chats",
+        "voice message",
+        "attach",
+        "emoji",
+        "send",
+        "video call",
+        "voice call",
+    )
 
     /**
      * Redact a text string. Returns the redacted string.
@@ -41,6 +79,31 @@ object Redactor {
         text = AADHAAR_REGEX.replace(text, "[aadhaar]")
         text = PHONE_REGEX.replace(text, "[phone]")
         return text
+    }
+
+    /**
+     * Apply PII redaction plus default-deny chat-row masking on messaging apps so
+     * merged clickable conversation rows never leak contact names or message snippets.
+     */
+    fun redactForNode(
+        raw: String,
+        viewId: String?,
+        role: String,
+        packageName: String,
+        fromChatContainer: Boolean = false,
+    ): String {
+        val redacted = redactText(raw)
+        if (packageName !in PRIVATE_CHAT_PACKAGES) return redacted
+        val vidLow = viewId.orEmpty().lowercase()
+        val hasChatVid = CHAT_ROW_VIEW_ID_HINTS.any { it in vidLow }
+        val norm = redacted.trim().lowercase()
+        val isSafeNav = norm in SAFE_CHAT_NAV_LABELS ||
+            SAFE_CHAT_NAV_LABELS.any { norm.startsWith(it) && !norm.contains("·") }
+        val isChatListRole = role in setOf("list_item", "link_or_row")
+        if ((fromChatContainer || hasChatVid || isChatListRole) && !isSafeNav) {
+            return "[chat_row]"
+        }
+        return redacted
     }
 
     /**

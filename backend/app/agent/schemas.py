@@ -90,6 +90,8 @@ class WindowKind(StrEnum):
     POPUP_MENU = "POPUP_MENU"
     BOTTOM_SHEET = "BOTTOM_SHEET"
     SYSTEM = "SYSTEM"
+    INPUT_METHOD = "INPUT_METHOD"
+    PIP = "PIP"
     ANY = "ANY"
 
 

@@ -1334,21 +1334,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         imeVisible = snap.imeVisible,
     )
 
-    private fun rawNodesOf(snap: ScreenSnapshot): List<ScreenNormalizer.RawNode> = snap.appNodes().map { n ->
-        ScreenNormalizer.RawNode(
-            text = n.text,
-            desc = n.desc,
-            viewId = n.resourceId,
-            role = n.role,
-            boundsNorm = n.boundsNorm.map { it.toDouble() },
-            clickable = n.clickable,
-            checked = n.checked,
-            visible = n.visible,
-            isPassword = n.isPassword,
-            scrollable = n.scrollable,
-            clickableAncestorId = n.clickableAncestorId,
-        )
-    }
+    private fun rawNodesOf(snap: ScreenSnapshot): List<ScreenNormalizer.RawNode> = snap.toRawNodesForBackend()
 
     private fun relaunchTargetApp() {
         val pkg = expectedTaskPackage ?: return
@@ -3064,6 +3050,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 inputType = node.inputType,
                 scrollable = node.isScrollable,
                 clickableAncestorId = if (!selfClickable) clickableAncestorId else null,
+                editable = node.isEditable,
+                windowPackage = node.packageName?.toString(),
             )
             val inVisibleVerticalBand = visible && drawRect.bottom > safeTop * 0.5f && drawRect.top < safeBottom
             if (inVisibleVerticalBand) {

@@ -49,6 +49,7 @@ object SnapshotBuilder {
         val canScrollForward: Boolean = false,
         val canScrollBackward: Boolean = false,
         val isPassword: Boolean = false,
+        val editable: Boolean = false,
     )
 
     fun build(
@@ -82,7 +83,8 @@ object SnapshotBuilder {
             .filter { it.type == WINDOW_TYPE_APPLICATION }
             .maxByOrNull { it.layer }?.packageName.orEmpty()
 
-        val kept = selectNodes(nodes, snapByWindowIndex.keys, h)
+        val imeWindowIndices = snapByWindowIndex.filterValues { it.isIme }.keys
+        val kept = selectNodes(nodes, snapByWindowIndex.keys - imeWindowIndices, h)
         val idOf = HashMap<Int, String>(kept.indices.size * 2)
         kept.indices.forEachIndexed { pos, original -> idOf[original] = "n$pos" }
 
@@ -108,6 +110,7 @@ object SnapshotBuilder {
                 canScrollForward = n.canScrollForward,
                 canScrollBackward = n.canScrollBackward,
                 isPassword = n.isPassword,
+                editable = n.editable,
                 isTitle = i in kept.titles,
                 isLoadingIndicator = isLoadingNode(n),
                 windowKind = win.kind,
@@ -149,11 +152,15 @@ object SnapshotBuilder {
     }
 
     fun classifyWindow(win: RawWindow, winNodes: List<RawTreeNode>, screenW: Float, screenH: Float, isLowestAppWindow: Boolean): WindowKind {
+        if (win.type == WINDOW_TYPE_INPUT_METHOD) return WindowKind.INPUT_METHOD
         if (win.type != WINDOW_TYPE_APPLICATION) return WindowKind.SYSTEM
         val b = norm(win.bounds, screenW, screenH)
         val width = b[2] - b[0]
         val height = b[3] - b[1]
         val fullscreen = width * height >= GuidanceConfig.FULLSCREEN_AREA_RATIO
+        if (!fullscreen && !isLowestAppWindow && isPipWindow(win, winNodes, width * height)) {
+            return WindowKind.PIP
+        }
         val structural = structuralKind(winNodes)
         if (structural == WindowKind.BOTTOM_SHEET) return structural
         if (structural != null && (!isLowestAppWindow || !fullscreen)) return structural
@@ -226,6 +233,22 @@ object SnapshotBuilder {
             rid.endsWith("loading_indicator") ||
             rid.endsWith("loading_spinner") ||
             "loading" in rid
+    }
+
+    private fun isPipWindow(win: RawWindow, nodes: List<RawTreeNode>, areaRatio: Float): Boolean {
+        if (areaRatio <= 0f || areaRatio >= 0.30f) return false
+        val pkgLow = win.packageName.lowercase()
+        val hasPipHint = nodes.any {
+            val rid = it.resourceId.orEmpty().lowercase()
+            val desc = it.desc.orEmpty().lowercase()
+            "pip" in rid || "picture_in_picture" in rid || "pip" in desc
+        }
+        return hasPipHint || pkgLow in setOf(
+            "com.google.android.youtube",
+            "com.google.android.apps.maps",
+            "com.google.android.apps.meetings",
+            "org.videolan.vlc",
+        )
     }
 
     private fun isMeaningful(n: RawTreeNode): Boolean =

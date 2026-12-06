@@ -370,6 +370,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Verification:**
   - `ruff check` on all touched B0 backend files (PASS), `pytest` (`tests/llm/`, `tests/api/test_health.py`, `tests/agent/test_{groq_client,style_p10,final_e2e}.py`), `flutter test test/backend_api_test.dart`, guide-only grep check.
 
+---
+
+## b1a — P-1 Container Merging & P-2 Window/Chrome Filtering (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-06
+- **Summary:**
+  - **P-1 (Clickable-container merging):** Implemented `ScreenNormalizer.mergeClickableContainers` to roll visible descendant text into clickable/editable parent containers as a single node capped at 80 chars, passing merged text through `Redactor.redactForNode` with default-deny `[chat_row]` masking for conversation/chat containers (inspired by `./maga/`, re-implemented in Saarthi's Kotlin `ScreenNormalizer`/`Redactor`). Kept `buildLocalFastSnapshot(..., mergeAndFilter = false)` so `SaarthiAccessibilityService.findBoundsForStep` preserves exact 1:1 `pxBoundsList` indexing.
+  - **P-2 (Window & noise filtering):** Added `WindowKind.INPUT_METHOD` and `WindowKind.PIP` (+ `tagName()`), skipped `AccessibilityWindowInfo.TYPE_INPUT_METHOD` node walks while preserving `imeVisible`, skipped `ai.saarthi` / `TYPE_ACCESSIBILITY_OVERLAY` nodes, stripped status-bar/navigation chrome (`com.android.systemui`, clock, battery, Wi-Fi), and filtered `INPUT_METHOD` nodes in `ScreenSnapshot.toRawNodesForBackend()`. Synced `WindowKind` in `backend/app/agent/schemas.py` and `scripts/gen_models.py`.
+- **Recorded-tree Before vs After (`P1P2ScreenUnderstandingTest` across 5 bundled replay fixtures):**
+  - `FLAT_VS_MERGED`: `flat_nodes=19` -> `merged_nodes=12` (`-36.8%` nodes); target hits preserved at `flat_hits=2/2` -> `merged_hits=2/2`.
+- **Verification:**
+  - `.\gradlew.bat :app:testDebugUnitTest --tests "ai.saarthi.screen.*" --tests "ai.saarthi.replay.*"` -> BUILD SUCCESSFUL (`FLAT_VS_MERGED flat_nodes=19 merged_nodes=12 flat_hits=2/2 merged_hits=2/2`).
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon --quiet` -> exit 0 (`40` XML test suites, `221` tests, `0` failures, `0` skipped).
+  - `pytest tests/contract/test_schemas.py -q` -> `17 passed in 1.05s`; `ruff check app/agent/schemas.py` -> PASS; guide-only grep (`performAction|dispatchGesture|performGlobalAction`) -> 0 violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - On a real Android phone, open a screen with Gboard visible, YouTube PiP active, and WhatsApp chat list open; verify overlay captions highlight correctly without highlighting keyboard keys, status bar icons, or unmasked chat rows.
+
 
 
 

@@ -118,6 +118,8 @@ class WindowKind(StrEnum):
     POPUP_MENU = "POPUP_MENU"
     BOTTOM_SHEET = "BOTTOM_SHEET"
     SYSTEM = "SYSTEM"
+    INPUT_METHOD = "INPUT_METHOD"
+    PIP = "PIP"
     ANY = "ANY"
 
 
@@ -1036,7 +1038,14 @@ data class ScreenSnapshotDto(
 }
 
 enum class WindowKind {
-    APPLICATION, DIALOG, POPUP_MENU, BOTTOM_SHEET, SYSTEM, ANY;
+    APPLICATION, DIALOG, POPUP_MENU, BOTTOM_SHEET, SYSTEM, INPUT_METHOD, PIP, ANY;
+
+    fun tagName(): String = when (this) {
+        INPUT_METHOD -> "input_method"
+        PIP -> "pip"
+        SYSTEM -> "system"
+        else -> "application"
+    }
 
     companion object {
         fun fromString(raw: String?): WindowKind =
