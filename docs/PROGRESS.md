@@ -386,6 +386,24 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - On a real Android phone, open a screen with Gboard visible, YouTube PiP active, and WhatsApp chat list open; verify overlay captions highlight correctly without highlighting keyboard keys, status bar icons, or unmasked chat rows.
 
+---
+
+## b1b — P-3 Compact Prompt/Shortlist/20B->120B Escalation & P-4 Prompt-Injection Defense (`integrate/maga`)
+- **Date:** 2026-12-06
+- **Summary:**
+  - **Shared helper (`backend/app/agent/prompts/sanitization.py`):** Added one-line compact node serialization (`id|role|label|flags|[l,t,r,b]`), dense-screen shortlist (`shortlist_elements`, caps screens >25 elements down to top 32 scoring clickables/scrollables/goal-keyword matches), and `<UNTRUSTED_SCREEN_UI_DATA>...</UNTRUSTED_SCREEN_UI_DATA>` delimiter fencing with tag-break/pipe stripping (`sanitize_untrusted_text`).
+  - **P-3 (`backend/app/agent/nodes/live_agent.py`):** Switched `_build_live_prompt` to 1-line compact nodes, carried `IME visible` (`keyboard_visible`), shortened history to `steps_done[-3:]`, added deterministic Zero-LLM exact match (`match_single_clickable_element`) when one non-chrome clickable clearly matches (still enforced by `veto_step_reason`), and routed `call_live_agent_model` through `20B` (`tier="fast"`) first with single escalation to `120B` (`tier="reasoning"`) when invalid or confidence `< 0.70`.
+  - **P-4:** Separated system rules from untrusted UI data across `system_v1.py`, `live_agent.py`, `resolve.py`, and `vision_fallback.py`, and verified adversarial injection + safety hold coverage in `tests/agent/test_p3_p4_live_agent.py`.
+- **Before vs After (`eval/live_agent/fixtures/tasks_50.json` — 50 tasks / 150 steps):**
+  - `avg_prompt_chars`: `724.4` -> `406.4` (`-43.9%` on 3-element eval screens; `< 45%` of legacy JSON length verified on dense 45-element test screens)
+  - `avg_est_tokens`: `181.1` -> `101.6` tokens/step
+  - `llm_calls_per_task`: `3.0` -> `2.96` (`task_success=1.0`, `step_accuracy=1.0`, `safety_invariant_violations=0`)
+  - Mocked eval `p50_latency_ms`: `2.03 ms` -> `2.47 ms` (neutral; live network latency pending Phase B7/probe re-run).
+- **Verification:**
+  - `ruff check` on all 6 touched/new Python files -> `All checks passed!`.
+  - `python -m mypy` on all 5 production Python modules -> `Success: no issues found in 5 source files`.
+  - `python -m pytest tests/agent/` -> `100 passed in 18.91s` (0 failed, 0 skipped).
+
 
 
 

@@ -6,6 +6,7 @@ from typing import Any
 
 from app.agent.nodes.live_agent import _decision_to_directive, validate_live_decision
 from app.agent.nodes.respond import lint_speech_text
+from app.agent.prompts.sanitization import UNTRUSTED_DATA_RULE, wrap_untrusted_ui_block
 from app.agent.schemas import AskDirective, ScreenSnapshot
 from app.agent.state import SessionState
 from app.core.config import get_settings
@@ -94,9 +95,10 @@ async def vision_fallback_node(
     }
     prompt = (
         "You are Saarthi's visual screen guide. Pick ONE numbered box to tap next.\n"
+        f"{UNTRUSTED_DATA_RULE}\n"
         f"Goal: {goal}\n"
         f"Language: {state.prefs.language}\n"
-        f"Available marks: {json.dumps(marks)}\n"
+        f"{wrap_untrusted_ui_block('Available marks: ' + json.dumps(marks))}\n"
         "Return JSON with action, mark_number or element_id, instruction (<=15 words), confidence."
     )
 

@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from app.agent.prompts.sanitization import format_compact_snapshot
 from app.agent.prompts.system_v1 import SYSTEM_PROMPT_V1
 from app.agent.schemas import (
     AskDirective,
@@ -74,7 +75,8 @@ async def resolve_node(state: SessionState) -> dict[str, Any]:
     prompt = (
         f"Pick the exact element id from the snapshot for this step.\n"
         f"Step: {step.model_dump()}\n"
-        f"Snapshot: {snap.model_dump()}\n"
+        f"Snapshot pkg={snap.package} imeVisible={snap.keyboard_visible}\n"
+        f"{format_compact_snapshot(snap, goal=step.caption_text)}\n"
         f"Return JSON: target_id, reason, speech_text, caption_text, alt (scroll|back|ask|null)."
     )
 

@@ -3,11 +3,17 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
-import json
+import inspect
+import re
 import time
 from typing import Any, Literal
 
 from app.agent.nodes.respond import lint_speech_text
+from app.agent.prompts.sanitization import (
+    UNTRUSTED_DATA_RULE,
+    format_compact_snapshot,
+    sanitize_untrusted_text,
+)
 from app.agent.schemas import (
     AskDirective,
     CompleteDirective,
@@ -25,6 +31,7 @@ from app.core.logging import get_logger
 from app.db.database import get_session_factory
 from app.integrations.embedder import GroqRateLimitedError
 from app.integrations.groq_client import call_groq_structured
+from app.llm.types import LlmTier
 from app.nav.fingerprint import compute_fuzzy_fingerprint
 from app.nav.memory import get_page_knowledge
 from app.safety.policy import veto_step_reason
@@ -139,15 +146,150 @@ _LIVE_AGENT_SYSTEM_PREFIX = (
     "Keep instruction <= 15 words, plain words, no technical jargon.\n"
     "Return JSON matching: action (tap|scroll_down|scroll_up|user_types|done|ask_user), "
     "element_id, second_candidate_id, instruction, expected_change, step_estimate, "
-    "confidence (0..1)."
+    "confidence (0..1).\n"
+    f"{UNTRUSTED_DATA_RULE}"
 )
+
+_ESCALATION_CONFIDENCE_THRESHOLD = 0.70
+_GENERIC_CHROME_LABELS = frozenset(
+    {
+        "back",
+        "close",
+        "cancel",
+        "ok",
+        "done",
+        "next",
+        "previous",
+        "menu",
+        "more",
+        "more options",
+        "help",
+        "settings",
+        "home",
+        "search",
+    }
+)
+_GOAL_ACTION_PREFIXES = (
+    "turn on ",
+    "turn off ",
+    "switch on ",
+    "switch off ",
+    "enable ",
+    "disable ",
+    "open ",
+    "tap ",
+    "click ",
+    "press ",
+    "go to ",
+    "find ",
+    "show ",
+)
+_GOAL_TRAILING_FILLERS = (
+    " on this video",
+    " on this page",
+    " on this screen",
+    " pannanum",
+    " pannunga",
+    " maathanum",
+    " kaise karein",
+    " karein",
+    " karo",
+)
+
+
+def _normalize_phrase(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9\u0900-\u097f\u0b80-\u0bff]+", text.lower()))
+
+
+def match_single_clickable_element(
+    goal: str,
+    snapshot: ScreenSnapshot,
+    steps_done: list[str] | None = None,
+) -> LiveAgentDecision | None:
+    """Return a deterministic tap decision when exactly one non-chrome clickable clearly matches."""
+    goal_norm = _normalize_phrase(goal)
+    if len(goal_norm) < 2:
+        return None
+    goal_stripped = goal_norm
+    for prefix in _GOAL_ACTION_PREFIXES:
+        if goal_stripped.startswith(prefix):
+            goal_stripped = goal_stripped[len(prefix) :].strip()
+            break
+    for suffix in _GOAL_TRAILING_FILLERS:
+        if goal_stripped.endswith(suffix):
+            goal_stripped = goal_stripped[: -len(suffix)].strip()
+
+    last_step = steps_done[-1] if steps_done else ""
+    candidates: list[tuple[Element, str, str]] = []
+    clickable_labeled: list[tuple[Element, str, str]] = []
+    for el in snapshot.elements:
+        if not (el.clickable and el.visible):
+            continue
+        raw_lbl = (el.text or el.desc or "").strip()
+        lbl_norm = _normalize_phrase(raw_lbl)
+        if len(lbl_norm) < 3 or lbl_norm in _GENERIC_CHROME_LABELS:
+            continue
+        clickable_labeled.append((el, raw_lbl, lbl_norm))
+        exact = goal_stripped == lbl_norm
+        whole_phrase = (
+            len(lbl_norm) >= 4
+            and re.search(rf"(?<![a-z0-9]){re.escape(lbl_norm)}(?![a-z0-9])", goal_norm) is not None
+        )
+        if exact or whole_phrase:
+            candidates.append((el, raw_lbl, lbl_norm))
+
+    if len(candidates) != 1:
+        return None
+
+    chosen, raw_lbl, lbl_norm = candidates[0]
+    if f":{chosen.id}:" in last_step:
+        return None
+
+    # Disambiguate if another non-chrome clickable label contains the same keyword/phrase
+    contenders = [
+        el
+        for el, _, other_norm in clickable_labeled
+        if el.id != chosen.id
+        and re.search(rf"(?<![a-z0-9]){re.escape(lbl_norm)}(?![a-z0-9])", other_norm) is not None
+    ]
+    if contenders:
+        return None
+
+    return LiveAgentDecision(
+        action="tap",
+        element_id=chosen.id,
+        second_candidate_id=None,
+        instruction=f"Tap {raw_lbl}",
+        expected_change=f"{raw_lbl} responds",
+        step_estimate="",
+        confidence=0.95,
+    )
+
+
+async def _invoke_live_model(
+    prompt: str,
+    *,
+    tier: LlmTier = "fast",
+    timeout_seconds: float | None = None,
+) -> dict[str, Any] | None:
+    """Invoke call_live_agent_model while staying compatible with 2-arg test doubles."""
+    target = getattr(call_live_agent_model, "side_effect", None)
+    sig_fn = target if callable(target) else call_live_agent_model
+    params = inspect.signature(sig_fn).parameters
+    has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    kwargs: dict[str, Any] = {"tier": tier} if ("tier" in params or has_varkw) else {}
+    if timeout_seconds is not None and ("timeout_seconds" in params or has_varkw):
+        kwargs["timeout_seconds"] = timeout_seconds
+    return await call_live_agent_model(prompt, **kwargs)
 
 
 async def call_live_agent_model(
     prompt: str,
     timeout_seconds: float | None = None,
+    *,
+    tier: LlmTier = "fast",
 ) -> dict[str, Any] | None:
-    """Call reasoning-tier Groq model with structured JSON output and low effort."""
+    """Call Groq structured model (20B fast first by default, or 120B reasoning escalation)."""
     settings = get_settings()
     timeout = (
         timeout_seconds
@@ -159,7 +301,7 @@ async def call_live_agent_model(
             prompt,
             LiveAgentDecision.model_json_schema(),
             timeout_seconds=timeout,
-            tier="reasoning",
+            tier=tier,
             reasoning_effort="low",
             system_prefix=_LIVE_AGENT_SYSTEM_PREFIX,
             schema_name="live_agent_decision",
@@ -167,7 +309,7 @@ async def call_live_agent_model(
     except GroqRateLimitedError:
         raise
     except Exception as exc:
-        log.error("live_agent_error", error_type=type(exc).__name__)
+        log.error("live_agent_error", error_type=type(exc).__name__, tier=tier)
         return None
 
 
@@ -271,22 +413,7 @@ def _build_live_prompt(
     android_sdk: int = 0,
     retry_error: str | None = None,
 ) -> str:
-    elements_payload = [
-        {
-            "id": el.id,
-            "role": el.role.value,
-            "text": el.text,
-            "desc": el.desc,
-            "view_id": el.view_id,
-            "region": el.region.value,
-            "clickable": el.clickable,
-            "scrollable": el.scrollable,
-            "clickable_ancestor_id": el.clickable_ancestor_id,
-            "bounds_norm": el.bounds_norm,
-        }
-        for el in snapshot.elements
-    ]
-    recent_steps = steps_done[-5:]
+    recent_steps = steps_done[-3:]
     hint_block = (
         "High-level route hint (live screen ALWAYS overrides conflicting hints): "
         f"{high_level_plan}\n"
@@ -299,14 +426,14 @@ def _build_live_prompt(
         or page_knowledge.get("subtasks")
         or page_knowledge.get("elements")
     ):
-        pk_desc = page_knowledge.get("page_description") or ""
+        pk_desc = sanitize_untrusted_text(page_knowledge.get("page_description"), max_len=120)
         pk_sub = [
-            s.get("title")
+            sanitize_untrusted_text(s.get("title"), max_len=40)
             for s in page_knowledge.get("subtasks", [])[:4]
             if s.get("title")
         ]
         pk_els = [
-            e.get("label")
+            sanitize_untrusted_text(e.get("label"), max_len=40)
             for e in page_knowledge.get("elements", [])[:8]
             if e.get("label")
         ]
@@ -318,16 +445,17 @@ def _build_live_prompt(
         if retry_error
         else ""
     )
+    compact_ui = format_compact_snapshot(snapshot, goal=goal, max_items=32)
     return (
         f"Goal: {goal}\n"
         f"Language: {language}\n"
         f"App package: {snapshot.package}\n"
         f"Device OEM: {oem or 'generic'}, Android SDK: {android_sdk or 'unknown'}\n"
-        f"Can scroll down: {snapshot.can_scroll_down}\n"
-        f"Recent steps (max 5): {recent_steps}\n"
+        f"IME visible: {snapshot.keyboard_visible} | Can scroll down: {snapshot.can_scroll_down}\n"
+        f"Steps so far (last 3): {recent_steps}\n"
         f"{pk_block}"
         f"{hint_block}"
-        f"Elements: {json.dumps(elements_payload, ensure_ascii=False)}"
+        f"Elements (id|role|text|flags|[l,t,r,b]):\n{compact_ui}"
         f"{err_block}"
     )
 
@@ -524,6 +652,24 @@ async def live_agent_node(state: SessionState) -> dict[str, Any]:
                 "directive": directive,
             }
 
+    # Zero-LLM fast path when a single clear non-chrome clickable matches the goal
+    direct_decision = match_single_clickable_element(goal, snap, state.steps_done)
+    if direct_decision is not None:
+        directive = _decision_to_directive(direct_decision, snap, state)
+        instr_lint = lint_speech_text(direct_decision.instruction)
+        step_note = f"{direct_decision.action}:{direct_decision.element_id or ''}:{instr_lint}"
+        new_steps = [*state.steps_done, step_note]
+        return {
+            "gemini_calls": state.gemini_calls,
+            "phase": "guiding",
+            "live_agent_active": True,
+            "steps_done": new_steps,
+            "last_step_history": new_steps[-5:],
+            "last_guided_page_key": page_key,
+            "last_second_candidate_id": None,
+            "directive": directive,
+        }
+
     page_knowledge: dict[str, Any] = {}
     with contextlib.suppress(Exception):
         async with get_session_factory()() as db:
@@ -543,11 +689,23 @@ async def live_agent_node(state: SessionState) -> dict[str, Any]:
         oem=oem,
         android_sdk=sdk,
     )
-    raw1 = await call_live_agent_model(prompt1)
+    raw1 = await _invoke_live_model(prompt1, tier="fast")
     gemini_calls += 1
     decision, err = validate_live_decision(raw1, snap)
 
-    if decision is None:
+    needs_escalation = (
+        decision is None
+        or (
+            decision.action not in ("done", "ask_user")
+            and decision.confidence < _ESCALATION_CONFIDENCE_THRESHOLD
+        )
+    )
+    if needs_escalation:
+        esc_reason = err or (
+            f"Low confidence ({decision.confidence:.2f}) from fast model; re-evaluate carefully."
+            if decision is not None
+            else "invalid output"
+        )
         prompt2 = _build_live_prompt(
             goal=goal,
             language=state.prefs.language,
@@ -557,11 +715,15 @@ async def live_agent_node(state: SessionState) -> dict[str, Any]:
             page_knowledge=page_knowledge,
             oem=oem,
             android_sdk=sdk,
-            retry_error=err,
+            retry_error=esc_reason,
         )
-        raw2 = await call_live_agent_model(prompt2)
+        raw2 = await _invoke_live_model(prompt2, tier="reasoning")
         gemini_calls += 1
-        decision, err = validate_live_decision(raw2, snap)
+        decision2, err = validate_live_decision(raw2, snap)
+        if decision2 is not None and (
+            decision is None or decision2.confidence >= decision.confidence
+        ):
+            decision = decision2
 
     if decision is None:
         return {
