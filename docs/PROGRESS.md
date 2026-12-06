@@ -338,6 +338,24 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Open issues:**
   - Remaining pre-production checks: real physical device usability sessions, live audio Wispr accuracy under background noise, and legal counsel DPDP/Play Console sign-off.
 
+---
+
+## A1–A2 — Final Master Plan Amendment & Multi-App / 429 Diagnostic Probe (`integrate/maga`)
+- **Date:** 2026-12-06
+- **Summary:**
+  - Amended `docs/MAGA_PORT_PLAN.md` (`A1`): re-ranked by `P0 -> P1 -> P2 -> OUT`, removed Health/general Q&A chatbot and unsourced pricing/Maga claims, added `P-1..P-6` screen-understanding items as MUST, and added Section F (verified elder UI/UX audit with exact `dp`/`sp`/WCAG numbers), Section G (6 source-grounded Mermaid diagrams plan), and Section H (teaching layer `T1..T5` evaluation).
+  - Created & ran `scripts/multi_app_probe.py` (`A2`): 30 EN/TA/HI utterances x 10 apps + live STT verification + deterministic `intent` vs `plan` Groq 429 hypothesis tests.
+- **Measured Baseline (`--live --pause-ms 600`):**
+  - Live STT wired path: `VoiceClipRecorder.kt -> /v1/voice/transcribe -> groq_stt.py` (`groq:whisper-large-v3-turbo`), HTTP `200` in `1401.66 ms` (`Wispr` key unset -> `/v1/voice/token` `503`).
+  - Live planning: `48` LLM calls, `29,576` tokens, `9` real Groq `429`s, `p50 = 2802.3 ms`, `p95 = 6039.44 ms`.
+  - `429` hypothesis result: `429` on `intent_node` returns HTTP `200` `fast_path_only` (`0` steps across all 10 apps); `429` inside `plan_node` is silently swallowed in `groq.text()`/`plan.py`, leaving KB-seeded apps (`WhatsApp`/`Settings`) functional while unseeded non-KB apps (`Clock`, `Instagram`, `Spotify`, `Uber`) drop to generic 2-step `Open/Look for`; `2.5s` intent timeout caused 4 extra Tamil/Hindi drops; bundled offline `recipes/` cover only `com.whatsapp` and `com.android.settings`.
+- **Files touched:**
+  - `docs/MAGA_PORT_PLAN.md`, `scripts/multi_app_probe.py`, `docs/PROGRESS.md`
+- **Verification:**
+  - `ruff check --config backend/pyproject.toml scripts/multi_app_probe.py` (PASS), `scripts/multi_app_probe.py` offline + `--live` runs (EXIT 0).
+  - Guide-only check + targeted tests: `pytest tests/api/test_health.py tests/llm/test_llm_client.py tests/agent/test_groq_client.py` (13 passed); `flutter test test/consent_screen_test.dart` (2 passed).
+
+
 
 
 
