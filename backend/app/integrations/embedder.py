@@ -18,6 +18,17 @@ EmbedderStatus = Literal["ok", "fallback_hash"]
 class GroqRateLimitedError(Exception):
     """Raised when Groq returns HTTP 429 / rate limit exceeded (H5)."""
 
+    def __init__(
+        self,
+        message: str = "Groq 429",
+        *,
+        retry_after: float | None = None,
+        model: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.model = model
+
 
 class Embedder(Protocol):
     """Swappable embedding provider contract (EmbeddingGemma CPU or hash fallback)."""
