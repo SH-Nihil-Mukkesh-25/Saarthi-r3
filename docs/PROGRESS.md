@@ -566,6 +566,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Open `PreferencesScreen` -> toggle `family_consent_switch` ON, pair a caregiver browser to `/family`, add a `08:00` local check-in, trigger `"Remind now"`, then test `/revoke` and confirm stored reminders and caregiver access clear cleanly.
 
+---
+
+## b9 — Architecture, Decision Log & 6 Source-Grounded Mermaid Diagrams (`integrate/maga`) — `DONE`
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Architecture & 6 Mermaid Diagrams (`docs/ARCHITECTURE.md`):** Documented Saarthi's Guide-Mode-Only phone-teaching stack with 6 validated Mermaid diagrams: (1) End-to-End Turn Sequence, (2) P0 Universal Planning Cascade, (3) On-Device Screen Understanding & Blocker Pipeline (`P-1..P-6`), (4) Redaction, Safety & Opt-In Family Privacy Boundary, (5) Reliability & Groq `429` Token-Bucket State Machine, and (6) Teaching & Fading-Hints State Machine (`T1..T5`), alongside verified offline (`30/30` multi-app, `22/22` adversarial, `50/50` live-agent) and live probe (`27/30` planned, `3` honest misses, `5373.56 ms` STT) numbers.
+  - **Architectural Decisions (`docs/decisions.md`):** Recorded Decisions `D6`–`D11` covering Groq `429` reliability, screen understanding + blocker recovery, teaching layer `T1..T5`, keyless mock mode + elder UI accessibility, non-SMS ScamGuard + warm AI persona, and passwordless `/family` + local medicine reminders.
+- **Verification:**
+  - Validated all 6 `mermaid` blocks in `docs/ARCHITECTURE.md` (allowed headers, balanced quotes, zero HTML tags, cited file paths checked on disk).
+
 
 
 
