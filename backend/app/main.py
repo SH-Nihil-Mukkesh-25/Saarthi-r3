@@ -126,6 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(safety.router, prefix="/v1")
     app.include_router(nav_admin.router, prefix="/v1")
     app.include_router(family.router, prefix="/v1")
+    app.include_router(family.page_router)
     app.include_router(demo.router, prefix="/v1")
     app.include_router(demo.page_router)
 

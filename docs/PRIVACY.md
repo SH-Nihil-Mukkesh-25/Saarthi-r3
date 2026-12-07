@@ -12,9 +12,11 @@ All cloud processing is hosted in **Mumbai, India (`asia-south1`)**.
 | Voice audio | Captured on device | **Yes** (Wispr Flow WSS) | Streamed for speech-to-text; audio not persisted by Saarthi backend. |
 | Opt-in Trace Logs (`consent_trace = true`, default `false`) | Opt-in only | **Yes** (redacted steps only) | Passed through `assert_trace_pii_free`; user can delete anytime. |
 | Opt-in Vision Fallback (`visual_fallback = true`, default `false`) | Content regions blurred & downscaled on device | **Yes** (temporary JPEG for single turn) | **Deleted immediately** after Gemini call; never stored in traces or DB. |
+| Local Medicine Reminders (`med_reminders.dart`) | **Yes** (`SharedPreferences` / local phone schedule) | **Only** dose status (`taken`/`due`/`snoozed`) if `consent_family_status = true` | Prescriptions, symptoms, and conversations never leave device. |
+| Opt-in Family Status View (`/family`, default `false`) | Opt-in only; revocable any time (`POST /v1/family/pair/revoke`) | **Only** dose rings, safe task counts & safety hold badge | Passwordless `saarthi://pair` 6-digit code; SHA-256 caregiver token; zero transcripts or screen text ever exposed. |
 
 ## 2. User Controls & Per-Device Deletion
-- Both **Trace Logging** (`consent_trace`) and **Visual Guide Fallback** (`visual_fallback`) default to **OFF**.
+- Both **Trace Logging** (`consent_trace`), **Visual Guide Fallback** (`visual_fallback`), and **Family Status Sharing** (`consent_family_status`) default to **OFF**.
 - **Per-device deletion:** `DELETE /v1/devices/me` and `DELETE /v1/devices/me/data` delete the `Install` record (cascading `Preference`, `Consent`, `Session`, `TaskRun`), revoke Wispr tokens, and delete all `TraceLogRow` entries for that `install_id`.
 
 ## 3. DPDP Act 2023 Legal-Review Flags

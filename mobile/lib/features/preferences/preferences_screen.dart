@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
+import '../../core/med_reminders.dart';
 import '../../core/saarthi_bridge.dart';
 
 /// Preferences screen (P4) — language selection (English / Tamil / Hindi),
@@ -21,6 +22,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   bool _echoEnabled = true;
   bool _visualFallback = false;
   bool _shareContactNames = false;
+  bool _familyStatusConsent = false;
+  final MedRemindersStore _medStore = MedRemindersStore();
+  List<LocalMedReminder> _reminders = const [];
   String? _serverStatus;
   ConnectionDiagnostics? _diagnostics;
   bool _testingConnection = false;
@@ -33,6 +37,17 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       if (saved != null) {
         _serverController.text = saved;
       }
+    });
+    _loadFamilyState();
+  }
+
+  Future<void> _loadFamilyState() async {
+    final consent = await _medStore.getFamilyConsent();
+    final items = await _medStore.loadReminders();
+    if (!mounted) return;
+    setState(() {
+      _familyStatusConsent = consent;
+      _reminders = items;
     });
   }
 
@@ -287,6 +302,59 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                       ],
                     ],
                   ),
+                ),
+              ),
+              const Divider(height: 24),
+              SwitchListTile(
+                key: const Key('family_consent_switch'),
+                title: Text(
+                  pickLang(
+                    lang,
+                    en: 'Share medicine & task status with family (opt-in)',
+                    ta: 'மருந்து மற்றும் பணி நிலையை குடும்பத்துடன் பகிர்',
+                    hi: 'दवा व कार्य स्थिति परिवार के साथ साझा करें',
+                  ),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Off by default. Transcripts and screen text are never shared.',
+                    ta: 'இயல்பாக அணைக்கப்பட்டது. உரையாடல்கள் பகிரப்படாது.',
+                    hi: 'डिफ़ॉल्ट बंद। बातचीत या स्क्रीन कभी साझा नहीं होती।',
+                  ),
+                ),
+                value: _familyStatusConsent,
+                onChanged: (v) async {
+                  await _medStore.setFamilyConsent(v);
+                  if (!mounted) return;
+                  setState(() => _familyStatusConsent = v);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.medication_outlined),
+                title: Text(
+                  pickLang(
+                    lang,
+                    en: 'Local Medicine Check-Ins (${_reminders.length})',
+                    ta: 'உள்ளூர் மருந்து நினைவூட்டல்கள் (${_reminders.length})',
+                    hi: 'लोकल दवा रिमाइंडर (${_reminders.length})',
+                  ),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Stored on your phone only unless family sharing is enabled.',
+                    ta: 'பகிர்வு இயக்கும் வரை உங்கள் ஃபோனில் மட்டும் இருக்கும்.',
+                    hi: 'परिवार साझाकरण चालू करने तक केवल आपके फ़ोन पर रहता है।',
+                  ),
+                ),
+                trailing: TextButton(
+                  key: const Key('add_local_med_btn'),
+                  onPressed: () async {
+                    await _medStore.addReminder('Morning Medicine', '08:00');
+                    await _loadFamilyState();
+                  },
+                  child: Text(pickLang(lang, en: '+ 08:00', ta: '+ 08:00', hi: '+ 08:00')),
                 ),
               ),
             ],

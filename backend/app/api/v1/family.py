@@ -6,9 +6,11 @@ import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +22,14 @@ from app.db.models import FamilyHouseholdRow, FamilyReminderRow, TaskRun
 from app.db.models import Session as DbSession
 
 router = APIRouter(prefix="/family", tags=["family"])
+page_router = APIRouter(tags=["web"])
 log = get_logger(__name__)
+_FAMILY_HTML = Path(__file__).resolve().parents[2] / "web" / "family.html"
+
+
+@page_router.get("/family", response_class=HTMLResponse, include_in_schema=False)
+async def family_dashboard_page() -> HTMLResponse:
+    return HTMLResponse(_FAMILY_HTML.read_text(encoding="utf-8"))
 
 _DEMO_FAMILY_ID = "demo_meena_sundar"
 _demo_doses: list[dict[str, str]] = [

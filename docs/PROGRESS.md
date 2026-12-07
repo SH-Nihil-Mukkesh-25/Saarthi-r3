@@ -552,6 +552,20 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `ruff check` -> `All checks passed!`; `mypy` -> `0` errors in changed files (pre-existing 2 errors remain in untouched `app/nav/app_map.py:70,143`).
   - `python -m pytest tests/api` -> `37 passed in 13.46s` (includes `tests/api/test_family_b8.py`).
 
+---
+
+## b8b — `/family` Web Dashboard, Local Medicine Check-Ins & `PRIVACY.md` (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Live `/family` Web Dashboard (`backend/app/web/family.html`, `backend/app/api/v1/family.py`, `backend/app/main.py`):** Added `page_router` serving `GET /family` mobile-friendly view featuring seeded fictional household `demo_meena_sundar` (**Meena**, **Sundar**, caregiver **Karthik**), 6-digit passwordless pairing code / `saarthi://pair` claim UI, dose adherence counters, non-transcript task counts, and caregiver `"Remind now"` poke button.
+  - **Local Medicine Reminders & Opt-In Family Switch (`mobile/lib/core/med_reminders.dart`, `mobile/lib/features/preferences/preferences_screen.dart`):** Added `MedRemindersStore` storing reminders strictly on device (`SharedPreferences`), keeping `family_consent_switch` defaulted OFF, and placing the opt-in check-in section in `PreferencesScreen`.
+  - **Privacy Contract (`docs/PRIVACY.md`):** Documented family dashboard boundaries, non-sharing defaults, and immediate `/v1/family/{id}/revoke` purge behavior.
+- **Verification:**
+  - `ruff check` & `mypy` -> PASS / `0` errors on changed backend `b8b` files; `python -m pytest tests/api` -> `38 passed in 11.70s` (includes `tests/api/test_family_web_b8b.py`).
+  - Full `flutter test --no-pub` (after `PreferencesScreen` layout ordering fix) -> `45` passed (`0` failures, `0` skipped, includes `test/family_reminders_test.dart` & `test/preferences_history_test.dart`).
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Open `PreferencesScreen` -> toggle `family_consent_switch` ON, pair a caregiver browser to `/family`, add a `08:00` local check-in, trigger `"Remind now"`, then test `/revoke` and confirm stored reminders and caregiver access clear cleanly.
+
 
 
 

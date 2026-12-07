@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saarthi Family Status — Privacy-First View</title>
+  <style>
+    :root { --cream:#FBF6F0; --card:#FFFFFF; --peach:#F5E2D0; --border:#EBD2BC; --terracotta:#8C4A1A; --ink:#2B1B10; --muted:#705847; --ok:#1E6B34; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--cream); color:var(--ink); font:17px/1.5 system-ui,-apple-system,sans-serif; }
+    main { max-width:780px; margin:0 auto; padding:32px 20px 64px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; }
+    .pill { display:inline-block; padding:4px 12px; border-radius:999px; background:var(--peach); color:var(--terracotta); font-weight:700; font-size:14px; }
+    .ok { background:#E6F4EA; color:var(--ok); }
+    button { background:var(--terracotta); color:#fff; border:none; border-radius:14px; padding:12px 18px; font-size:16px; font-weight:700; cursor:pointer; }
+    input { padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:16px; margin-right:8px; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Saarthi Family Status</h1>
+  <p class="pill">No transcripts or screen text are ever shared here</p>
+  <div class="card">
+    <div class="row">
+      <div>
+        <h2 id="hhTitle" style="margin:0 0 4px;">Demo Household: Meena &amp; Sundar</h2>
+        <div id="cgLabel" style="color:var(--muted);">Caregiver: Karthik · Opt-in active</div>
+      </div>
+      <button id="remindBtn" onclick="sendPoke()">Remind now</button>
+    </div>
+    <p id="pokeStatus" style="margin:10px 0 0;color:var(--ok);font-weight:600;"></p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Medicine Dose Rings &amp; Check-Ins</h3>
+    <ul id="doses" style="margin:0;padding-left:20px;">
+      <li>Morning Medicine (08:00) — <strong>taken</strong> (Meena)</li>
+      <li>Evening Medicine (20:00) — <strong>due</strong> (Sundar)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Phone Task Outcomes &amp; Safety</h3>
+    <div id="outcomes">Display &amp; Font Size: 3 completed · WhatsApp Calls: 2 completed · Safety alerts blocked: 1</div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Pair with 6-digit code (saarthi://pair)</h3>
+    <input id="famId" placeholder="Family ID (fam_...)" />
+    <input id="pairCode" placeholder="6-digit code" maxlength="6" />
+    <button onclick="claimCode()">Connect</button>
+    <p id="pairMsg" style="margin:8px 0 0;color:var(--muted);"></p>
+  </div>
+</main>
+<script>
+let activeFam = 'demo_meena_sundar';
+let activeToken = '';
+async function refreshDay() {
+  const hdrs = activeToken ? { 'X-Caregiver-Token': activeToken } : {};
+  const r = await fetch(`/v1/family/${activeFam}/day`, { headers: hdrs });
+  if (!r.ok) return;
+  const d = await r.json();
+  document.getElementById('hhTitle').textContent = 'Household: ' + d.members.map(m => m.name).join(' & ');
+  document.getElementById('cgLabel').textContent = `Caregiver: ${d.caregiver_name} · Opt-in active`;
+  document.getElementById('doses').innerHTML = d.dose_rings
+    .map(x => `<li>${x.label} (${x.scheduled_hhmm}) — <strong>${x.status}</strong></li>`).join('');
+  const outs = d.task_outcomes.map(o => `${o.category}: ${o.count} ${o.outcome}`).join(' · ');
+  document.getElementById('outcomes').textContent = `${outs} · Scam blocks: ${d.safety_alerts.scam_warnings_blocked || 0}`;
+}
+async function sendPoke() {
+  const hdrs = { 'Content-Type': 'application/json', ...(activeToken ? { 'X-Caregiver-Token': activeToken } : {}) };
+  const r = await fetch(`/v1/family/${activeFam}/remind-now`, { method: 'POST', headers: hdrs, body: JSON.stringify({ label: 'Evening Medicine' }) });
+  if (r.ok) document.getElementById('pokeStatus').textContent = 'Gentle reminder queued for elder phone.';
+}
+async function claimCode() {
+  const fam = document.getElementById('famId').value.trim();
+  const code = document.getElementById('pairCode').value.trim();
+  const r = await fetch('/v1/family/pair/claim', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ family_id: fam, pairing_code: code, caregiver_name: 'Karthik' }) });
+  if (r.ok) { const j = await r.json(); activeFam = j.family_id; activeToken = j.caregiver_token; document.getElementById('pairMsg').textContent = 'Connected without password!'; refreshDay(); }
+  else { document.getElementById('pairMsg').textContent = 'Could not verify code.'; }
+}
+refreshDay();
+</script>
+</body>
+</html>
