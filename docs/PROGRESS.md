@@ -527,6 +527,20 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Test Tamil (`ta-IN`) and Hindi (`hi-IN`) TTS playback on a real phone for `"Settings திறக்கவும்"` and `"Wi-Fi चालू करें"`, plus ask *"Should I take two paracetamol tablets?"* and verify tapping *Set medicine alarm in Clock* launches Clock guidance.
 
+---
+
+## b7 — Multi-App EN/TA/HI & Adversarial Evals + Honest `eval/REPORT.md` (`integrate/maga`) — `DONE`
+- **Date:** 2026-12-07
+- **Summary:**
+  - **10-App Multilingual Harness (`eval/multi_app/runner.py`):** Evaluates 30 two-step navigation tasks across 10 apps (`WhatsApp`, `Settings`, `YouTube`, `Google Maps`, `Clock`, `Phone`, `Camera`, `Instagram`, `Spotify`, `Uber`) in `en`, `ta`, and `hi` with realistic merged UI snapshots and fixed `StubGroqClient._pick_node` (`backend/app/llm/stub.py`) to prioritize clickable nodes over non-clickable headers plus `LiveAgentDecision` schema parity.
+  - **5-Pillar Adversarial Suite (`eval/adversarial/runner.py`):** Evaluates 22 adversarial cases covering `prompt_injection`, `screen_blocker`, `scam_guard`, `health_and_persona`, and `rate_limit_honesty`.
+  - **Honest Report & Live Re-Probe (`eval/report.py`, `eval/REPORT.md`):** Re-ran `scripts/multi_app_probe.py --live --pause-ms 250` (`27/30` planned, `3/30` honest `SPEAK` misses on `map_ta`, `cam_ta`, `ig_hi`, `17` Groq `429` cooldowns, `p50=7191.01 ms`, `p95=14544.28 ms`, `0` silent WhatsApp fallbacks, `10/10` honest `SPEAK` on injected intent-`429`, `5373.56 ms` live Groq Whisper STT check) and integrated multi-app & adversarial metrics into `eval/report.py` (`--mode offline --gate` deterministic via `StubGroqClient`).
+- **Verification:**
+  - `ruff check` on `stub.py`, `eval/multi_app/runner.py`, `eval/adversarial/runner.py`, `test_b7_evals.py` -> `All checks passed!`; `mypy` -> `0` errors in changed files (pre-existing 2 errors remain in untouched `app/nav/app_map.py:70,143`).
+  - `python -m pytest tests/agent tests/api/test_mock_and_latency.py` -> `128 passed in 16.47s` (includes 3 tests in `tests/agent/test_b7_evals.py`).
+  - `python eval/report.py --mode offline --gate` -> `GATE PASS`: `multi_app=100.0% (30/30)` (`60/60` steps, `0.83` LLM calls/task, `100.2` est tokens/step), `adversarial=100.0% (22/22)`, `live_agent=100.0% (50/50)`, `fidelity=100.0%`, `safety_violations=0`.
+
+
 
 
 

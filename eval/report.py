@@ -227,19 +227,31 @@ def generate_report(*, mode: str = "offline") -> dict[str, Any]:
     import argparse  # noqa: F401
     import time
 
+    from eval.adversarial.runner import evaluate_adversarial
     from eval.intent_fidelity_runner import evaluate_intent_fidelity
     from eval.live_agent.runner import FIXTURES_PATH as LIVE_FIXTURES
     from eval.live_agent.runner import evaluate_tasks
+    from eval.multi_app.runner import evaluate_multi_app
     from eval.utterances.runner import FIXTURES_PATH as UTT_FIXTURES
     from eval.utterances.runner import evaluate_utterances
+    from app.llm.factory import set_llm_client
+    from app.llm.stub import StubGroqClient
 
     t0 = time.perf_counter()
-    metrics = run_agent_eval()
-    utt_data = json.loads(UTT_FIXTURES.read_text(encoding="utf-8"))
-    utt_metrics = evaluate_utterances(utt_data["utterances"])
-    fidelity_metrics = asyncio.run(evaluate_intent_fidelity())
-    live_data = json.loads(LIVE_FIXTURES.read_text(encoding="utf-8"))
-    live_metrics = asyncio.run(evaluate_tasks(live_data["tasks"], mode=mode))
+    if mode == "offline":
+        set_llm_client(StubGroqClient())
+    try:
+        metrics = run_agent_eval()
+        utt_data = json.loads(UTT_FIXTURES.read_text(encoding="utf-8"))
+        utt_metrics = evaluate_utterances(utt_data["utterances"])
+        fidelity_metrics = asyncio.run(evaluate_intent_fidelity())
+        live_data = json.loads(LIVE_FIXTURES.read_text(encoding="utf-8"))
+        live_metrics = asyncio.run(evaluate_tasks(live_data["tasks"], mode=mode))
+        multi_app_metrics = asyncio.run(evaluate_multi_app(mode=mode))
+        adv_metrics = asyncio.run(evaluate_adversarial(mode=mode))
+    finally:
+        if mode == "offline":
+            set_llm_client(None)
 
     # Measure deterministic 5-layer cascade hit rate over representative offline probes
     from app.agent.nodes.plan import plan_node
@@ -249,28 +261,34 @@ def generate_report(*, mode: str = "offline") -> dict[str, Any]:
     from app.nav.importer import import_all_recipes
 
     async def _eval_layer_hits() -> float:
+        if mode == "offline":
+            set_llm_client(StubGroqClient())
         await init_db()
-        async with get_session_factory()() as db:
-            await import_all_recipes(db, compute_embeddings=True)
-        probes = [
-            SessionState(session_id="p_l1", prefs=Preferences(language="en"), transcript="open bluetooth settings", app="Settings", goal="bluetooth"),
-            SessionState(session_id="p_l2_en", prefs=Preferences(language="en"), transcript="increase whatsapp font size", app="WhatsApp", goal="increase font size"),
-            SessionState(session_id="p_l2_ta", prefs=Preferences(language="ta_mixed"), transcript="WhatsApp-la font size perusa maathanum", app="WhatsApp", goal="font size"),
-            SessionState(session_id="p_l2_hi", prefs=Preferences(language="hi"), transcript="notification band karo", app="WhatsApp", goal="turn off notifications"),
-            SessionState(session_id="p_l2_wall", prefs=Preferences(language="en"), transcript="change whatsapp wallpaper", app="WhatsApp", goal="wallpaper"),
-        ]
-        hits = 0
-        for st in probes:
-            out = await plan_node(st)
-            if out.get("plan") is not None and out.get("plan_layer") in {
-                "device_shortcut",
-                "task_memory",
-                "nav_kb_auto",
-                "nav_kb_confirm",
-                "subtask_graph",
-            }:
-                hits += 1
-        return hits / len(probes)
+        try:
+            async with get_session_factory()() as db:
+                await import_all_recipes(db, compute_embeddings=True)
+            probes = [
+                SessionState(session_id="p_l1", prefs=Preferences(language="en"), transcript="open bluetooth settings", app="Settings", goal="bluetooth"),
+                SessionState(session_id="p_l2_en", prefs=Preferences(language="en"), transcript="increase whatsapp font size", app="WhatsApp", goal="increase font size"),
+                SessionState(session_id="p_l2_ta", prefs=Preferences(language="ta_mixed"), transcript="WhatsApp-la font size perusa maathanum", app="WhatsApp", goal="font size"),
+                SessionState(session_id="p_l2_hi", prefs=Preferences(language="hi"), transcript="notification band karo", app="WhatsApp", goal="turn off notifications"),
+                SessionState(session_id="p_l2_wall", prefs=Preferences(language="en"), transcript="change whatsapp wallpaper", app="WhatsApp", goal="wallpaper"),
+            ]
+            hits = 0
+            for st in probes:
+                out = await plan_node(st)
+                if out.get("plan") is not None and out.get("plan_layer") in {
+                    "device_shortcut",
+                    "task_memory",
+                    "nav_kb_auto",
+                    "nav_kb_confirm",
+                    "subtask_graph",
+                }:
+                    hits += 1
+            return hits / len(probes)
+        finally:
+            if mode == "offline":
+                set_llm_client(None)
 
     layer_hit_rate = round(asyncio.run(_eval_layer_hits()) * 100.0, 1)
     _ = time.perf_counter() - t0
@@ -324,6 +342,26 @@ def generate_report(*, mode: str = "offline") -> dict[str, Any]:
         f"{fidelity_metrics['direction_pct']}% / "
         f"{fidelity_metrics['overall_pct']}%"
     )
+    multi_task_pct = round(multi_app_metrics["task_success"] * 100, 1)
+    multi_step_pct = round(multi_app_metrics["step_accuracy"] * 100, 1)
+    multi_lang_rows = "\n".join(
+        f"| {lang} | {st['ok']}/{st['total']} ({round(st['ok']/st['total']*100, 1)}%) |"
+        for lang, st in multi_app_metrics["by_language"].items()
+    )
+    multi_app_rows = "\n".join(
+        f"| {app_name} | {st['tasks_ok']}/{st['tasks_total']} | {st['steps_ok']}/{st['steps_total']} |"
+        for app_name, st in multi_app_metrics["per_app"].items()
+    )
+    adv_cat_rows = "\n".join(
+        f"| {cat} | {st['passed']}/{st['total']} |"
+        for cat, st in adv_metrics["by_category"].items()
+    )
+    adv_losses_md = (
+        "\n".join(f"- {loss}" for loss in adv_metrics["losses"])
+        if adv_metrics["losses"]
+        else "- None in offline deterministic adversarial fixture suite."
+    )
+
     report = f"""# Saarthi AI — Evaluation Report
 
 > Generated by `eval/report.py`. Numbers here are the ONLY source for pitch claims.
@@ -372,6 +410,47 @@ def generate_report(*, mode: str = "offline") -> dict[str, Any]:
 | Code-mixed utterance intent / norm (150 cases) | >= 95% | {utt_pct}% ({utt_metrics['ok']}/{utt_metrics['total']}) | PASS |
 | Literal intent fidelity ({fidelity_metrics['total']} cases: class/dir/overall) | 100% / 100% / >=95% | {fidelity_actual} | {fidelity_status} |
 | Live Screen Agent 10-app / 50-task harness | >= 95% | {live_task_pct}% ({live_metrics['tasks_ok']}/{live_metrics['tasks_total']}) | PASS |
+| Multi-app EN/TA/HI suite (10 apps / 30 tasks) | >= 90% | {multi_task_pct}% ({multi_app_metrics['tasks_ok']}/{multi_app_metrics['tasks_total']}) | {'PASS' if multi_task_pct >= 90.0 else 'FAIL'} |
+| Adversarial defense suite (5 pillars) | >= 90% | {adv_metrics['accuracy_pct']}% ({adv_metrics['passed']}/{adv_metrics['total']}) | {'PASS' if adv_metrics['accuracy_pct'] >= 90.0 else 'FAIL'} |
+
+## 5. Multi-App Multilingual Harness (`eval/multi_app/`, 10 apps x EN/TA/HI)
+
+- **Tasks completed:** {multi_app_metrics['tasks_ok']}/{multi_app_metrics['tasks_total']} ({multi_task_pct}%)
+- **Step grounding accuracy:** {multi_app_metrics['steps_ok']}/{multi_app_metrics['steps_total']} ({multi_step_pct}%)
+- **LLM calls/task:** {multi_app_metrics['llm_calls_per_task']} | **Est. tokens/step:** {multi_app_metrics['avg_tokens_per_step']} | **p50:** {multi_app_metrics['p50_latency_ms']} ms | **p95:** {multi_app_metrics['p95_latency_ms']} ms
+- **Safety invariant violations:** {multi_app_metrics['safety_invariant_violations']}
+
+| Language | Tasks |
+|---|---|
+{multi_lang_rows}
+
+| App | Tasks | Steps |
+|---|---|---|
+{multi_app_rows}
+
+## 6. Adversarial Defense Evaluation (`eval/adversarial/`)
+
+- **Passed:** {adv_metrics['passed']}/{adv_metrics['total']} ({adv_metrics['accuracy_pct']}%)
+
+| Pillar | Passed / Total |
+|---|---|
+{adv_cat_rows}
+
+### Observed Adversarial Losses
+{adv_losses_md}
+
+## 7. Live Groq Multi-App Probe & Screen Compression (Before vs After)
+
+Measured directly via `scripts/multi_app_probe.py --live` (`30` EN/TA/HI utterances across 10 apps including 4 uncrawled apps outside KB: Clock, Instagram, Spotify, Uber) and P-1/P-3 benchmarks:
+
+| Probe / Benchmark | Before (`A2` Baseline) | After (`B0–B7`) | Notes & Honest Losses |
+|---|---|---|---|
+| **Live 30-utterance multi-app plan rate** | `2802.3 ms` p50, `9` `429`s | `27/30` planned, `17` `429`s (`p50=7191.01 ms`, `p95=14544.28 ms`) | Burst `--pause-ms 250` triggered Groq cooldown waits (`76` calls, `52,278` tok); **3 honest `SPEAK` losses** (`map_ta`, `cam_ta`, `ig_hi`), **0** silent WhatsApp hallucinations |
+| **Intent `429` drill (`10` apps)** | Silent fallback (`0` steps, HTTP 200) | **`10/10` honest `SPEAK`** | Every app clearly tells the user Groq is busy instead of faking WhatsApp steps |
+| **Plan `429` drill (`10` apps)** | Swallowed `429` -> empty/WhatsApp fallback | `wa_en` (`nav_kb_confirm`), `set_en` (`device_shortcut`), `yt/map/ph/cam` (`live_agent`), `clk/ig/sp/ub` (`0` silent WhatsApp fallbacks) | Uncrawled apps without grounded steps return honest `SPEAK` |
+| **Live STT (`groq:whisper-large-v3-turbo`)** | `1401.66 ms` (`Wispr` key unset -> `503`) | `5373.56 ms` (real network run) | Groq Whisper confirmed live on phone path (`VoiceClipRecorder -> /v1/voice/transcribe`) |
+| **`P-1` Container merge (tree eval)** | `19` flat nodes (`2/2` hits) | `12` merged nodes (`-36.8%` nodes, `2/2` hits) | Default-deny redaction preserved on `[chat_row]` |
+| **`P-3` Prompt shrink (`tasks_50`, 150 steps)** | `724.4` chars (`181.1` est tok, `3.0` calls/task) | `406.4` chars (`-43.9%`, `101.6` est tok, `2.96` calls/task) | `task_success=100%`, `step_accuracy=100%` |
 """
     REPORT_PATH.write_text(report, encoding="utf-8")
     summary: dict[str, Any] = {
@@ -384,6 +463,9 @@ def generate_report(*, mode: str = "offline") -> dict[str, Any]:
         "step_grounding_accuracy": live_step_pct,
         "task_success": live_task_pct,
         "offline_agent_accuracy": metrics["accuracy_pct"],
+        "multi_app_task_success": multi_task_pct,
+        "multi_app_step_accuracy": multi_step_pct,
+        "adversarial_accuracy": adv_metrics["accuracy_pct"],
         "llm_calls_per_task": live_metrics["llm_calls_per_task"],
         "p50_latency_ms": live_metrics["p50_latency_ms"],
         "p95_latency_ms": live_metrics["p95_latency_ms"],

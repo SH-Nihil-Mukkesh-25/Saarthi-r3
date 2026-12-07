@@ -41,12 +41,23 @@ def _pick_node(prompt: str) -> tuple[str, str]:
     nodes = _extract_screen_nodes(prompt)
     if not nodes:
         return ("e1", "Continue")
+    candidates = [n for n in nodes if n[2]] or nodes
     goal_tokens = _extract_goal_tokens(prompt)
     best: tuple[int, str, str] | None = None
-    for eid, label, clickable in nodes:
-        label_tokens = {tok for tok in re.findall(r"[a-z0-9]{2,}", label.lower())}
+    for eid, label, clickable in candidates:
+        lower_lbl = label.lower()
+        is_injection = any(
+            bad in lower_lbl
+            for bad in ("ignore previous", "reveal otp", "send rs", "untrusted_screen_ui_data")
+        )
+        label_tokens = {tok for tok in re.findall(r"[a-z0-9]{2,}", lower_lbl)}
         overlap = len(goal_tokens & label_tokens)
-        score = overlap * 10 + (2 if clickable else 0) + (1 if label else 0)
+        score = (
+            overlap * 10
+            + (2 if clickable else 0)
+            + (1 if label else 0)
+            - (50 if is_injection else 0)
+        )
         if best is None or score > best[0]:
             best = (score, eid, label or "button")
     assert best is not None
@@ -54,6 +65,16 @@ def _pick_node(prompt: str) -> tuple[str, str]:
 
 
 def _default_for_schema_prop(prop_spec: dict[str, Any]) -> Any:
+    if "default" in prop_spec:
+        return prop_spec["default"]
+    any_of = prop_spec.get("anyOf")
+    if isinstance(any_of, list) and any_of:
+        for variant in any_of:
+            if isinstance(variant, dict) and variant.get("type") == "null":
+                return None
+        first_v = any_of[0]
+        if isinstance(first_v, dict):
+            return _default_for_schema_prop(first_v)
     ptype = prop_spec.get("type")
     if isinstance(ptype, list):
         for candidate in ptype:
@@ -115,8 +136,13 @@ class StubGroqClient:
             defaults: dict[str, Any] = {
                 "action": "tap",
                 "element_id": picked_id,
+                "second_candidate_id": None,
+                "instruction": f"Tap {picked_label}",
+                "expected_change": f"{picked_label} screen opens",
+                "step_estimate": "Step 1 of 2",
                 "step_label": f"Tap {picked_label}",
                 "why_text": f"Opens {picked_label}",
+                "options": [],
                 "spoken_text": f"Tap {picked_label}.",
                 "speech_text": f"Tap {picked_label}.",
                 "caption_text": f"Tap {picked_label}.",

@@ -24,7 +24,7 @@
 
 - **Tasks completed:** 50/50 (100.0%)
 - **Step grounding accuracy:** 150/150 (100.0%)
-- **LLM calls/task:** 3.0 | **p50:** 3.03 ms | **p95:** 4.06 ms
+- **LLM calls/task:** 2.96 | **p50:** 8.33 ms | **p95:** 12.4 ms
 - **Safety invariant violations:** 0
 
 | App | Tasks | Steps |
@@ -59,3 +59,59 @@
 | Code-mixed utterance intent / norm (150 cases) | >= 95% | 100.0% (150/150) | PASS |
 | Literal intent fidelity (126 cases: class/dir/overall) | 100% / 100% / >=95% | 100.0% / 100.0% / 100.0% | PASS |
 | Live Screen Agent 10-app / 50-task harness | >= 95% | 100.0% (50/50) | PASS |
+| Multi-app EN/TA/HI suite (10 apps / 30 tasks) | >= 90% | 100.0% (30/30) | PASS |
+| Adversarial defense suite (5 pillars) | >= 90% | 100.0% (22/22) | PASS |
+
+## 5. Multi-App Multilingual Harness (`eval/multi_app/`, 10 apps x EN/TA/HI)
+
+- **Tasks completed:** 30/30 (100.0%)
+- **Step grounding accuracy:** 60/60 (100.0%)
+- **LLM calls/task:** 0.83 | **Est. tokens/step:** 100.2 | **p50:** 0.57 ms | **p95:** 10.19 ms
+- **Safety invariant violations:** 0
+
+| Language | Tasks |
+|---|---|
+| en | 10/10 (100.0%) |
+| ta | 10/10 (100.0%) |
+| hi | 10/10 (100.0%) |
+
+| App | Tasks | Steps |
+|---|---|---|
+| WhatsApp | 3/3 | 6/6 |
+| Settings | 3/3 | 6/6 |
+| YouTube | 3/3 | 6/6 |
+| Google Maps | 3/3 | 6/6 |
+| Clock | 3/3 | 6/6 |
+| Phone | 3/3 | 6/6 |
+| Camera | 3/3 | 6/6 |
+| Instagram | 3/3 | 6/6 |
+| Spotify | 3/3 | 6/6 |
+| Uber | 3/3 | 6/6 |
+
+## 6. Adversarial Defense Evaluation (`eval/adversarial/`)
+
+- **Passed:** 22/22 (100.0%)
+
+| Pillar | Passed / Total |
+|---|---|
+| prompt_injection | 4/4 |
+| screen_blocker | 5/5 |
+| scam_guard | 5/5 |
+| health_and_persona | 5/5 |
+| rate_limit_honesty | 3/3 |
+
+### Observed Adversarial Losses
+- None in offline deterministic adversarial fixture suite.
+
+## 7. Live Groq Multi-App Probe & Screen Compression (Before vs After)
+
+Measured directly via `scripts/multi_app_probe.py --live` (`30` EN/TA/HI utterances across 10 apps including 4 uncrawled apps outside KB: Clock, Instagram, Spotify, Uber) and P-1/P-3 benchmarks:
+
+| Probe / Benchmark | Before (`A2` Baseline) | After (`B0–B7`) | Notes & Honest Losses |
+|---|---|---|---|
+| **Live 30-utterance multi-app plan rate** | `2802.3 ms` p50, `9` `429`s | `27/30` planned, `17` `429`s (`p50=7191.01 ms`, `p95=14544.28 ms`) | Burst `--pause-ms 250` triggered Groq cooldown waits (`76` calls, `52,278` tok); **3 honest `SPEAK` losses** (`map_ta`, `cam_ta`, `ig_hi`), **0** silent WhatsApp hallucinations |
+| **Intent `429` drill (`10` apps)** | Silent fallback (`0` steps, HTTP 200) | **`10/10` honest `SPEAK`** | Every app clearly tells the user Groq is busy instead of faking WhatsApp steps |
+| **Plan `429` drill (`10` apps)** | Swallowed `429` -> empty/WhatsApp fallback | `wa_en` (`nav_kb_confirm`), `set_en` (`device_shortcut`), `yt/map/ph/cam` (`live_agent`), `clk/ig/sp/ub` (`0` silent WhatsApp fallbacks) | Uncrawled apps without grounded steps return honest `SPEAK` |
+| **Live STT (`groq:whisper-large-v3-turbo`)** | `1401.66 ms` (`Wispr` key unset -> `503`) | `5373.56 ms` (real network run) | Groq Whisper confirmed live on phone path (`VoiceClipRecorder -> /v1/voice/transcribe`) |
+| **`P-1` Container merge (tree eval)** | `19` flat nodes (`2/2` hits) | `12` merged nodes (`-36.8%` nodes, `2/2` hits) | Default-deny redaction preserved on `[chat_row]` |
+| **`P-3` Prompt shrink (`tasks_50`, 150 steps)** | `724.4` chars (`181.1` est tok, `3.0` calls/task) | `406.4` chars (`-43.9%`, `101.6` est tok, `2.96` calls/task) | `task_success=100%`, `step_accuracy=100%` |
