@@ -322,6 +322,7 @@ class OverlayManager(private val context: Context) {
         whyText: String? = null,
         onShowAgain: (() -> Unit)? = null,
         onSlower: (() -> Unit)? = null,
+        onTryYourself: (() -> Unit)? = null,
     ) {
         if (!canDrawOverlays()) return
         if (isHold || isCompletion) {
@@ -380,6 +381,7 @@ class OverlayManager(private val context: Context) {
                 onCardTap = onCardTap,
                 onShowAgain = onShowAgain,
                 onSlower = onSlower,
+                onTryYourself = onTryYourself,
                 onFlipCard = {
                     val curPos = lastBannerPosition ?: CardPlacement.Position.BOTTOM
                     userManualFlip = if (curPos == CardPlacement.Position.BOTTOM) {
@@ -415,6 +417,7 @@ class OverlayManager(private val context: Context) {
                         whyText = whyText,
                         onShowAgain = onShowAgain,
                         onSlower = onSlower,
+                        onTryYourself = onTryYourself,
                     )
                 },
             )
@@ -435,7 +438,7 @@ class OverlayManager(private val context: Context) {
                 userManualFlip = userManualFlip,
                 targetRegionHint = targetRegionHint,
                 whyText = whyText,
-                hasCompletionActions = (onShowAgain != null || onSlower != null),
+                hasCompletionActions = (onShowAgain != null || onSlower != null || onTryYourself != null),
                 screenWidth = screenW,
                 screenHeight = screenH,
                 targetRect = targetBoundsPx?.let {
@@ -465,7 +468,9 @@ class OverlayManager(private val context: Context) {
                     isCompletion = isCompletion,
                     whyText = whyText,
                 )
-                card.bindOptions(options, onOptionSelected)
+                if (!isCompletion || onTryYourself == null) {
+                    card.bindOptions(options, onOptionSelected)
+                }
 
                 card.measure(
                     View.MeasureSpec.makeMeasureSpec(bannerWidthPx, View.MeasureSpec.EXACTLY),

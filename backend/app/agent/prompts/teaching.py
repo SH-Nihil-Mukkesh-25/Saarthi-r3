@@ -87,3 +87,66 @@ def synthesize_why_text(
     if lang == "hi":
         return f"आगे बढ़ने के लिए '{short_lbl}' विकल्प मदद करता है।"
     return _cap_words(f"This opens {short_lbl} so we can do the next step.")
+
+
+_UNSAFE_PRACTICE_IDS = frozenset(
+    {
+        "wa.send_photo",
+        "wa.voice_message",
+        "wa.video_call",
+        "wa.voice_call",
+        "wa.block_contact",
+        "phone.call_contact",
+        "photos.share_to_whatsapp",
+        "contacts.save_number",
+    }
+)
+_UNSAFE_PRACTICE_WORDS = (
+    "call ",
+    "send ",
+    "voice message",
+    "share ",
+    "block ",
+    "delete",
+    "pay",
+    "transfer",
+    "otp",
+    "password",
+)
+_SAFE_PRACTICE_PACKAGES = frozenset(
+    {"com.android.settings", "com.google.android.youtube"}
+)
+_SAFE_PRACTICE_WORDS = (
+    "font",
+    "text size",
+    "brightness",
+    "torch",
+    "flashlight",
+    "wi-fi",
+    "wifi",
+    "volume",
+    "ringtone",
+    "captions",
+    "notification",
+    "dark mode",
+    "display size",
+)
+
+
+def is_safe_practice_task(
+    package: str | None,
+    goal: str | None,
+    recipe_id: str | None = None,
+) -> bool:
+    """Return True only when a guided task is safe and reversible for self-replay (T3)."""
+    rid = (recipe_id or "").strip().lower()
+    if rid in _UNSAFE_PRACTICE_IDS:
+        return False
+    low_goal = f" {(goal or '').strip().lower()} "
+    if any(w in low_goal for w in _UNSAFE_PRACTICE_WORDS):
+        return False
+    pkg = (package or "").strip().lower()
+    if pkg in _SAFE_PRACTICE_PACKAGES:
+        return True
+    return any(w in low_goal for w in _SAFE_PRACTICE_WORDS)
+

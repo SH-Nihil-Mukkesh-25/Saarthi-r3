@@ -51,6 +51,23 @@ object TeachingHintPolicy {
             currentLevel = HintLevel.FULL
         }
     }
+
+    private val UNSAFE_PRACTICE_KEYWORDS = listOf(
+        "call ", "send ", "voice message", "share ", "block ",
+        "delete", "pay", "transfer", "otp", "password", "save a new contact",
+    )
+    private val SAFE_PRACTICE_KEYWORDS = listOf(
+        "font", "text", "bigger", "larger", "brightness", "torch", "flashlight",
+        "wi-fi", "wifi", "volume", "ringtone", "caption", "notification", "dark mode",
+    )
+
+    fun isSafeForTryYourself(packageName: String?, goalOrSummary: String?): Boolean {
+        val text = " ${goalOrSummary.orEmpty().lowercase()} "
+        if (UNSAFE_PRACTICE_KEYWORDS.any { it in text }) return false
+        val pkg = packageName.orEmpty().lowercase()
+        if (pkg == "com.android.settings" || pkg == "com.google.android.youtube") return true
+        return SAFE_PRACTICE_KEYWORDS.any { it in text }
+    }
 }
 
 object CompletionCounterStore {

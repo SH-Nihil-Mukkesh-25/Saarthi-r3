@@ -58,4 +58,20 @@ class TeachingLayerCoreTest {
             assertTrue(GuidedStrings.recapDoneSummary(lang, "Bigger text").isNotBlank())
         }
     }
+
+    @Test
+    fun `T3 safe try-yourself guard allows reversible settings and excludes calls, sends, and blocks`() {
+        assertTrue(TeachingHintPolicy.isSafeForTryYourself("com.android.settings", "Bigger phone text"))
+        assertTrue(TeachingHintPolicy.isSafeForTryYourself("com.google.android.youtube", "Turn on captions"))
+        assertTrue(TeachingHintPolicy.isSafeForTryYourself("com.whatsapp", "Bigger chat text"))
+
+        assertFalse(TeachingHintPolicy.isSafeForTryYourself("com.whatsapp", "Send voice message"))
+        assertFalse(TeachingHintPolicy.isSafeForTryYourself("com.google.android.dialer", "Call Amma"))
+        assertFalse(TeachingHintPolicy.isSafeForTryYourself("com.whatsapp", "Block spam caller"))
+        assertFalse(TeachingHintPolicy.isSafeForTryYourself("com.google.android.apps.photos", "Share photo to WhatsApp"))
+
+        for (lang in listOf("en", "ta", "hi")) {
+            assertTrue(GuidedStrings.tryYourselfButton(lang).isNotBlank())
+        }
+    }
 }

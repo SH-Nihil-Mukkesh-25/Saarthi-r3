@@ -452,6 +452,21 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Complete a guided flow twice on a real phone: verify calm `whyLabel` subtext renders cleanly beneath step captions, completion card offers **Show again** + **Slower** + **✓ Done** (tapping **Slower** slows speech and extends timer; tapping **Show again** restarts Step 1), and Run 3+ fades to soft outline until Repeat restores bright highlight.
 
+---
+
+## b2b — Teaching Layer Practice & Curriculum: T3 Safe Try-Yourself Replay & T5 15-Task Starter Curriculum (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **T3 (Safe "Try-it-yourself" replay):** Added `is_safe_practice_task` (`backend/app/agent/prompts/teaching.py`) and `TeachingHintPolicy.isSafeForTryYourself` (`TeachingHintPolicy.kt`), restricting self-practice strictly to reversible local settings/display/media tasks (font size, brightness, Wi-Fi, torch, YouTube captions) while excluding calls, message/photo sends, contacts saves, and blocking/deleting. Added **Try yourself** recap option (`StepCardView.kt`, `OverlayManager.kt`, `SaarthiAccessibilityService.kt`) launching Step 1 in light watch mode (`shadowPracticeMode`) that immediately restores bright highlights on Repeat, wrong tap, or idle.
+  - **T5 (Verified 15-task starter curriculum):** Curated 15 beginner phone skills across 3 tiers (`Everyday Basics`, `Family, Calls & Media`, `Staying Safe`) in EN/TA/HI in `backend/app/recipes/starter_curriculum.py` (verified against `backend/app/recipes/seed/saarthi_kb_seed_v1.json`) and Flutter `mobile/lib/core/starter_curriculum.dart` + `mobile/lib/features/home/starter_curriculum_screen.dart` with local mastery checkmarks (`CurriculumMasteryStore` in `SharedPreferences`) accessible from `HomeScreen`.
+- **Verification:**
+  - `ruff check` -> `All checks passed!`; `python -m mypy` -> `Success: no issues found in 2 source files`.
+  - `python -m pytest tests/recipes/ tests/agent/test_b2_teaching_core.py` -> `5 passed in 1.63s` (`15` curriculum items, all `14` non-alarm IDs matched in seed KB, `T3` safety boundaries verified).
+  - Full `flutter test` -> `41` passed; `flutter test test/starter_curriculum_test.dart` -> `2` passed.
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 1m 44s` (`43` suites, `231` tests, `0` failures, `0` skipped); guide-only grep -> 0 violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Open **First 15 Phone Skills** on Home, start **Bigger phone text** (`sys.font_size`), complete it once, verify **Try yourself** appears on completion and starts shadow watch mode, then open **Call a family member** or **Send voice message** and confirm **Try yourself** is NOT offered.
+
 
 
 

@@ -139,6 +139,18 @@ object GuidedStrings {
         else -> "🐢 Slower"
     }
 
+    fun tryYourselfButton(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "நீங்களே முயற்சிக்கவும்"
+        "hi" -> "खुद करके देखें"
+        else -> "Try yourself"
+    }
+
+    fun tryYourselfSpeech(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "இப்போது நீங்களே முயற்சியுங்கள்! உதவி தேவைப்பட்டால் Repeat தட்டவும்."
+        "hi" -> "अब खुद करके देखें! मदद चाहिए तो Repeat दबाएँ।"
+        else -> "Your turn! Try doing it once yourself — tap Repeat anytime for help."
+    }
+
     fun recapDoneSummary(lang: String, summary: String): String {
         val clean = summary.trim().takeIf { it.isNotEmpty() } ?: defaultDone(lang)
         return when (normalizeLang(lang)) {
@@ -392,6 +404,7 @@ class StepCardView(
     private var onFlipPosition: (() -> Unit)? = null
     private var onShowAgain: (() -> Unit)? = null
     private var onSlower: (() -> Unit)? = null
+    private var onTryYourself: (() -> Unit)? = null
 
     private val moveCardButton = TextView(context).apply {
         text = "⇅"
@@ -651,6 +664,7 @@ class StepCardView(
         onFlipCard: (() -> Unit)? = null,
         onShowAgain: (() -> Unit)? = null,
         onSlower: (() -> Unit)? = null,
+        onTryYourself: (() -> Unit)? = null,
     ) {
         this.onRepeat = onRepeat
         this.onBack = onBack
@@ -660,6 +674,7 @@ class StepCardView(
         this.onFlipPosition = onFlipCard
         this.onShowAgain = onShowAgain
         this.onSlower = onSlower
+        this.onTryYourself = onTryYourself
         moveCardButton.visibility = if (onFlipCard != null) View.VISIBLE else View.GONE
         isClickable = onCardTap != null
     }
@@ -757,6 +772,12 @@ class StepCardView(
             (stopButton.background as? GradientDrawable)?.setColor(SaarthiOverlayTheme.STATUS_SUCCESS)
             refreshFooterStatus()
             announceIfTalkBackChanged(captionText)
+            val recapPractice = onTryYourself
+            if (recapPractice != null) {
+                bindOptions(listOf(GuidedStrings.tryYourselfButton(activeLanguage))) {
+                    recapPractice()
+                }
+            }
             return
         }
 

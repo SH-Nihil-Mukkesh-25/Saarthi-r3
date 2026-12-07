@@ -9,6 +9,7 @@ import '../../core/saarthi_bridge.dart';
 import '../conversation/chat_screen.dart';
 import '../history/history_screen.dart';
 import '../preferences/preferences_screen.dart';
+import 'starter_curriculum_screen.dart';
 
 /// Home: one clear job per element.
 /// - Language pills (compact, always visible: users switch language often)
@@ -196,6 +197,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           en: 'Message Chat',
                           ta: 'செய்தி உரையாடல்',
                           hi: 'मैसेज चैट')),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StarterCurriculumScreen(
+                              onSelectTask: (prompt) {
+                                Navigator.of(context).pop();
+                                _openChat(initialPrompt: prompt);
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: SaarthiColors.terracotta,
+                        backgroundColor: SaarthiColors.peachSoft,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                        textStyle: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w600),
+                      ),
+                      icon: const Icon(Icons.school_outlined, size: 24),
+                      label: Text(pickLang(lang,
+                          en: 'First 15 Phone Skills · Practice',
+                          ta: 'முதல் 15 ஃபோன் திறன்கள் · பயிற்சி',
+                          hi: 'पहली 15 फ़ोन कलाएँ · अभ्यास')),
                     ),
                   ),
                 ],
