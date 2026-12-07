@@ -199,6 +199,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private var lastSpokenStepIndex: Int = -1
     private var lastScrollNoticeDir = OverlayManager.OffScreenDirection.NONE
     private var lastHoldSpoken = false
+    private var lastDismissedScamKey: String? = null
     private var recoveryNotice: String? = null
     private var expectedTaskPackage: String? = null
     private var recoveryBoundsPx: RectF? = null
@@ -595,6 +596,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         lastSpokenStepIndex = initialIdx
         lastScrollNoticeDir = OverlayManager.OffScreenDirection.NONE
         lastHoldSpoken = false
+        lastDismissedScamKey = null
         clearRecoveryState()
         expectedTaskPackage = targetPackage?.takeIf { it.isNotBlank() }
             ?: steps.firstNotNullOfOrNull { it.expectedPackage }
@@ -1997,11 +1999,20 @@ class SaarthiAccessibilityService : AccessibilityService() {
         var primaryRootPkg: String? = null
         var primaryRootWinClass: String? = null
 
-        val scamAlert = ScamGuard.evaluate(
+        var scamAlert = ScamGuard.evaluate(
             packageName = pkg,
             callActive = ScamGuard.isCallActive(this),
             language = language,
         )
+        var dismissedKeyForScam: String? = null
+        if (!scamAlert.triggered && !legacy && v2Snap != null) {
+            val visAlert = ScamGuard.assessVisibleNodes(rawNodesOf(v2Snap), language)
+            val visKey = "${v2Snap.packageName}:${v2Snap.activityClass}:${visAlert.reason}"
+            if (visAlert.triggered && visKey != lastDismissedScamKey) {
+                scamAlert = visAlert
+                dismissedKeyForScam = visKey
+            }
+        }
         if (scamAlert.triggered) {
             coordinator.onSensitiveHold(true)
             cancelStepTimers()
@@ -2018,6 +2029,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 isHold = true,
                 onRepeat = {
                     lastHoldSpoken = false
+                    if (dismissedKeyForScam != null) {
+                        lastDismissedScamKey = dismissedKeyForScam
+                    }
                     coordinator.onSensitiveHold(false)
                     updateOverlayFromLiveTree(allowSkipAhead = false)
                 },

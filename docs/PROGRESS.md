@@ -498,6 +498,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Enable Android Font Size Largest + Display Size Largest on device and verify `HomeScreen`, `ChatScreen`, and the native `StepCardView` overlay render without clipped labels or awkward button wraps; verify TalkBack announces Ready badge and step card updates cleanly.
 
+---
+
+## b5 — EN/TA/HI Scam Guard for Shared & On-Screen Text (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **On-Device & Backend Scam Detection (`ScamGuard.kt`, `scam_guard.py`, `intent.py`, `SaarthiAccessibilityService.kt`):** Added high-confidence EN/TA/HI rules covering digital arrest, fake KYC/SIM suspension, `.apk` sideloading/remote-support traps, lottery/prize claim fees, and OTP/QR-to-receive fraud.
+  - **20B Weak-Signal Escalation (`scam_guard.py`, `intent.py`):** Clear safe utterances and clear scams cost `0` LLM calls; ambiguous weak signals escalate only to the `fast` (20B) model (`schema_name="scam_check"`) inside `intent_node` before `is_refused_intent`, returning a calming `SpeakDirective` (`intent_class="scam_warning"`) rather than generic payment refusals or navigation plans.
+  - **Zero Background SMS/Notification Permissions (`AndroidManifest.xml`):** Verified zero `RECEIVE_SMS`, `READ_SMS`, or `NotificationListenerService` entries; checks run strictly on pasted/spoken messages in Saarthi or currently visible screen nodes (with screen-level dismissal tracking so Continue does not loop).
+- **Verification:**
+  - `ruff check` on `scam_guard.py`, `intent.py`, `test_scam_guard.py` -> `All checks passed!`; `mypy` -> `0` errors in changed files (pre-existing 2 errors in untouched `app/nav/app_map.py:70,143`).
+  - `python -m pytest tests/agent` -> `115 passed in 18.33s` (includes 4 new tests in `tests/agent/test_scam_guard.py` verifying rules, 20B escalation, false-alarm suppression, and manifest hygiene).
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 1m 30s` (`45` suites, `235` tests, `0` failures, `0` skipped, including `ScamGuardTextTest`); guide-only scan -> `0` code violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Open a chat message or screen showing text like *"Your KYC expired, account blocked, download support.apk"* during guidance or ask Saarthi about *"police digital arrest warrant"* and verify the calm EN/TA/HI hold/warning fires without requesting SMS permissions.
+
+
 
 
 

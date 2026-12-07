@@ -17,6 +17,7 @@ from app.agent.intent_fidelity import (
 from app.agent.nodes.plan import _app_to_package, _has_system_setting_keyword
 from app.agent.normalizer import get_transcript_normalizer
 from app.agent.prompts.messages import get_message
+from app.agent.prompts.scam_guard import assess_scam_text_with_llm
 from app.agent.prompts.system_v1 import SYSTEM_PROMPT_V1
 from app.agent.schemas import AskDirective, EndDirective, GuideStepDirective, Plan, SpeakDirective
 from app.agent.state import SessionState
@@ -301,20 +302,6 @@ async def intent_node(state: SessionState) -> dict[str, Any]:
             ).model_dump(),
         }
 
-    # Check refused / unsupported sensitive & destructive intents immediately
-    if is_refused_intent(transcript) or is_unsupported_action(transcript):
-        return {
-            "intent_class": "unsupported_sensitive",
-            "goal": transcript,
-            "directive": SpeakDirective(
-                speech_text=(
-                    "Mannikkavum, panam anuppuvadhu alladhu OTP "
-                    "pagirvadhu naan seiya maatten."
-                ),
-                caption_text="Sorry, I cannot help with payments, OTPs, or deleting accounts.",
-            ).model_dump(),
-        }
-
     # Fast path for local/cloud quick replies (yes/no/repeat/show_again/stop) — skip LLM
     quick_cmd = match_quick_reply(transcript)
     if quick_cmd is not None:
@@ -384,6 +371,32 @@ async def intent_node(state: SessionState) -> dict[str, Any]:
                     chips=["WhatsApp Font", "Phone Settings"],
                 ).model_dump(),
             }
+
+    scam_verdict = await assess_scam_text_with_llm(transcript, language=state.prefs.language)
+    if scam_verdict.is_scam:
+        return {
+            "intent_class": "scam_warning",
+            "app": None,
+            "goal": None,
+            "directive": SpeakDirective(
+                speech_text=scam_verdict.speech_text,
+                caption_text=scam_verdict.caption_text,
+            ).model_dump(),
+        }
+
+    # Check refused / unsupported sensitive & destructive intents
+    if is_refused_intent(transcript) or is_unsupported_action(transcript):
+        return {
+            "intent_class": "unsupported_sensitive",
+            "goal": transcript,
+            "directive": SpeakDirective(
+                speech_text=(
+                    "Mannikkavum, panam anuppuvadhu alladhu OTP "
+                    "pagirvadhu naan seiya maatten."
+                ),
+                caption_text="Sorry, I cannot help with payments, OTPs, or deleting accounts.",
+            ).model_dump(),
+        }
 
     norm = get_transcript_normalizer().normalize(transcript, state.prefs.language)
     installed_summary = _format_installed_apps(transcript, state.device_apps, limit=150)
