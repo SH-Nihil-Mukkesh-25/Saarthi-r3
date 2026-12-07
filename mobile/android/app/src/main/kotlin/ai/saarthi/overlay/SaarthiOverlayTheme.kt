@@ -1,5 +1,9 @@
 package ai.saarthi.overlay
 
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+
 /**
  * Unified Android overlay palette matching Flutter's SaarthiColors (app_theme.dart).
  * Defined as compile-time ARGB ints for zero-allocation Canvas drawing and unit-test parity.
@@ -40,8 +44,24 @@ object SaarthiOverlayTheme {
     // MicBubble / Waveform / Circle-to-Ask accent tokens
     const val BUBBLE_LISTENING: Int = 0xFFD97736.toInt()
     const val BUBBLE_THINKING: Int = 0xFF6B3813.toInt()
+    const val ORB_GRADIENT_START: Int = 0xFF9C4B18.toInt()
+    const val ORB_GRADIENT_END: Int = 0xFF6B3813.toInt()
     const val WAVEFORM_CORE: Int = 0xFFFFB300.toInt()
     const val WAVEFORM_EDGE: Int = 0x66D97736
     const val CIRCLE_SCRIM: Int = 0xB31A110B.toInt()
     const val CIRCLE_HINT_INK: Int = 0xF0FFFBF5.toInt()
+
+    fun relativeLuminance(argb: Int): Double {
+        fun channel(shift: Int): Double {
+            val srgb = ((argb ushr shift) and 0xFF) / 255.0
+            return if (srgb <= 0.03928) srgb / 12.92 else ((srgb + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    }
+
+    fun contrastRatio(fgArgb: Int, bgArgb: Int): Double {
+        val l1 = relativeLuminance(fgArgb)
+        val l2 = relativeLuminance(bgArgb)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
 }

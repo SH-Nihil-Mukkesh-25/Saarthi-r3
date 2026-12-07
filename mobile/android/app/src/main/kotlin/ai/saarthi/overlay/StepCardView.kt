@@ -354,6 +354,13 @@ class StepCardView(
     private var onNext: (() -> Unit)? = null,
 ) : LinearLayout(context) {
 
+    companion object {
+        const val MIN_TOUCH_TARGET_DP = 48f
+        const val PRIMARY_CTA_MIN_HEIGHT_DP = 56f
+        const val CAPTION_TEXT_SIZE_SP = 18f
+        const val CAPTION_MAX_LINES = 4
+    }
+
     private val density = resources.displayMetrics.density
     private var activeLanguage = "en"
     private var currentStepIdx = 1
@@ -377,7 +384,7 @@ class StepCardView(
     }
 
     private val statusLabel = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.INK_MUTED)
         maxLines = 1
@@ -386,7 +393,7 @@ class StepCardView(
     }
 
     private val langBadge = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.TERRACOTTA)
         val hPad = (8 * density).toInt()
@@ -409,45 +416,44 @@ class StepCardView(
     private val moveCardButton = TextView(context).apply {
         text = "⇅"
         contentDescription = "Move card"
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.TERRACOTTA)
         gravity = Gravity.CENTER
-        val w = (28 * density).toInt()
-        val h = (24 * density).toInt()
-        layoutParams = LayoutParams(w, h).apply {
+        val size = (MIN_TOUCH_TARGET_DP * density).toInt()
+        layoutParams = LayoutParams(size, size).apply {
             marginStart = (6 * density).toInt()
         }
         background = GradientDrawable().apply {
             setColor(SaarthiOverlayTheme.PEACH_SOFT)
-            cornerRadius = 8f * density
+            cornerRadius = 12f * density
         }
         setOnClickListener { onFlipPosition?.invoke() }
     }
 
     private val captionLabel = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, CAPTION_TEXT_SIZE_SP)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.INK_DARK)
-        maxLines = 2
+        maxLines = CAPTION_MAX_LINES
         ellipsize = TextUtils.TruncateAt.END
-        setLineSpacing(2f * density, 1.05f)
+        setLineSpacing(2f * density, 1.08f)
     }
 
     private val whyLabel = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTextColor(SaarthiOverlayTheme.INK_MUTED)
-        maxLines = 2
+        maxLines = 3
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
         setPadding(0, 0, 0, (6 * density).toInt())
     }
 
     private val noticeLabel = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.NOTICE_INK)
-        maxLines = 2
+        maxLines = 3
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
         val hPad = (10 * density).toInt()
@@ -514,7 +520,7 @@ class StepCardView(
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
         }
 
-        val orbSize = (44 * density).toInt()
+        val orbSize = (MIN_TOUCH_TARGET_DP * density).toInt()
         orbRepeatButton = TextView(context).apply {
             text = "✦"
             contentDescription = "Repeat instruction"
@@ -526,7 +532,10 @@ class StepCardView(
             }
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(SaarthiOverlayTheme.AMBER_GLOW, SaarthiOverlayTheme.TERRACOTTA),
+                intArrayOf(
+                    SaarthiOverlayTheme.ORB_GRADIENT_START,
+                    SaarthiOverlayTheme.ORB_GRADIENT_END,
+                ),
             ).apply {
                 shape = GradientDrawable.OVAL
                 setStroke((1.5f * density).toInt(), SaarthiOverlayTheme.HIGHLIGHT_GOLD)
@@ -540,7 +549,7 @@ class StepCardView(
             SaarthiOverlayTheme.TERRACOTTA,
             0,
             weight = 0f,
-            fixedWidthPx = (40 * density).toInt(),
+            fixedWidthPx = orbSize,
         ) {
             onBack()
         }.apply {
@@ -553,6 +562,7 @@ class StepCardView(
             SaarthiOverlayTheme.WHITE,
             0,
             weight = 1f,
+            minHeightDp = PRIMARY_CTA_MIN_HEIGHT_DP,
         ) {
             onNext?.invoke() ?: onRepeat()
         }
@@ -624,6 +634,7 @@ class StepCardView(
         startMarginPx: Int,
         weight: Float,
         fixedWidthPx: Int = 0,
+        minHeightDp: Float = MIN_TOUCH_TARGET_DP,
         onClick: () -> Unit,
     ): Button = Button(context).apply {
         text = label
@@ -632,19 +643,19 @@ class StepCardView(
         setTextColor(fgColor)
         setSingleLine(true)
         ellipsize = TextUtils.TruncateAt.END
-        setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, TypedValue.COMPLEX_UNIT_SP)
-        val btnH = (44 * density).toInt()
+        setAutoSizeTextTypeUniformWithConfiguration(12, 16, 1, TypedValue.COMPLEX_UNIT_SP)
+        val btnH = (minHeightDp * density).toInt()
         minHeight = btnH
         minimumHeight = btnH
         minWidth = 0
         minimumWidth = 0
         val hPad = (8 * density).toInt()
-        val vPad = (4 * density).toInt()
+        val vPad = (6 * density).toInt()
         setPadding(hPad, vPad, hPad, vPad)
         layoutParams = if (weight > 0f) {
-            LayoutParams(0, btnH, weight)
+            LayoutParams(0, LayoutParams.WRAP_CONTENT, weight)
         } else {
-            LayoutParams(fixedWidthPx.coerceAtLeast(btnH), btnH)
+            LayoutParams(fixedWidthPx.coerceAtLeast(btnH), LayoutParams.WRAP_CONTENT)
         }.apply {
             marginStart = startMarginPx
         }

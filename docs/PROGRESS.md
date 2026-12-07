@@ -484,6 +484,21 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Start backend with `SAARTHI_MOCK=1 GROQ_API_KEY=""` and walk a session from mobile/CLI, then verify `python scripts/latency_report.py` prints `stt` and `turn_total` p50/p95/max without any utterance or screen text inside `backend/logs/latency.jsonl`.
 
+---
+
+## b4 — Elder UI/UX Fixes (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Touch Targets & 2.0x Font Scaling (`home_screen.dart`, `chat_screen.dart`):** Raised `_LanguagePills` from fixed `44dp` to `BoxConstraints(minHeight: 48)` with wrapping padding, replaced `"Message Chat"` fixed `SizedBox(height: 56)` with `ConstrainedBox(minHeight: 56)`, raised `voice_done_button` to `minHeight: 48dp` + `Close` `IconButton` to `48x48dp`, added `MaterialTapTargetSize.padded` (`>=48dp`) on quick/reply `ActionChip`s, and bumped `12sp`/`14sp` labels up to `15sp`/`16sp`.
+  - **Calm Ready Hierarchy & Last-Task Shortcut (`home_screen.dart`, `chat_screen.dart`):** Added `Semantics(liveRegion: true)` Ready status pill (`home_ready_badge`), preserved `_SpeakButton` as single primary hero CTA, and added optional `"Continue: <goal>"` shortcut (`saarthi_last_task_prompt`, non-transcript goal/step label saved when guidance starts or from starter curriculum).
+  - **Overlay Typography & WCAG Contrast (`SaarthiOverlayTheme.kt`, `StepCardView.kt`):** Raised `captionLabel` to `18sp` (`maxLines = 4`), `moveCardButton` / `backButton` / `orbRepeatButton` / `stopButton` to `>= 48dp`, primary `nextButton` to `minHeight = 56dp` (`WRAP_CONTENT`), added dark `ORB_GRADIENT_START` (`#9C4B18`) -> `ORB_GRADIENT_END` (`#6B3813`) tokens and `contrastRatio()` helper (`>= 4.5:1` for white foregrounds), and darkened `_SpeakButton` gradient stop.
+- **Verification:**
+  - Full `flutter test` -> `43` passed (including new `test/elder_accessibility_test.dart` checking `2.0x` `textScaler`, `>=48dp` pills/chips, `>=56dp` chat CTA, Ready badge, and Continue shortcut).
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 3m 25s` (`44` suites, `233` tests, `0` failures, `0` skipped, including `ElderOverlayUxAuditTest`); guide-only scan -> `0` code violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Enable Android Font Size Largest + Display Size Largest on device and verify `HomeScreen`, `ChatScreen`, and the native `StepCardView` overlay render without clipped labels or awkward button wraps; verify TalkBack announces Ready badge and step card updates cleanly.
+
+
 
 
 

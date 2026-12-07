@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_language.dart';
 import '../../core/app_theme.dart';
@@ -277,6 +278,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       goalPost: plan.goalPost,
       appVersionRange: plan.appVersionRange,
     );
+    if (started && plan.steps.isNotEmpty) {
+      final safeSummary = plan.steps.first.caption.trim();
+      if (safeSummary.isNotEmpty) {
+        unawaited(
+          SharedPreferences.getInstance().then(
+            (prefs) => prefs.setString('saarthi_last_task_prompt', safeSummary),
+          ),
+        );
+      }
+    }
     if (!mounted) return started;
     if (!started) {
       final lang = appLanguage.value;
@@ -359,7 +370,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ta: 'விரைவு வழிகாட்டி முறை (AI இப்போது கிடைக்கவில்லை)',
                             hi: 'क्विक गाइड मोड (AI अभी उपलब्ध नहीं है)',
                           ),
-                    style: const TextStyle(fontSize: 12, color: SaarthiColors.inkDark),
+                    style: const TextStyle(fontSize: 15, color: SaarthiColors.inkDark),
                   ),
                 ),
               if (_listening)
@@ -391,14 +402,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         style: FilledButton.styleFrom(
                           backgroundColor: SaarthiColors.amberGlow,
                           foregroundColor: Colors.white,
-                          minimumSize: const Size(72, 42),
+                          minimumSize: const Size(72, 48),
                         ),
                         child: Text(
                           pickLang(lang, en: 'Done', ta: 'முடிந்தது', hi: 'हो गया'),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                       ),
                       IconButton(
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        tooltip: pickLang(lang, en: 'Close', ta: 'மூடு', hi: 'बंद करें'),
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           setState(() {
@@ -461,6 +474,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             (p) => Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: ActionChip(
+                                materialTapTargetSize: MaterialTapTargetSize.padded,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                 label: Text(p, style: const TextStyle(fontSize: 16)),
                                 backgroundColor: SaarthiColors.cardWarm,
                                 onPressed: () => _sendMessage(p),
@@ -613,7 +628,9 @@ class _MessageBubble extends StatelessWidget {
                 children: msg.chips
                     .map(
                       (chip) => ActionChip(
-                        label: Text(chip, style: const TextStyle(fontSize: 15)),
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        label: Text(chip, style: const TextStyle(fontSize: 16)),
                         backgroundColor: SaarthiColors.peachSoft,
                         side: const BorderSide(color: SaarthiColors.peachBorder),
                         onPressed: () => onSelectChip!(chip),
@@ -643,12 +660,12 @@ class _MessageBubble extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 11,
+                        radius: 14,
                         backgroundColor: SaarthiColors.peachSoft,
                         child: Text(
                           '$idx',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: SaarthiColors.terracotta,
                           ),
@@ -793,7 +810,7 @@ class _OfflinePlansList extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               cards[i].subtitle,
-                              style: const TextStyle(fontSize: 14, color: SaarthiColors.inkMuted),
+                              style: const TextStyle(fontSize: 16, color: SaarthiColors.inkMuted),
                             ),
                           ],
                         ),

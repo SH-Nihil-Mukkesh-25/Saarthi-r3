@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_language.dart';
 import '../../core/app_theme.dart';
@@ -28,7 +29,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _a11yEnabled = true;
   bool _overlayEnabled = true;
+  String? _lastTaskPrompt;
 
+  static const String _lastTaskPrefKey = 'saarthi_last_task_prompt';
   static const double _pagePadding = 20;
   static const double _sectionGap = 28;
 
@@ -38,6 +41,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     unawaited(SaarthiBackendApi.shared.prewarmSession(appLanguage.value));
     _refreshPermissions();
+    _loadLastTask();
+  }
+
+  Future<void> _loadLastTask() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_lastTaskPrefKey)?.trim();
+      if (!mounted) return;
+      setState(() {
+        _lastTaskPrompt = (saved != null && saved.isNotEmpty) ? saved : null;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _rememberLastTask(String prompt) async {
+    final cleaned = prompt.trim();
+    if (cleaned.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_lastTaskPrefKey, cleaned);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _lastTaskPrompt = cleaned);
   }
 
   @override
@@ -71,8 +97,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  void _openChat({String? initialPrompt, bool startListening = false}) {
-    Navigator.of(context).push(
+  Future<void> _openChat({String? initialPrompt, bool startListening = false}) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChatScreen(
           initialPrompt: initialPrompt,
@@ -80,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+    await _loadLastTask();
   }
 
   @override
@@ -138,7 +165,69 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _SetupCard(
                         lang: lang, a11yOff: a11yOff, overlayOff: overlayOff),
                   ],
-                  const SizedBox(height: _sectionGap),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    liveRegion: true,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        key: const Key('home_ready_badge'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: (a11yOff || overlayOff)
+                              ? SaarthiColors.peachSoft
+                              : const Color(0xFFE6F4EA),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: (a11yOff || overlayOff)
+                                ? SaarthiColors.peachBorder
+                                : const Color(0xFFA8DAB5),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              (a11yOff || overlayOff)
+                                  ? Icons.info_outline_rounded
+                                  : Icons.check_circle_rounded,
+                              size: 18,
+                              color: (a11yOff || overlayOff)
+                                  ? SaarthiColors.terracotta
+                                  : const Color(0xFF1E6B34),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                (a11yOff || overlayOff)
+                                    ? pickLang(
+                                        lang,
+                                        en: 'Turn on setup to guide',
+                                        ta: 'வழிகாட்ட அமைப்பை இயக்கவும்',
+                                        hi: 'गाइड के लिए सेटअप चालू करें',
+                                      )
+                                    : pickLang(
+                                        lang,
+                                        en: 'Ready to help',
+                                        ta: 'உதவத் தயார்',
+                                        hi: 'मदद के लिए तैयार',
+                                      ),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: (a11yOff || overlayOff)
+                                      ? SaarthiColors.terracotta
+                                      : const Color(0xFF1E6B34),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     pickLang(
                       lang,
@@ -179,14 +268,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onTap: () => _openChat(startListening: true),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    height: 56,
+                  ConstrainedBox(
+                    key: const Key('home_message_chat_btn'),
+                    constraints: const BoxConstraints(minHeight: 56),
                     child: OutlinedButton.icon(
                       onPressed: () => _openChat(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: SaarthiColors.terracotta,
                         side: const BorderSide(
                             color: SaarthiColors.terracotta, width: 1.5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16)),
                         textStyle: const TextStyle(
@@ -209,6 +301,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             builder: (_) => StarterCurriculumScreen(
                               onSelectTask: (prompt) {
                                 Navigator.of(context).pop();
+                                unawaited(_rememberLastTask(prompt));
                                 _openChat(initialPrompt: prompt);
                               },
                             ),
@@ -232,6 +325,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           hi: 'पहली 15 फ़ोन कलाएँ · अभ्यास')),
                     ),
                   ),
+                  if (_lastTaskPrompt != null) ...[
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: OutlinedButton.icon(
+                        key: const Key('home_continue_last_btn'),
+                        onPressed: () =>
+                            _openChat(initialPrompt: _lastTaskPrompt),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SaarthiColors.inkDark,
+                          backgroundColor: SaarthiColors.cardWarm,
+                          side: const BorderSide(
+                              color: SaarthiColors.peachBorder),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                          textStyle: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w600),
+                        ),
+                        icon: const Icon(Icons.history_toggle_off_rounded),
+                        label: Text(
+                          pickLang(
+                            lang,
+                            en: 'Continue: $_lastTaskPrompt',
+                            ta: 'தொடரவும்: $_lastTaskPrompt',
+                            hi: 'जारी रखें: $_lastTaskPrompt',
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -268,8 +395,10 @@ class _LanguagePills extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => onChanged(l),
                 child: AnimatedContainer(
+                  key: Key('lang_pill_${l.code}'),
                   duration: const Duration(milliseconds: 180),
-                  height: 44,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isOn ? Colors.white : Colors.transparent,
@@ -280,12 +409,13 @@ class _LanguagePills extends StatelessWidget {
                   ),
                   child: Text(
                     l.nativeName,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 17,
-                      fontWeight: isOn ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isOn ? FontWeight.w700 : FontWeight.w600,
                       color: isOn
                           ? SaarthiColors.terracotta
-                          : SaarthiColors.inkMuted,
+                          : SaarthiColors.inkDark,
                     ),
                   ),
                 ),
@@ -325,7 +455,7 @@ class _SpeakButton extends StatelessWidget {
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
-                    colors: [SaarthiColors.amberGlow, Color(0xFFB8612A)],
+                    colors: [Color(0xFF9C4B18), Color(0xFF6B3813)],
                   ),
                 ),
                 child: const Icon(Icons.mic_rounded,
