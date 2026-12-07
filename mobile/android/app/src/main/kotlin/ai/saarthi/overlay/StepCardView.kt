@@ -127,6 +127,27 @@ object GuidedStrings {
         else -> "Done! Task completed."
     }
 
+    fun showAgainButton(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "↻ மீண்டும் காட்டு"
+        "hi" -> "↻ फिर दिखाएँ"
+        else -> "↻ Show again"
+    }
+
+    fun slowerButton(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "🐢 மெதுவாக"
+        "hi" -> "🐢 धीरे बोलें"
+        else -> "🐢 Slower"
+    }
+
+    fun recapDoneSummary(lang: String, summary: String): String {
+        val clean = summary.trim().takeIf { it.isNotEmpty() } ?: defaultDone(lang)
+        return when (normalizeLang(lang)) {
+            "ta" -> "சபாஷ்! $clean"
+            "hi" -> "बहुत बढ़िया! $clean"
+            else -> "You did it! $clean"
+        }
+    }
+
     fun wrongSubScreen(lang: String, header: String?): String {
         val clean = header?.trim()?.takeIf { it.isNotEmpty() }
         return when (normalizeLang(lang)) {
@@ -369,6 +390,8 @@ class StepCardView(
     }
 
     private var onFlipPosition: (() -> Unit)? = null
+    private var onShowAgain: (() -> Unit)? = null
+    private var onSlower: (() -> Unit)? = null
 
     private val moveCardButton = TextView(context).apply {
         text = "⇅"
@@ -398,6 +421,15 @@ class StepCardView(
         setLineSpacing(2f * density, 1.05f)
     }
 
+    private val whyLabel = TextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(SaarthiOverlayTheme.INK_MUTED)
+        maxLines = 2
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+        setPadding(0, 0, 0, (6 * density).toInt())
+    }
+
     private val noticeLabel = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -419,6 +451,8 @@ class StepCardView(
     private val backButton: Button
     private val nextButton: Button
     private val stopButton: Button
+    private val showAgainButton: Button
+    private val slowerButton: Button
     private var cardTapListener: (() -> Unit)? = null
 
     private val optionsRow = LinearLayout(context).apply {
@@ -450,8 +484,9 @@ class StepCardView(
             setStroke((1.5f * density).toInt(), SaarthiOverlayTheme.PEACH_BORDER)
         }
 
-        captionLabel.setPadding(0, 0, 0, (10 * density).toInt())
+        captionLabel.setPadding(0, 0, 0, (6 * density).toInt())
         addView(captionLabel)
+        addView(whyLabel)
 
         val noticeParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = (8 * density).toInt()
@@ -520,9 +555,36 @@ class StepCardView(
             onStop()
         }
 
+        showAgainButton = makeActionButton(
+            "↻ Show again",
+            SaarthiOverlayTheme.PEACH_SOFT,
+            SaarthiOverlayTheme.TERRACOTTA,
+            0,
+            weight = 1f,
+        ) {
+            onShowAgain?.invoke()
+        }.apply {
+            visibility = View.GONE
+            (layoutParams as LayoutParams).marginEnd = (8 * density).toInt()
+        }
+
+        slowerButton = makeActionButton(
+            "🐢 Slower",
+            SaarthiOverlayTheme.PEACH_SOFT,
+            SaarthiOverlayTheme.TERRACOTTA,
+            0,
+            weight = 1f,
+        ) {
+            onSlower?.invoke()
+        }.apply {
+            visibility = View.GONE
+        }
+
         btnRow.addView(orbRepeatButton)
         btnRow.addView(backButton)
         btnRow.addView(nextButton)
+        btnRow.addView(showAgainButton)
+        btnRow.addView(slowerButton)
         btnRow.addView(stopButton)
         addView(btnRow)
 
@@ -587,6 +649,8 @@ class StepCardView(
         onNext: (() -> Unit)? = null,
         onCardTap: (() -> Unit)? = null,
         onFlipCard: (() -> Unit)? = null,
+        onShowAgain: (() -> Unit)? = null,
+        onSlower: (() -> Unit)? = null,
     ) {
         this.onRepeat = onRepeat
         this.onBack = onBack
@@ -594,6 +658,8 @@ class StepCardView(
         this.onNext = onNext
         this.cardTapListener = onCardTap
         this.onFlipPosition = onFlipCard
+        this.onShowAgain = onShowAgain
+        this.onSlower = onSlower
         moveCardButton.visibility = if (onFlipCard != null) View.VISIBLE else View.GONE
         isClickable = onCardTap != null
     }
@@ -648,6 +714,7 @@ class StepCardView(
         noticeText: String? = null,
         isHold: Boolean = false,
         isCompletion: Boolean = false,
+        whyText: String? = null,
     ) {
         activeLanguage = GuidedStrings.normalizeLang(language)
         currentStepIdx = stepIndex.coerceAtLeast(1)
@@ -657,12 +724,32 @@ class StepCardView(
 
         langBadge.text = GuidedStrings.languageDisplayName(activeLanguage)
         captionLabel.text = captionText
+        if (!isCompletion && !whyText.isNullOrBlank()) {
+            whyLabel.text = whyText
+            whyLabel.visibility = View.VISIBLE
+        } else {
+            whyLabel.visibility = View.GONE
+        }
 
         if (isCompletion) {
             noticeLabel.visibility = View.GONE
             orbRepeatButton.visibility = View.GONE
             backButton.visibility = View.GONE
             nextButton.visibility = View.GONE
+            if (onShowAgain != null) {
+                showAgainButton.text = GuidedStrings.showAgainButton(activeLanguage)
+                showAgainButton.contentDescription = showAgainButton.text
+                showAgainButton.visibility = View.VISIBLE
+            } else {
+                showAgainButton.visibility = View.GONE
+            }
+            if (onSlower != null) {
+                slowerButton.text = GuidedStrings.slowerButton(activeLanguage)
+                slowerButton.contentDescription = slowerButton.text
+                slowerButton.visibility = View.VISIBLE
+            } else {
+                slowerButton.visibility = View.GONE
+            }
             stopButton.visibility = View.VISIBLE
             stopButton.text = "✓"
             stopButton.setTextColor(SaarthiOverlayTheme.WHITE)
@@ -672,6 +759,9 @@ class StepCardView(
             announceIfTalkBackChanged(captionText)
             return
         }
+
+        showAgainButton.visibility = View.GONE
+        slowerButton.visibility = View.GONE
 
         if (!noticeText.isNullOrBlank()) {
             noticeLabel.text = noticeText

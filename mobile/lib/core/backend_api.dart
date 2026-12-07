@@ -84,6 +84,7 @@ class GuidanceStepItem {
     'assist',
     'disabled_hint',
     'loading_markers',
+    'why_text',
   ];
 
   static Map<String, dynamic> pickV2Fields(Map<String, dynamic> step) => {

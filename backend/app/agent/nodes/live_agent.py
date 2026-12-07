@@ -14,6 +14,7 @@ from app.agent.prompts.sanitization import (
     format_compact_snapshot,
     sanitize_untrusted_text,
 )
+from app.agent.prompts.teaching import synthesize_why_text
 from app.agent.schemas import (
     AskDirective,
     CompleteDirective,
@@ -545,6 +546,12 @@ def _decision_to_directive(
     if decision.confidence < 0.80:
         caption = f"{speech}{_localized_medium_cue(lang)}"
 
+    why_line = synthesize_why_text(
+        action=decision.action,
+        target_label=lbl,
+        language=lang,
+        existing_why=decision.why_text,
+    )
     return GuideStepDirective(
         snapshot_id=snapshot.snapshot_id,
         step_id=f"live_{len(state.steps_done) + 1}",
@@ -554,6 +561,7 @@ def _decision_to_directive(
         speech_text=speech,
         caption_text=caption,
         plan_version=state.plan_version,
+        why_text=why_line,
     ).model_dump()
 
 

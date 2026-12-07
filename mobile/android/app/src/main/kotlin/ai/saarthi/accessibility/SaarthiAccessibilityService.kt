@@ -50,9 +50,11 @@ import ai.saarthi.screen.SignatureScorer
 import ai.saarthi.screen.Redactor
 import ai.saarthi.screen.ScreenNormalizer
 import ai.saarthi.screen.VisionFallbackHelper
+import ai.saarthi.session.CompletionCounterStore
 import ai.saarthi.session.GuidanceSessionController
 import ai.saarthi.session.SessionCoordinator
 import ai.saarthi.session.SessionResumeStore
+import ai.saarthi.session.TeachingHintPolicy
 import ai.saarthi.voice.ControlGrammar
 import ai.saarthi.voice.TtsSpeaker
 import ai.saarthi.voice.VoiceController
@@ -171,6 +173,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private var cardVisible = true
     private var isTransitioningStep = false
     private var lastEventWasContentChangeOnly = false
+    private var teachingTaskKey: String = ""
+    private var teachingHintState = TeachingHintPolicy.SessionHintState(0)
     private var lastLiveScreenSigSent: String? = null
     private var lastLiveSpokenKey: String? = null
     private val latestPxBoundsBySnapshot = LinkedHashMap<String, List<RectF>>()
@@ -510,11 +514,17 @@ class SaarthiAccessibilityService : AccessibilityService() {
             language = language,
             noticeText = recoveryNotice,
             isHold = false,
-            onRepeat = { speakInLanguage(spec.speechText) },
+            onRepeat = {
+                teachingHintState.restoreFullHint()
+                speakInLanguage(spec.speechText)
+                updateOverlayFromLiveTree(allowSkipAhead = false)
+            },
             onBack = { goBackOneStep() },
             onNext = { advanceStepManually() },
             onStop = { stopGuidance() },
             targetRegionHint = spec.regionHint,
+            softRing = teachingHintState.useSoftOutline,
+            whyText = spec.whyText,
         )
     }
 
@@ -547,6 +557,13 @@ class SaarthiAccessibilityService : AccessibilityService() {
         this.completionText = completionText.ifBlank { GuidedStrings.defaultDone(this.language) }
         this.rawStepsJson = stepsJson
         steps = RecipeAdapter.parseNavigatorSteps(stepsJson, this.language, targetPackage?.takeIf { it.isNotBlank() })
+        this.teachingTaskKey = CompletionCounterStore.taskKey(
+            targetPackage ?: steps.firstNotNullOfOrNull { it.expectedPackage },
+            this.completionText.ifBlank { steps.firstOrNull()?.caption },
+        )
+        this.teachingHintState = TeachingHintPolicy.SessionHintState(
+            CompletionCounterStore.getCount(this, this.teachingTaskKey)
+        )
         this.goalPostJson = goalPostJson?.takeIf { it.isNotBlank() }
         if (steps.isEmpty()) {
             FloatingOverlayService.isGuidanceActive = false
@@ -852,12 +869,16 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val cmd = ControlGrammar.match(transcript) ?: return false
         when (cmd) {
             ControlGrammar.Command.SHOW_AGAIN -> {
+                teachingHintState.restoreFullHint()
                 if (::overlayManager.isInitialized) overlayManager.replayTargetHighlight()
                 steps.getOrNull(currentStep)?.let { speakInLanguage(it.speechText) }
+                updateOverlayFromLiveTree(allowSkipAhead = false)
             }
             ControlGrammar.Command.REPEAT, ControlGrammar.Command.HELP -> {
+                teachingHintState.restoreFullHint()
                 if (::ttsSpeaker.isInitialized) ttsSpeaker.repeat()
                 else steps.getOrNull(currentStep)?.let { speakInLanguage(it.speechText) }
+                updateOverlayFromLiveTree(allowSkipAhead = false)
             }
             ControlGrammar.Command.SLOWER -> {
                 if (::ttsSpeaker.isInitialized) ttsSpeaker.slower()
@@ -1632,6 +1653,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val isRealTap = (clickedSource?.isClickable == true || clickedTexts.isNotEmpty()) && !clickRect.isEmpty
         if (isRealTap && now - lastWrongTapMs >= 1000L && now - lastStepAdvanceMs >= 700L) {
             lastWrongTapMs = now
+            teachingHintState.restoreFullHint()
             coordinator.onWrongTap()
             recoveryNotice = GuidedStrings.wrongTap(language)
             speakInLanguage(recoveryNotice!!)
@@ -1679,10 +1701,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun showCompletionAndScheduleDismiss() {
         cancelStepTimers()
+        if (teachingTaskKey.isNotEmpty()) {
+            CompletionCounterStore.increment(this, teachingTaskKey)
+        }
+        val summary = GuidedStrings.recapDoneSummary(language, completionText)
         overlayManager.showStep(
             stepIndex = steps.size,
             stepTotal = steps.size,
-            captionText = completionText,
+            captionText = summary,
             targetBoundsPx = null,
             language = language,
             isCompletion = true,
@@ -1690,10 +1716,35 @@ class SaarthiAccessibilityService : AccessibilityService() {
             onBack = {},
             onStop = { stopGuidance() },
             onCardTap = { stopGuidance() },
+            onShowAgain = { restartCurrentGuidanceFlow() },
+            onSlower = { handleSlowerFromRecap() },
         )
-        speakInLanguage(completionText)
+        speakInLanguage(summary)
         mainHandler.removeCallbacks(completionDismissRunnable)
         mainHandler.postDelayed(completionDismissRunnable, COMPLETION_DISMISS_MS)
+    }
+
+    private fun restartCurrentGuidanceFlow() {
+        if (!sessionActive || steps.isEmpty()) return
+        mainHandler.removeCallbacks(completionDismissRunnable)
+        teachingHintState.restoreFullHint()
+        lastSpokenStepIndex = -1
+        jumpToStep(0)
+        if (isV2Active) {
+            guidance?.onUserJump(0, now())
+        }
+        showImmediateStepCard(0)
+        speakInLanguage(steps[0].speechText)
+        updateOverlayFromLiveTree(allowSkipAhead = false)
+        scheduleFollowUpScans()
+    }
+
+    private fun handleSlowerFromRecap() {
+        if (!sessionActive) return
+        if (::ttsSpeaker.isInitialized) ttsSpeaker.slower()
+        mainHandler.removeCallbacks(completionDismissRunnable)
+        mainHandler.postDelayed(completionDismissRunnable, COMPLETION_DISMISS_MS)
+        speakInLanguage(GuidedStrings.forMsg(language, GuidanceSessionController.Msg.SLOW_MODE))
     }
 
     private fun goBackOneStep() {
@@ -2359,6 +2410,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val (kbVisible, kbTopPx) = detectKeyboardBounds()
 
         if (cardVisible) {
+            val activeNotice = recoveryNotice ?: TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
             overlayManager.showStep(
                 stepIndex = idx + 1,
                 stepTotal = steps.size,
@@ -2366,7 +2418,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 targetBoundsPx = activeBoundsPx,
                 targetCalloutText = callout,
                 language = language,
-                noticeText = recoveryNotice,
+                noticeText = activeNotice,
                 isHold = false,
                 offScreenDirection = offScreenDirection,
                 strongPulse = coordinator.strongPulseActive || (matchedBounds == null && recoveryBoundsPx != null) ||
@@ -2375,12 +2427,17 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 onOptionSelected = if (matchedBounds == null) recoveryChipHandler else null,
                 keyboardVisible = kbVisible,
                 keyboardTopPx = kbTopPx,
-                onRepeat = { speakInLanguage(recoveryNotice ?: currentStepSpec.speechText) },
+                onRepeat = {
+                    teachingHintState.restoreFullHint()
+                    speakInLanguage(recoveryNotice ?: currentStepSpec.speechText)
+                    updateOverlayFromLiveTree(allowSkipAhead = false)
+                },
                 onBack = { goBackOneStep() },
                 onNext = { advanceStepManually() },
                 onStop = { stopGuidance() },
                 targetRegionHint = currentStepSpec.regionHint,
-                softRing = !legacy && v2SoftRing && matchedBounds != null,
+                softRing = (!legacy && v2SoftRing && matchedBounds != null) || teachingHintState.useSoftOutline,
+                whyText = currentStepSpec.whyText,
             )
         } else {
             if (activeBoundsPx == null && offScreenDirection == OverlayManager.OffScreenDirection.NONE) {
@@ -2451,10 +2508,15 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     strongPulse = coordinator.strongPulseActive,
                     keyboardVisible = kbVisible,
                     keyboardTopPx = kbTopPx,
-                    onRepeat = { speakInLanguage(directive.speechText) },
+                    onRepeat = {
+                        teachingHintState.restoreFullHint()
+                        speakInLanguage(directive.speechText)
+                    },
                     onBack = { goBackOneStep() },
                     onNext = { advanceStepManually() },
                     onStop = { stopGuidance() },
+                    softRing = teachingHintState.useSoftOutline,
+                    whyText = directive.whyText,
                 )
             }
             is DirectiveDto.ScrollHint -> {
@@ -2474,10 +2536,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     targetBoundsPx = null,
                     language = language,
                     offScreenDirection = dir,
-                    onRepeat = { speakInLanguage(directive.speechText) },
+                    onRepeat = {
+                        teachingHintState.restoreFullHint()
+                        speakInLanguage(directive.speechText)
+                    },
                     onBack = { goBackOneStep() },
                     onNext = { advanceStepManually() },
                     onStop = { stopGuidance() },
+                    softRing = teachingHintState.useSoftOutline,
                 )
             }
             is DirectiveDto.Complete -> {
@@ -2548,10 +2614,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     captionText = directive.captionText,
                     targetBoundsPx = lastMatchedBounds,
                     language = language,
-                    onRepeat = { speakInLanguage(directive.speechText) },
+                    onRepeat = {
+                        teachingHintState.restoreFullHint()
+                        speakInLanguage(directive.speechText)
+                    },
                     onBack = { goBackOneStep() },
                     onNext = { advanceStepManually() },
                     onStop = { stopGuidance() },
+                    softRing = teachingHintState.useSoftOutline,
                 )
             }
             is DirectiveDto.ProposeAction -> {
@@ -2733,6 +2803,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         if (!sessionActive || isTransitioningStep || steps.isEmpty()) return
         if (coordinator.currentState == SessionCoordinator.State.SENSITIVE_HOLD) return
         if (!coordinator.onIdle15s()) return
+        teachingHintState.restoreFullHint()
         val idx = currentStep.coerceIn(0, steps.lastIndex)
         speakInLanguage(steps[idx].speechText)
         updateOverlayFromLiveTree(allowSkipAhead = false)

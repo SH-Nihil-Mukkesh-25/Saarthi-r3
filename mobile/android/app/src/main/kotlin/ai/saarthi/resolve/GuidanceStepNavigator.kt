@@ -52,6 +52,8 @@ object GuidanceStepNavigator {
         val loadingMarkers: List<NodeMatcherDto> = emptyList(),
         /** v2 postcondition (SCREEN / IN_PLACE / DIALOG / TEXT_ENTERED / ANY_OF or legacy). */
         val post: PostSpec? = null,
+        /** Optional <=12-word T1 explanation of why this step is taken. */
+        val whyText: String? = null,
     )
 
     sealed class AdvanceAction {

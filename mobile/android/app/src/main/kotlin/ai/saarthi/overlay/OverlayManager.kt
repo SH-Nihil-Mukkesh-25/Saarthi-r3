@@ -87,6 +87,8 @@ class OverlayManager(private val context: Context) {
         val keyboardTopPx: Float?,
         val userManualFlip: CardPlacement.Position?,
         val targetRegionHint: String?,
+        val whyText: String? = null,
+        val hasCompletionActions: Boolean = false,
         val screenWidth: Float,
         val screenHeight: Float,
         val targetRect: CardPlacement.RectF?,
@@ -104,6 +106,8 @@ class OverlayManager(private val context: Context) {
                 keyboardTopPx != other.keyboardTopPx ||
                 userManualFlip != other.userManualFlip ||
                 targetRegionHint != other.targetRegionHint ||
+                whyText != other.whyText ||
+                hasCompletionActions != other.hasCompletionActions ||
                 screenWidth != other.screenWidth ||
                 screenHeight != other.screenHeight
             ) {
@@ -315,6 +319,9 @@ class OverlayManager(private val context: Context) {
         targetRegionHint: String? = null,
         softRing: Boolean = false,
         bottomReservedPx: Float = bottomNavReservePx,
+        whyText: String? = null,
+        onShowAgain: (() -> Unit)? = null,
+        onSlower: (() -> Unit)? = null,
     ) {
         if (!canDrawOverlays()) return
         if (isHold || isCompletion) {
@@ -371,6 +378,8 @@ class OverlayManager(private val context: Context) {
                 onStop = onStop,
                 onNext = onNext,
                 onCardTap = onCardTap,
+                onShowAgain = onShowAgain,
+                onSlower = onSlower,
                 onFlipCard = {
                     val curPos = lastBannerPosition ?: CardPlacement.Position.BOTTOM
                     userManualFlip = if (curPos == CardPlacement.Position.BOTTOM) {
@@ -401,6 +410,11 @@ class OverlayManager(private val context: Context) {
                         options = options,
                         onOptionSelected = onOptionSelected,
                         targetRegionHint = targetRegionHint,
+                        softRing = softRing,
+                        bottomReservedPx = bottomReservedPx,
+                        whyText = whyText,
+                        onShowAgain = onShowAgain,
+                        onSlower = onSlower,
                     )
                 },
             )
@@ -420,6 +434,8 @@ class OverlayManager(private val context: Context) {
                 keyboardTopPx = keyboardTopPx,
                 userManualFlip = userManualFlip,
                 targetRegionHint = targetRegionHint,
+                whyText = whyText,
+                hasCompletionActions = (onShowAgain != null || onSlower != null),
                 screenWidth = screenW,
                 screenHeight = screenH,
                 targetRect = targetBoundsPx?.let {
@@ -447,6 +463,7 @@ class OverlayManager(private val context: Context) {
                     noticeText = noticeText,
                     isHold = isHold,
                     isCompletion = isCompletion,
+                    whyText = whyText,
                 )
                 card.bindOptions(options, onOptionSelected)
 

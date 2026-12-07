@@ -33,9 +33,18 @@ DO NOT HAND-EDIT.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 
 class ElementRole(StrEnum):
@@ -94,6 +103,7 @@ class LiveAgentDecision(BaseModel):
     step_estimate: str = ""
     confidence: float = Field(ge=0.0, le=1.0)
     options: list[str] = Field(default_factory=list, max_length=3)
+    why_text: str | None = Field(default=None, max_length=120)
 
 
 class ScreenSnapshot(BaseModel):
@@ -320,6 +330,7 @@ class StepSpec(BaseModel):
     assist: AssistSpec | None = None
     disabled_hint: dict[str, str] = Field(default_factory=dict)
     loading_markers: list[NodeMatcher] = Field(default_factory=list)
+    why_text: str | None = Field(default=None, max_length=120)
 
 
 class AppVersionRange(BaseModel):
@@ -491,6 +502,14 @@ class GuideStepDirective(BaseModel):
     caption_text: str
     plan_version: int = Field(default=1, ge=1)
     highlight: HighlightSpec | None = None
+    why_text: str | None = Field(default=None, max_length=120)
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("why_text") is None:
+            data.pop("why_text", None)
+        return data
 
 
 class ScrollHintDirective(BaseModel):
@@ -1341,6 +1360,7 @@ sealed class DirectiveDto {
         override val speechText: String,
         override val captionText: String,
         val planVersion: Int = 1,
+        val whyText: String? = null,
     ) : DirectiveDto() {
         override val type: String = "GUIDE_STEP"
     }
@@ -1409,6 +1429,7 @@ sealed class DirectiveDto {
                     speechText = speech,
                     captionText = caption,
                     planVersion = obj.optInt("plan_version", 1),
+                    whyText = obj.optStringOrNull("why_text"),
                 )
                 "SCROLL_HINT" -> ScrollHint(obj.getString("direction"), speech, caption)
                 "PROPOSE_ACTION" -> ProposeAction(

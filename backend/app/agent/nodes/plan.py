@@ -18,6 +18,7 @@ from app.agent.nodes.grounded_plan import (
     fetch_grounded_high_level_plan,
 )
 from app.agent.prompts.system_v1 import SYSTEM_PROMPT_V1
+from app.agent.prompts.teaching import synthesize_why_text
 from app.agent.schemas import (
     AppVersionRange,
     AskDirective,
@@ -378,6 +379,25 @@ def _resolve_device_shortcut(
     return None
 
 
+def _enrich_plan_why_text(plan: Plan, language: str) -> Plan:
+    """Attach concise 0-LLM T1 teaching rationale to steps lacking why_text."""
+    new_steps = []
+    changed = False
+    for st in plan.steps:
+        if st.why_text:
+            new_steps.append(st)
+            continue
+        changed = True
+        lbl = (st.target_spec.labels[0] if st.target_spec.labels else st.caption_text) or None
+        why = synthesize_why_text(
+            action=st.action.value.lower(),
+            target_label=lbl,
+            language=language,
+        )
+        new_steps.append(st.model_copy(update={"why_text": why}))
+    return plan.model_copy(update={"steps": new_steps}) if changed else plan
+
+
 async def plan_node(state: SessionState) -> dict[str, Any]:
     """
     Generate a validated Plan via 5-layer cascade:
@@ -399,6 +419,7 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
     # Layer 1: Device shortcuts (zero LLM calls)
     shortcut_plan = _resolve_device_shortcut(query_candidates, app_pkg, goal_text)
     if shortcut_plan is not None:
+        shortcut_plan = _enrich_plan_why_text(shortcut_plan, state.prefs.language)
         return {
             "plan": shortcut_plan.model_dump(),
             "plan_version": shortcut_plan.plan_version,
@@ -420,6 +441,7 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
         )
         if map_result is not None:
             map_plan, map_conf = map_result
+            map_plan = _enrich_plan_why_text(map_plan, state.prefs.language)
             return {
                 "plan": map_plan.model_dump(),
                 "plan_version": map_plan.plan_version,
@@ -511,7 +533,10 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
         kb_result = None
 
     if mem_hit is not None and (kb_result is None or mem_hit.score >= kb_score):
-        mem_plan = task_memory_to_plan(mem_hit, current_package=snap.get("package"))
+        mem_plan = _enrich_plan_why_text(
+            task_memory_to_plan(mem_hit, current_package=snap.get("package")),
+            state.prefs.language,
+        )
         return {
             "plan": mem_plan.model_dump(),
             "plan_version": mem_plan.plan_version,
@@ -527,6 +552,7 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
 
     if kb_result is not None:
         kb_plan, kb_dest = kb_result
+        kb_plan = _enrich_plan_why_text(kb_plan, state.prefs.language)
         return {
             "plan": kb_plan.model_dump(),
             "plan_version": kb_plan.plan_version,
@@ -563,16 +589,17 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
                     candidate_package=sg_outcome.plan.app_package,
                     recipe_id=sg_outcome.plan.recipe_id,
                 ):
+                    sg_plan = _enrich_plan_why_text(sg_outcome.plan, state.prefs.language)
                     return {
-                        "plan": sg_outcome.plan.model_dump(),
-                        "plan_version": sg_outcome.plan.plan_version,
+                        "plan": sg_plan.model_dump(),
+                        "plan_version": sg_plan.plan_version,
                         "plan_ahead": True,
                         "plan_confidence": sg_outcome.confidence,
                         "plan_layer": "subtask_graph",
                         "live_agent_active": False,
                         "high_level_plan": [],
                         "current_step": 0,
-                        "nav_destination_id": sg_outcome.plan.recipe_id,
+                        "nav_destination_id": sg_plan.recipe_id,
                         "gemini_calls": state.gemini_calls + 1,
                     }
                 if sg_outcome.high_level_hints:

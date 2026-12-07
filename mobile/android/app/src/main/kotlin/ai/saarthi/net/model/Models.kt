@@ -377,6 +377,7 @@ sealed class DirectiveDto {
         override val speechText: String,
         override val captionText: String,
         val planVersion: Int = 1,
+        val whyText: String? = null,
     ) : DirectiveDto() {
         override val type: String = "GUIDE_STEP"
     }
@@ -445,6 +446,7 @@ sealed class DirectiveDto {
                     speechText = speech,
                     captionText = caption,
                     planVersion = obj.optInt("plan_version", 1),
+                    whyText = obj.optStringOrNull("why_text"),
                 )
                 "SCROLL_HINT" -> ScrollHint(obj.getString("direction"), speech, caption)
                 "PROPOSE_ACTION" -> ProposeAction(

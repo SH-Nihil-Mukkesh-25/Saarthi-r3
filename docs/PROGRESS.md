@@ -435,6 +435,23 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Launch an `"OPEN_ALARM:07:30"`, `"OPEN_WIFI"`, and `"PREFILL_DIALER:+919876543210"` shortcut on a real Android device; confirm Android Clock / Settings / Dialer opens pre-filled and waits for the user to tap Save or Call without auto-triggering.
 
+---
+
+## b2a — Teaching Layer Core: T1 Why-This-Step, T2 Fading Hints & T4 Completion Recap (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **T1 ("Why this step" line):** Added optional `why_text` (`<=12 words`) across `LiveAgentDecision`, `StepSpec`, `GuideStepDirective`, `DirectiveDto.GuideStep`, `RecipeAdapter.ParsedStep`, `GuidanceStepNavigator.StepSpec`, and Dart `GuidanceStepItem.v2Keys`. Added zero-LLM `synthesize_why_text` in `backend/app/agent/prompts/teaching.py` (EN/TA/HI/`ta_mixed`) wired into `plan.py` and `live_agent.py`, and rendered calm subtext `whyLabel` inside `StepCardView.kt`.
+  - **T2 (Fading hints on repeated tasks):** Added `TeachingHintPolicy` and `CompletionCounterStore` (`ai.saarthi.session`): Runs 1–2 show full spotlight/pulse, Runs 3–4 fade to `softRing` + gentle cue, Run 5+ fade to `PROMPT_ONLY`. Tapping Repeat/Show again, wrong tap, or idle >15s immediately restores `FULL` highlights cleanly without scolding.
+  - **T4 (Completion recap with "Show again" & "Slower"):** Updated `StepCardView.kt`, `OverlayManager.kt`, and `SaarthiAccessibilityService.kt` completion state to present `"You did it! ..."` summary, **Show again** (restarts step 1 at `FULL` hint brightness), **Slower** (lowers `TtsSpeaker` speed + announces `Msg.SLOW_MODE` + extends recap timer), and `✓ Done`.
+- **Verification:**
+  - `ruff check` -> `All checks passed!`; `python -m mypy` on `teaching.py`, `schemas.py`, `live_agent.py`, `plan.py` -> 0 errors in changed modules (2 pre-existing in untouched `app_map.py`).
+  - `python -m pytest tests/agent/ tests/contract/test_schemas.py` -> `127 passed in 8.29s`.
+  - `flutter test test/backend_api_test.dart` -> `12/12 passed`.
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 1m 54s` (`43` suites, `230` tests, `0` failures, `0` skipped).
+  - Guide-only grep (`performAction|dispatchGesture|performGlobalAction`) -> 0 violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Complete a guided flow twice on a real phone: verify calm `whyLabel` subtext renders cleanly beneath step captions, completion card offers **Show again** + **Slower** + **✓ Done** (tapping **Slower** slows speech and extends timer; tapping **Show again** restarts Step 1), and Run 3+ fades to soft outline until Repeat restores bright highlight.
+
 
 
 
