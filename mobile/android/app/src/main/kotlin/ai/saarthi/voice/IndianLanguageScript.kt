@@ -117,4 +117,73 @@ object IndianLanguageScript {
         val parts = reconciled.split('-')
         return if (parts.size >= 2) Locale(parts[0], parts[1]) else Locale(reconciled)
     }
+
+    private val TAMIL_LOANWORDS: List<Pair<Regex, String>> = listOf(
+        "WhatsApp Business" to "வாட்ஸ்அப் பிசினஸ்",
+        "YouTube Music" to "யூடியூப் மியூசிக்",
+        "Font size" to "ஃபான்ட் சைஸ்",
+        "Dark mode" to "டார்க் மோட்",
+        "Notifications" to "நோட்டிஃபிகேஷன்ஸ்",
+        "Notification" to "நோட்டிஃபிகேஷன்",
+        "WhatsApp" to "வாட்ஸ்அப்",
+        "YouTube" to "யூடியூப்",
+        "Settings" to "செட்டிங்ஸ்",
+        "Setting" to "செட்டிங்",
+        "Bluetooth" to "புளூடூத்",
+        "Wi-Fi" to "வைஃபை",
+        "WiFi" to "வைஃபை",
+        "Battery" to "பேட்டரி",
+        "Camera" to "கேமரா",
+        "Chrome" to "குரோம்",
+        "Alarm" to "அலாரம்",
+        "Clock" to "கிளாக்",
+        "Phone" to "ஃபோன்",
+        "OTP" to "ஓடிபி",
+        "PIN" to "பின்",
+    ).map { (latin, spoken) ->
+        Regex("(?<![A-Za-z0-9])${Regex.escape(latin)}(?![A-Za-z0-9])", RegexOption.IGNORE_CASE) to spoken
+    }
+
+    private val HINDI_LOANWORDS: List<Pair<Regex, String>> = listOf(
+        "WhatsApp Business" to "व्हाट्सएप बिजनेस",
+        "YouTube Music" to "यूट्यूब म्यूजिक",
+        "Font size" to "फ़ॉन्ट साइज़",
+        "Dark mode" to "डार्क मोड",
+        "Notifications" to "नोटिफ़िकेशन्स",
+        "Notification" to "नोटिफ़िकेशन",
+        "WhatsApp" to "व्हाट्सएप",
+        "YouTube" to "यूट्यूब",
+        "Settings" to "सेटिंग्स",
+        "Setting" to "सेटिंग",
+        "Bluetooth" to "ब्लूटूथ",
+        "Wi-Fi" to "वाई-फ़ाई",
+        "WiFi" to "वाई-फ़ाई",
+        "Battery" to "बैटरी",
+        "Camera" to "कैमरा",
+        "Chrome" to "क्रोम",
+        "Alarm" to "अलार्म",
+        "Clock" to "क्लॉक",
+        "Phone" to "फ़ोन",
+        "OTP" to "ओटीपी",
+        "PIN" to "पिन",
+    ).map { (latin, spoken) ->
+        Regex("(?<![A-Za-z0-9])${Regex.escape(latin)}(?![A-Za-z0-9])", RegexOption.IGNORE_CASE) to spoken
+    }
+
+    /**
+     * Converts common English UI/app loanwords into natural Tamil or Devanagari
+     * phonetic spellings when speaking with ta/hi TTS engines, leaving en-IN untouched.
+     */
+    fun formatForTts(text: String, locale: Locale): String {
+        val rules = when (locale.language.lowercase()) {
+            "ta" -> TAMIL_LOANWORDS
+            "hi" -> HINDI_LOANWORDS
+            else -> return text
+        }
+        var out = text
+        for ((pat, replacement) in rules) {
+            out = pat.replace(out, replacement)
+        }
+        return out
+    }
 }

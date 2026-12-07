@@ -139,7 +139,10 @@ class TtsSpeaker(
         tts?.setSpeechRate(speechRate)
         requestDuckFocus()
 
-        val chunks = chunkSentences(text, maxSentences = 2)
+        val chunks = chunkSentences(
+            IndianLanguageScript.formatForTts(text, targetLocale),
+            maxSentences = 2,
+        )
         chunks.forEachIndexed { idx, chunk ->
             val mode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             tts?.speak(chunk, mode, null, "saarthi_$idx")

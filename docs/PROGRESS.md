@@ -513,6 +513,21 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Open a chat message or screen showing text like *"Your KYC expired, account blocked, download support.apk"* during guidance or ask Saarthi about *"police digital arrest warrant"* and verify the calm EN/TA/HI hold/warning fires without requesting SMS permissions.
 
+---
+
+## b6 — Warm AI Persona, Health/Non-Phone Warm Decline & Indic TTS Loanwords (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Warm AI Identity & Non-Phone/Health Warm Decline (`backend/app/agent/prompts/persona.py`, `system_v1.py`, `intent.py`):** Added AI-transparent identity responses (never claims to be human or a doctor), updated `SYSTEM_PROMPT_V1` rules `10–11`, and added EN/TA/HI rule-based medical/health question handling in `intent_node` (before LLM calls) + non-phone redirection in `answer_node` (`out_of_scope` / empty `chitchat`). Medical queries decline warmly, refer to a doctor or trusted family member, and offer clickable phone-teaching chips (*Set medicine alarm in Clock*, *Call a family member*) while keeping genuine phone-feature requests like *"Set a tablet alarm in Clock"* on the normal task path.
+  - **Indic TTS Loanword Pronunciation (`IndianLanguageScript.kt`, `TtsSpeaker.kt`):** Added whole-word `formatForTts(text, locale)` mappings converting English UI loanwords (`Settings`, `WhatsApp`, `YouTube`, `Wi-Fi`, `Bluetooth`, `Battery`, `Alarm`, `Clock`, `Camera`, `Chrome`, `OTP`, `PIN`) into phonetic Tamil and Devanagari right before Android `TextToSpeech` playback (`speakViaAndroidTts`), leaving `en-IN` and visual screen captions untouched.
+- **Verification:**
+  - `ruff check` on `persona.py`, `system_v1.py`, `intent.py`, `test_b6_persona_and_health.py` -> `All checks passed!`; `mypy` -> `0` errors in changed files (pre-existing 2 errors remain in untouched `app/nav/app_map.py:70,143`).
+  - `python -m pytest tests/agent` -> `122 passed in 10.94s` (includes 7 new test cases in `tests/agent/test_b6_persona_and_health.py`).
+  - Full `.\gradlew.bat :app:testDebugUnitTest --no-daemon` -> `BUILD SUCCESSFUL in 1m 52s` (`46` suites, `238` tests, `0` failures, `0` skipped, including `TtsLoanwordPronunciationTest`); guide-only scan -> `0` code violations.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Test Tamil (`ta-IN`) and Hindi (`hi-IN`) TTS playback on a real phone for `"Settings திறக்கவும்"` and `"Wi-Fi चालू करें"`, plus ask *"Should I take two paracetamol tablets?"* and verify tapping *Set medicine alarm in Clock* launches Clock guidance.
+
+
 
 
 

@@ -17,6 +17,11 @@ from app.agent.intent_fidelity import (
 from app.agent.nodes.plan import _app_to_package, _has_system_setting_keyword
 from app.agent.normalizer import get_transcript_normalizer
 from app.agent.prompts.messages import get_message
+from app.agent.prompts.persona import (
+    build_identity_directive,
+    build_non_phone_response,
+    build_out_of_scope_directive,
+)
 from app.agent.prompts.scam_guard import assess_scam_text_with_llm
 from app.agent.prompts.system_v1 import SYSTEM_PROMPT_V1
 from app.agent.schemas import AskDirective, EndDirective, GuideStepDirective, Plan, SpeakDirective
@@ -382,6 +387,16 @@ async def intent_node(state: SessionState) -> dict[str, Any]:
                 speech_text=scam_verdict.speech_text,
                 caption_text=scam_verdict.caption_text,
             ).model_dump(),
+        }
+
+    non_phone = build_non_phone_response(transcript, language=state.prefs.language)
+    if non_phone is not None:
+        intent_cls, directive_payload = non_phone
+        return {
+            "intent_class": intent_cls,
+            "app": None,
+            "goal": None,
+            "directive": directive_payload,
         }
 
     # Check refused / unsupported sensitive & destructive intents
@@ -753,6 +768,15 @@ async def answer_node(state: SessionState) -> dict[str, Any]:
                 caption_text="I cannot assist with payments or OTPs.",
             ).model_dump()
         }
+    if state.intent_class == "out_of_scope":
+        return {
+            "directive": build_out_of_scope_directive(
+                state.goal or state.transcript or "",
+                language=state.prefs.language,
+            )
+        }
+    if state.intent_class == "chitchat" and not (state.answer_caption or state.answer_speech):
+        return {"directive": build_identity_directive(state.prefs.language)}
     if state.answer_caption or state.answer_speech:
         cap = (state.answer_caption or state.answer_speech or "").strip()
         sp = (state.answer_speech or state.answer_caption or "").strip()
