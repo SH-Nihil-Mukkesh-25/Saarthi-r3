@@ -576,6 +576,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Verification:**
   - Validated all 6 `mermaid` blocks in `docs/ARCHITECTURE.md` (allowed headers, balanced quotes, zero HTML tags, cited file paths checked on disk).
 
+---
+
+## c1 — Notices, Integration Report & README Credits (`integrate/maga`) — `DONE`
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Third-Party Attribution (`THIRD_PARTY_NOTICES.md`):** Added verbatim `maga/LICENSE` MIT notice (`Copyright (c) 2026 Siddartha Aralakuppe Yogesha`) and itemized every cleanly re-implemented Maga-inspired module across Kotlin, Flutter, Python backend, and `eval/`.
+  - **Final Integration Report (`docs/MAGA_INTEGRATION_REPORT.md`):** Documented ported `B0–B9` features, measured token/latency/eval deltas, explicit rejects (`performAction`, paid vendors, raw SMS/NotificationListener, medical Q&A, Maga assets), `DONE-UNVERIFIED` phone checklist, and honest judge demo guide.
+  - **Documentation Entry (`README.md`):** Documented `SAARTHI_MOCK=1`, `/family`, and prior-art credits linking `THIRD_PARTY_NOTICES.md` and `docs/MAGA_INTEGRATION_REPORT.md`.
+
 
 
 

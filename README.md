@@ -62,7 +62,8 @@ docker compose up --build
 Open **http://localhost:8000**:
 
 - The page shows what Saarthi does, live **server status**, and a **"Try a request"** box.
-- Without keys the server starts normally and shows **"Key not set"**. No `.env` is needed.
+- Without keys the server starts cleanly (`SAARTHI_MOCK=1` enables deterministic keyless offline guidance for demos/tests), or shows **"Key not set"** when `GROQ_API_KEY` is omitted in live mode.
+- Family view (optional, opt-in): **http://localhost:8000/family** renders dose adherence and aggregate task counts for seeded demo household `demo_meena_sundar` (**Meena**, **Sundar**, caregiver **Karthik**) with zero transcripts or screen content shared.
 - With a key the box returns the real guided steps, for example *Hide last seen* gives:
   *Open WhatsApp → Tap More options → Tap Settings → Tap Privacy → Tap Last seen and online*.
 
@@ -270,6 +271,7 @@ bash scripts/check_guide_only.sh                       # no automated taps in th
 - Tamil speech-to-text is weaker on the turbo model; `GROQ_STT_MODEL=whisper-large-v3` improves it.
 - Apps with App Lock must be unlocked before Saarthi can read them.
 
-## License
+## License & Credits
 
-See `LICENSE`.
+- **License:** See `LICENSE`.
+- **Prior Art & Inspiration:** Selected screen understanding, reliability, teaching, safety, keyless mock/telemetry, and opt-in family dashboard ideas in `Saarthi-r3` were inspired by and cleanly re-implemented from [**Maga**](https://github.com/SiddarthAA/maga) (MIT License; copyright Siddartha Aralakuppe Yogesha — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/MAGA_INTEGRATION_REPORT.md](docs/MAGA_INTEGRATION_REPORT.md)).
