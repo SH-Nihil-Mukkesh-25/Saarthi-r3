@@ -467,6 +467,24 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Manual Device Check Needed (`DONE-UNVERIFIED`):**
   - Open **First 15 Phone Skills** on Home, start **Bigger phone text** (`sys.font_size`), complete it once, verify **Try yourself** appears on completion and starts shadow watch mode, then open **Call a family member** or **Send voice message** and confirm **Try yourself** is NOT offered.
 
+---
+
+## b3 — Keyless Mock Mode, Latency Telemetry & 800 ms Slow-Turn Filler (`integrate/maga`) — `DONE-UNVERIFIED` (device check needed)
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Keyless Mock Mode (`SAARTHI_MOCK=1`):** Added `saarthi_mock`, `latency_log_path` (`LATENCY_LOG`), and `slow_turn_filler_ms` (`800`) to `backend/app/core/config.py`; added deterministic `StubGroqClient` (`backend/app/llm/stub.py`) wired into `backend/app/llm/factory.py` and `backend/app/api/v1/health.py` (`_check_llm` returns `"ok"` in mock mode); wired `SAARTHI_MOCK=1` into `backend/app/integrations/groq_stt.py` (`transcribe_wav`) and `backend/app/api/v1/sessions.py` (`HTTP /events` and `WS /stream` bypass `ci-placeholder` check only when not in mock mode).
+  - **Text-Free Latency Telemetry:** Added thread-safe `record_stage_latency` (`backend/app/core/latency.py`) writing strictly text-free JSONL (`ts`, `stage`, `ms`, `session_id`, `model`, `provider`, `plan_layer`, `outcome` — no transcripts or screen text), instrumented `stt` (`groq_stt.py`) and `turn_total` (`sessions.py` `_run_agent`), and added `scripts/latency_report.py` (`summarize_latency_log`, `--json` & table summary for p50/p95/max).
+  - **800 ms Slow-Turn WebSocket Filler:** Updated `ws_stream` (`sessions.py`) to send immediate `StreamAckMsg` first, start a `slow_turn_filler_ms` timer emitting `MESSAGE_CATALOGUE["filler_slow_path"]` under an `asyncio.Lock` only if `_run_agent` exceeds the threshold, and cancel cleanly before final directive on fast turns. Added `.gitignore` rule for `backend/logs/`.
+- **Verification:**
+  - `ruff check` on all 9 changed/added B3 Python files -> `All checks passed!`.
+  - `python -m mypy` on 8 changed/added B3 modules -> `0` errors in changed files (pre-existing 2 `no-any-return` errors remain in untouched `app/nav/app_map.py:70,143`).
+  - `python -m pytest tests/api` -> `35 passed in 5.78s` (includes 3 new tests in `tests/api/test_mock_and_latency.py` verifying keyless mock STT/LLM, text-free `latency.jsonl` + `summarize_latency_log`, and slow vs fast WS filler gating, plus full `test_ws_stream.py`).
+  - `python -m pytest tests/llm tests/agent` -> `120 passed in 12.54s`.
+  - `python scripts/latency_report.py --help` -> ran cleanly.
+- **Manual Device Check Needed (`DONE-UNVERIFIED`):**
+  - Start backend with `SAARTHI_MOCK=1 GROQ_API_KEY=""` and walk a session from mobile/CLI, then verify `python scripts/latency_report.py` prints `stt` and `turn_total` p50/p95/max without any utterance or screen text inside `backend/logs/latency.jsonl`.
+
+
 
 
 

@@ -1,7 +1,7 @@
 """Application configuration — values come from environment / .env file only."""
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -75,6 +75,13 @@ class Settings(BaseSettings):
     # Misc
     app_env: str = "development"
     log_level: str = "INFO"
+    # Keyless mock & latency instrumentation
+    saarthi_mock: bool = False
+    latency_log_path: str = Field(
+        default="logs/latency.jsonl",
+        validation_alias=AliasChoices("LATENCY_LOG", "LATENCY_LOG_PATH", "latency_log_path"),
+    )
+    slow_turn_filler_ms: int = 800
 
 
 _settings: Settings | None = None

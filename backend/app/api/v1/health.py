@@ -33,6 +33,9 @@ async def _check_db() -> str:
 
 async def _check_llm() -> str:
     settings = get_settings()
+    if settings.saarthi_mock:
+        state = await get_llm_client().validate_models()
+        return state.status
     api_key = (settings.groq_api_key or "").strip()
     if not api_key or api_key == "dev-placeholder":
         return "missing_key"

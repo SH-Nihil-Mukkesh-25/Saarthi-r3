@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import json
 import re
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
@@ -55,6 +56,7 @@ from app.agent.state import SessionState
 from app.core.auth import get_current_install_id, verify_ws_install_id
 from app.core.config import get_settings
 from app.core.errors import session_not_found, stale_event
+from app.core.latency import record_stage_latency
 from app.core.logging import get_logger
 from app.core.ratelimit import record_voice_usage
 from app.core.tracing import session_span
@@ -216,6 +218,8 @@ async def _run_agent(
     """Invoke the LangGraph agent and update Redis SessionState (+ DB checkpoint)."""
     if _GRAPH is None:
         return _canned_response(event)
+
+    _turn_t0 = time.monotonic()
 
     store = get_session_store()
     state = await store.get(session_id)
@@ -399,6 +403,13 @@ async def _run_agent(
             )
 
     if new_state.directive is None:
+        record_stage_latency(
+            "turn_total",
+            (time.monotonic() - _turn_t0) * 1000.0,
+            session_id=session_id,
+            plan_layer=new_state.plan_layer or "canned_fallback",
+            outcome=new_state.phase or "ok",
+        )
         return _canned_response(event)
 
     from pydantic import TypeAdapter
@@ -421,6 +432,13 @@ async def _run_agent(
                 new_state.goal or new_state.transcript,
                 new_state.device_apps,
             )
+    record_stage_latency(
+        "turn_total",
+        (time.monotonic() - _turn_t0) * 1000.0,
+        session_id=session_id,
+        plan_layer=new_state.plan_layer or ("live_agent" if new_state.live_agent_active else "kb"),
+        outcome=new_state.phase or "ok",
+    )
     return EventResponse(
         event_seq=event.event_seq,
         directive=directive,
@@ -684,7 +702,7 @@ async def handle_event(
             "transport": "http",
         },
     ):
-        if settings.groq_api_key == "ci-placeholder":
+        if settings.groq_api_key == "ci-placeholder" and not settings.saarthi_mock:
             response = _canned_response(body)
         else:
             cp_res = await db.execute(
@@ -947,6 +965,7 @@ async def session_stream(
         adapter: TypeAdapter[StreamClientMessage] = TypeAdapter(StreamClientMessage)
         settings = get_settings()
         bg_tasks: set[asyncio.Task[None]] = set()
+        ws_send_lock = asyncio.Lock()
 
         try:
             while True:
@@ -1110,16 +1129,67 @@ async def session_stream(
                         task.add_done_callback(bg_tasks.discard)
                         continue
 
-                    if settings.groq_api_key == "ci-placeholder":
-                        resp = _canned_response(event)
-                    else:
-                        cp_res = await db.execute(
-                            select(LangGraphCheckpoint).where(
-                                LangGraphCheckpoint.session_id == session_id
-                            )
+                    async with ws_send_lock:
+                        await websocket.send_json(
+                            StreamAckMsg(
+                                seq=msg.seq,
+                                ack_seq=msg.seq,
+                                session_id=session_id,
+                            ).model_dump()
                         )
-                        cp_row = cp_res.scalar_one_or_none()
-                        resp = await _run_agent(session_id, install_id, event, cp_row, db)
+
+                    ws_done = asyncio.Event()
+                    filler_task: asyncio.Task[None] | None = None
+                    if settings.slow_turn_filler_ms > 0:
+                        existing_for_lang = await store.get(session_id)
+                        filler_lang = (
+                            existing_for_lang.prefs.language if existing_for_lang else "ta_mixed"
+                        )
+                        delay_s = settings.slow_turn_filler_ms / 1000.0
+
+                        async def _send_slow_filler(
+                            _seq: int = msg.seq,
+                            _lang: str = filler_lang,
+                            _delay: float = delay_s,
+                            _done: asyncio.Event = ws_done,
+                        ) -> None:
+                            try:
+                                await asyncio.sleep(_delay)
+                                if _done.is_set():
+                                    return
+                                filler = get_message("filler_slow_path", _lang)
+                                async with ws_send_lock:
+                                    if not _done.is_set():
+                                        await websocket.send_json(
+                                            StreamSpeakMsg(
+                                                seq=_seq,
+                                                speech_text=filler["speech"],
+                                                caption_text=filler["caption"],
+                                                chips=[],
+                                            ).model_dump()
+                                        )
+                            except asyncio.CancelledError:
+                                return
+
+                        filler_task = asyncio.create_task(_send_slow_filler())
+
+                    try:
+                        if settings.groq_api_key == "ci-placeholder" and not settings.saarthi_mock:
+                            resp = _canned_response(event)
+                        else:
+                            cp_res = await db.execute(
+                                select(LangGraphCheckpoint).where(
+                                    LangGraphCheckpoint.session_id == session_id
+                                )
+                            )
+                            cp_row = cp_res.scalar_one_or_none()
+                            resp = await _run_agent(session_id, install_id, event, cp_row, db)
+                    finally:
+                        ws_done.set()
+                        if filler_task is not None:
+                            filler_task.cancel()
+                            with contextlib.suppress(asyncio.CancelledError):
+                                await filler_task
 
                     db_sess.last_event_seq = msg.seq
                     db_sess.last_response_json = resp.model_dump_json()
@@ -1137,14 +1207,8 @@ async def session_stream(
                     )
                     await db.commit()
 
-                    await websocket.send_json(
-                        StreamAckMsg(
-                            seq=msg.seq,
-                            ack_seq=msg.seq,
-                            session_id=session_id,
-                        ).model_dump()
-                    )
-                    await websocket.send_json(_directive_to_stream_payload(msg.seq, resp))
+                    async with ws_send_lock:
+                        await websocket.send_json(_directive_to_stream_payload(msg.seq, resp))
                     log.info(
                         "ws_event_processed",
                         session_id=session_id,

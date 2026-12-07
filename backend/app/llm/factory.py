@@ -4,10 +4,11 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.llm.client import LLMClient
 from app.llm.groq import GroqLLMClient
+from app.llm.stub import StubGroqClient
 
 _override_client: LLMClient | None = None
-_cached_client: GroqLLMClient | None = None
-_cached_key: tuple[str, str, str, str, str] | None = None
+_cached_client: LLMClient | None = None
+_cached_key: tuple[bool, str, str, str, str, str] | None = None
 
 
 def set_llm_client(client: LLMClient | None) -> None:
@@ -24,6 +25,7 @@ def get_llm_client() -> LLMClient:
 
     settings = get_settings()
     key = (
+        settings.saarthi_mock,
         settings.groq_api_key,
         settings.groq_base_url,
         settings.llm_fast_model,
@@ -31,6 +33,6 @@ def get_llm_client() -> LLMClient:
         settings.llm_vision_model,
     )
     if _cached_client is None or _cached_key != key:
-        _cached_client = GroqLLMClient()
+        _cached_client = StubGroqClient() if settings.saarthi_mock else GroqLLMClient()
         _cached_key = key
     return _cached_client
