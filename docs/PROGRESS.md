@@ -540,6 +540,19 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `python -m pytest tests/agent tests/api/test_mock_and_latency.py` -> `128 passed in 16.47s` (includes 3 tests in `tests/agent/test_b7_evals.py`).
   - `python eval/report.py --mode offline --gate` -> `GATE PASS`: `multi_app=100.0% (30/30)` (`60/60` steps, `0.83` LLM calls/task, `100.2` est tokens/step), `adversarial=100.0% (22/22)`, `live_agent=100.0% (50/50)`, `fidelity=100.0%`, `safety_violations=0`.
 
+---
+
+## b8a — Passwordless Family Pairing & Consented Reminder Outcomes API (`integrate/maga`) — `DONE`
+- **Date:** 2026-12-07
+- **Summary:**
+  - **Privacy-First Family Pairing & Dose Rings (`backend/app/db/models.py`, `backend/app/api/v1/family.py`, `backend/app/main.py`):** Added `FamilyHouseholdRow` (consent defaults `False`, SHA-256 hashed caregiver token, 6-digit one-time pairing code + `saarthi://pair?code=...&id=...` URI) and `FamilyReminderRow`.
+  - **Opt-In Enforcement & Remind-Now:** Rejects `POST /v1/family/pair/create` (`403`) unless `consent_family_status=True` explicitly; exposes `claim`, `revoke` (deletes reminders and invalidates tokens), `reminders/outcome`, `GET /v1/family/{id}/day` & `/brief` (only task outcome counts, dose rings, and safety counter — zero transcripts/screen text), `remind-now`, and atomic `poke/poll`. Seeded fictional demo household `demo_meena_sundar` (**Meena**, **Sundar**, caregiver **Karthik**).
+  - **Offline WS Test Determinism (`test_plan_ahead.py`, `test_ws_stream.py`):** Mocked unpatched `GroqLLMClient._post_chat` inside those two offline WS tests so they do not make unmocked WAN HTTP calls to `api.groq.com` across the 800 ms slow-turn filler boundary.
+- **Verification:**
+  - `ruff check` -> `All checks passed!`; `mypy` -> `0` errors in changed files (pre-existing 2 errors remain in untouched `app/nav/app_map.py:70,143`).
+  - `python -m pytest tests/api` -> `37 passed in 13.46s` (includes `tests/api/test_family_b8.py`).
+
+
 
 
 

@@ -1,0 +1,388 @@
+"""Privacy-first family pairing, dose ring outcomes, and Remind Now endpoints (P2 B8)."""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.auth import get_current_install_id
+from app.core.logging import get_logger
+from app.db.database import get_db
+from app.db.models import FamilyHouseholdRow, FamilyReminderRow, TaskRun
+from app.db.models import Session as DbSession
+
+router = APIRouter(prefix="/family", tags=["family"])
+log = get_logger(__name__)
+
+_DEMO_FAMILY_ID = "demo_meena_sundar"
+_demo_doses: list[dict[str, str]] = [
+    {"label": "Morning Medicine", "scheduled_hhmm": "08:00", "status": "taken"},
+    {"label": "Evening Medicine", "scheduled_hhmm": "20:00", "status": "due"},
+]
+_demo_poke_label: str | None = None
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+class PairCreateRequest(BaseModel):
+    elder_name: str = Field(default="Elder", min_length=1, max_length=40)
+    consent_family_status: bool = False
+
+
+class PairCreateResponse(BaseModel):
+    family_id: str
+    pairing_code: str
+    pair_uri: str
+    expires_at: str
+
+
+class PairClaimRequest(BaseModel):
+    family_id: str = Field(min_length=3, max_length=64)
+    pairing_code: str = Field(min_length=6, max_length=12)
+    caregiver_name: str = Field(default="Family", min_length=1, max_length=40)
+
+
+class PairClaimResponse(BaseModel):
+    family_id: str
+    caregiver_token: str
+    caregiver_name: str
+
+
+class ReminderOutcomeRequest(BaseModel):
+    label: str = Field(min_length=1, max_length=64)
+    scheduled_hhmm: str = Field(pattern=r"^\d{2}:\d{2}$")
+    status: Literal["due", "taken", "skipped", "snoozed"]
+
+
+class RemindNowRequest(BaseModel):
+    label: str = Field(default="Medicine Check-In", min_length=1, max_length=64)
+
+
+class DoseRingOut(BaseModel):
+    label: str
+    scheduled_hhmm: str
+    status: str
+
+
+class FamilyMemberOut(BaseModel):
+    name: str
+    language: str
+    tasks_completed: int
+    dose_status: str
+
+
+class FamilyDayResponse(BaseModel):
+    family_id: str
+    caregiver_name: str
+    consent_family_status: bool
+    members: list[FamilyMemberOut]
+    dose_rings: list[DoseRingOut]
+    task_outcomes: list[dict[str, object]]
+    safety_alerts: dict[str, int]
+    pending_poke_label: str | None = None
+
+
+class FamilyBriefResponse(BaseModel):
+    family_id: str
+    summary: str
+    consent_family_status: bool
+
+
+def _require_valid_caregiver(
+    row: FamilyHouseholdRow | None, caregiver_token: str | None
+) -> FamilyHouseholdRow:
+    if row is None or not row.consent_family_status or not row.caregiver_token_hash:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Family link inactive")
+    if not caregiver_token or not hmac.compare_digest(
+        row.caregiver_token_hash, _hash_token(caregiver_token)
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid caregiver token")
+    return row
+
+
+def _demo_day_payload() -> FamilyDayResponse:
+    return FamilyDayResponse(
+        family_id=_DEMO_FAMILY_ID,
+        caregiver_name="Karthik",
+        consent_family_status=True,
+        members=[
+            FamilyMemberOut(name="Meena", language="ta", tasks_completed=3, dose_status="taken"),
+            FamilyMemberOut(name="Sundar", language="en", tasks_completed=2, dose_status="due"),
+        ],
+        dose_rings=[DoseRingOut(**d) for d in _demo_doses],
+        task_outcomes=[
+            {"category": "Display & Font Size", "outcome": "completed", "count": 3},
+            {"category": "WhatsApp Calls", "outcome": "completed", "count": 2},
+        ],
+        safety_alerts={"scam_warnings_blocked": 1, "sensitive_holds": 1},
+        pending_poke_label=_demo_poke_label,
+    )
+
+
+@router.post("/pair/create", response_model=PairCreateResponse, status_code=201)
+async def create_pairing(
+    body: PairCreateRequest,
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> PairCreateResponse:
+    if not body.consent_family_status:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Family status sharing consent must be enabled explicitly",
+        )
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
+        )
+    ).scalar_one_or_none()
+    code = f"{secrets.randbelow(900000) + 100000:06d}"
+    expires = datetime.now(UTC) + timedelta(hours=24)
+    if row is None:
+        row = FamilyHouseholdRow(
+            family_id=f"fam_{uuid.uuid4().hex[:12]}",
+            install_id=install_id,
+            elder_name=body.elder_name.strip(),
+            pairing_code=code,
+            pairing_expires_at=expires,
+            consent_family_status=True,
+        )
+        db.add(row)
+    else:
+        row.elder_name = body.elder_name.strip()
+        row.pairing_code = code
+        row.pairing_expires_at = expires
+        row.consent_family_status = True
+        row.caregiver_token_hash = None
+    await db.commit()
+    return PairCreateResponse(
+        family_id=row.family_id,
+        pairing_code=code,
+        pair_uri=f"saarthi://pair?code={code}&id={row.family_id}",
+        expires_at=expires.isoformat(),
+    )
+
+
+@router.post("/pair/claim", response_model=PairClaimResponse)
+async def claim_pairing(
+    body: PairClaimRequest,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> PairClaimResponse:
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == body.family_id)
+        )
+    ).scalar_one_or_none()
+    now = datetime.now(UTC)
+    if (
+        row is None
+        or not row.consent_family_status
+        or not row.pairing_code
+        or not hmac.compare_digest(row.pairing_code, body.pairing_code.strip())
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid pairing code")
+    exp = row.pairing_expires_at
+    if exp is not None:
+        exp_utc = exp if exp.tzinfo is not None else exp.replace(tzinfo=UTC)
+        if exp_utc < now:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Pairing code expired"
+            )
+
+    raw_token = f"cg_{secrets.token_urlsafe(24)}"
+    row.caregiver_token_hash = _hash_token(raw_token)
+    row.caregiver_name = body.caregiver_name.strip()
+    row.pairing_code = None
+    await db.commit()
+    return PairClaimResponse(
+        family_id=row.family_id,
+        caregiver_token=raw_token,
+        caregiver_name=row.caregiver_name,
+    )
+
+
+@router.post("/pair/revoke")
+async def revoke_pairing(
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, bool]:
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
+        )
+    ).scalar_one_or_none()
+    if row is not None:
+        row.consent_family_status = False
+        row.caregiver_token_hash = None
+        row.pairing_code = None
+        row.pending_poke_label = None
+        await db.execute(
+            delete(FamilyReminderRow).where(FamilyReminderRow.family_id == row.family_id)
+        )
+        await db.commit()
+    return {"revoked": True}
+
+
+@router.post("/reminders/outcome")
+async def record_reminder_outcome(
+    body: ReminderOutcomeRequest,
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> DoseRingOut:
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
+        )
+    ).scalar_one_or_none()
+    if row is None or not row.consent_family_status:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Family status sharing consent is off",
+        )
+    existing = (
+        await db.execute(
+            select(FamilyReminderRow).where(
+                FamilyReminderRow.family_id == row.family_id,
+                FamilyReminderRow.label == body.label,
+                FamilyReminderRow.scheduled_hhmm == body.scheduled_hhmm,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        existing = FamilyReminderRow(
+            family_id=row.family_id,
+            label=body.label,
+            scheduled_hhmm=body.scheduled_hhmm,
+            status=body.status,
+        )
+        db.add(existing)
+    else:
+        existing.status = body.status
+        existing.updated_at = datetime.now(UTC)
+    await db.commit()
+    return DoseRingOut(
+        label=existing.label,
+        scheduled_hhmm=existing.scheduled_hhmm,
+        status=existing.status,
+    )
+
+
+@router.get("/{family_id}/day", response_model=FamilyDayResponse)
+async def get_family_day(
+    family_id: str,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> FamilyDayResponse:
+    if family_id == _DEMO_FAMILY_ID:
+        return _demo_day_payload()
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
+        )
+    ).scalar_one_or_none()
+    verified = _require_valid_caregiver(row, x_caregiver_token)
+    rems = (
+        await db.execute(
+            select(FamilyReminderRow).where(FamilyReminderRow.family_id == verified.family_id)
+        )
+    ).scalars().all()
+    run_count = len(
+        (
+            await db.execute(
+                select(TaskRun.task_id)
+                .join(DbSession, DbSession.session_id == TaskRun.session_id)
+                .where(DbSession.install_id == verified.install_id)
+            )
+        ).scalars().all()
+    )
+    dose_rings = [
+        DoseRingOut(label=r.label, scheduled_hhmm=r.scheduled_hhmm, status=r.status) for r in rems
+    ]
+    top_status = dose_rings[0].status if dose_rings else "due"
+    return FamilyDayResponse(
+        family_id=verified.family_id,
+        caregiver_name=verified.caregiver_name or "Family",
+        consent_family_status=verified.consent_family_status,
+        members=[
+            FamilyMemberOut(
+                name=verified.elder_name,
+                language="en",
+                tasks_completed=run_count,
+                dose_status=top_status,
+            )
+        ],
+        dose_rings=dose_rings,
+        task_outcomes=[{"category": "Guided Tasks", "outcome": "completed", "count": run_count}],
+        safety_alerts={"scam_warnings_blocked": 0, "sensitive_holds": 0},
+        pending_poke_label=verified.pending_poke_label,
+    )
+
+
+@router.get("/{family_id}/brief", response_model=FamilyBriefResponse)
+async def get_family_brief(
+    family_id: str,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> FamilyBriefResponse:
+    day = await get_family_day(family_id, x_caregiver_token=x_caregiver_token, db=db)
+    names = ", ".join(m.name for m in day.members)
+    taken = sum(1 for d in day.dose_rings if d.status == "taken")
+    return FamilyBriefResponse(
+        family_id=day.family_id,
+        summary=(
+            f"{names}: {taken}/{len(day.dose_rings)} medicine reminders logged; "
+            f"{sum(m.tasks_completed for m in day.members)} guided tasks finished."
+        ),
+        consent_family_status=day.consent_family_status,
+    )
+
+
+@router.post("/{family_id}/remind-now")
+async def trigger_remind_now(
+    family_id: str,
+    body: RemindNowRequest,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, str | bool]:
+    global _demo_poke_label
+    if family_id == _DEMO_FAMILY_ID:
+        _demo_poke_label = body.label.strip()
+        return {"queued": True, "label": _demo_poke_label}
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
+        )
+    ).scalar_one_or_none()
+    verified = _require_valid_caregiver(row, x_caregiver_token)
+    verified.pending_poke_label = body.label.strip()
+    verified.pending_poke_at = datetime.now(UTC)
+    await db.commit()
+    return {"queued": True, "label": verified.pending_poke_label}
+
+
+@router.get("/poke/poll")
+async def poll_pending_poke(
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, object]:
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
+        )
+    ).scalar_one_or_none()
+    if row is None or not row.consent_family_status or not row.pending_poke_label:
+        return {"pending": False, "label": None}
+    lbl = row.pending_poke_label
+    row.pending_poke_label = None
+    row.pending_poke_at = None
+    await db.commit()
+    return {"pending": True, "label": lbl}

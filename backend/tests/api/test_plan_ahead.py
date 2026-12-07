@@ -91,6 +91,7 @@ def test_fake_phone_completes_known_task_without_waiting_on_2s_delayed_server(
         with (
             patch("app.agent.nodes.intent.call_groq_structured", new=intent_mock),
             patch("app.nav.search.embed_text", new=AsyncMock(return_value=None)),
+            patch("app.llm.groq.GroqLLMClient._post_chat", new=AsyncMock(return_value="")),
             patch("app.api.v1.sessions.verify_node", new=_delayed_verify),
             TestClient(app) as client,
         ):
@@ -191,6 +192,7 @@ def test_plan_ahead_deviation_triggers_async_recover_directive(
         with (
             patch("app.agent.nodes.intent.call_groq_structured", new=intent_mock),
             patch("app.nav.search.embed_text", new=AsyncMock(return_value=None)),
+            patch("app.llm.groq.GroqLLMClient._post_chat", new=AsyncMock(return_value="")),
             TestClient(app) as client,
         ):
             reg = client.post(

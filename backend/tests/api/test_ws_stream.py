@@ -216,6 +216,7 @@ def test_whatsapp_font_size_full_session_websocket_disconnect_resume_and_otel(
             patch("app.agent.nodes.plan.call_groq_structured", new=plan_mock),
             patch("app.agent.nodes.resolve.call_groq_structured", new=resolve_mock),
             patch("app.nav.search.embed_text", new=AsyncMock(return_value=None)),
+            patch("app.llm.groq.GroqLLMClient._post_chat", new=AsyncMock(return_value="")),
             TestClient(app) as client,
         ):
             reg = client.post(
