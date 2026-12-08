@@ -613,3 +613,12 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Date:** 2026-12-08
 - **Summary:** `overlay/SaarthiTokens.kt` (light/dark `Palette`, sizes, configurable `OverlayTokens` with clamped scrim alpha). `SaarthiOverlayTheme` core colours now read the shared tokens.
 - **Verification:** failing test first (`SaarthiTokensTest`: parity with `mobile/design_tokens.json`, contrast contract in both modes, clamp) â†’ green. `FastThemeAndPerceptionTest` parity values updated to the new shared tokens. `:app:testDebugUnitTest` all green; `check_guide_only.sh` OK.
+
+---
+
+## U3 — Bundled Noto fonts for Flutter and the Kotlin overlay — `DONE` (device rendering DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** OFL-1.1 Noto Sans / Tamil / Devanagari, Regular + Bold (1.4 MB APK budget, under the 3 MB limit). Flutter theme uses `NotoSans` with `[NotoSansTamil, NotoSansDevanagari]` per-glyph fallback (`lib/core/saarthi_fonts.dart`). The Kotlin overlay loads the same files from `flutter_assets` (one copy in the APK): a real fallback chain on API 29+, dominant-script face on API 26–28 (`overlay/SaarthiFonts.kt`); applied to step-card caption, why and notice text. `scripts/check_font_coverage.py` fails if any Tamil, Devanagari or Latin character in app sources is missing from its font. Notices added to `THIRD_PARTY_NOTICES.md`.
+- **Verification:** `test/fonts_shaping_test.dart` (written first): Devanagari conjuncts क्ष त्र ज्ञ श्र and Tamil ligatures க்ஷ ஸ்ரீ shape narrower than their ZWNJ-broken forms; கொ and हि form single clusters; mixed EN/TA/HI text at 2.0 scale lays out without overflow. `SaarthiFontsTest` (script picking, asset paths). Coverage OK (TA 42, HI 58, Latin 98 chars). Kotlin green. Flutter 57/58 (B-23).
+- **DONE-UNVERIFIED (phone):** open a Tamil guide and a Hindi guide on an API 26–28 phone and an API 29+ phone; check that overlay captions render in Noto (no boxes, conjuncts joined, e.g. "क्ष" one glyph).
+- **Adding a language:** add its Noto family to `pubspec.yaml`, `SaarthiFonts` (Dart and Kotlin) and `check_font_coverage.py`.

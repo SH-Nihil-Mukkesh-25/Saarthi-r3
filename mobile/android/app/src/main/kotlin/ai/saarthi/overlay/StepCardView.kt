@@ -750,8 +750,10 @@ class StepCardView(
 
         langBadge.text = GuidedStrings.languageDisplayName(activeLanguage)
         captionLabel.text = captionText
+        SaarthiFonts.apply(captionLabel, bold = true)
         if (!isCompletion && !whyText.isNullOrBlank()) {
             whyLabel.text = whyText
+            SaarthiFonts.apply(whyLabel, bold = false)
             whyLabel.visibility = View.VISIBLE
         } else {
             whyLabel.visibility = View.GONE
@@ -797,6 +799,7 @@ class StepCardView(
 
         if (!noticeText.isNullOrBlank()) {
             noticeLabel.text = noticeText
+            SaarthiFonts.apply(noticeLabel, bold = true)
             noticeLabel.visibility = View.VISIBLE
         } else {
             noticeLabel.visibility = View.GONE

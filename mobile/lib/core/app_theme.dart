@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
+import 'saarthi_fonts.dart';
 
 /// Legacy colour names kept as aliases onto the light palette so older screens keep compiling.
 /// New code uses `SaarthiPalette.of(context)` (light/dark aware). See docs/DESIGN_SYSTEM.md.
@@ -45,9 +46,11 @@ class SaarthiTheme {
     const minButton = Size(SaarthiSize.minTarget, SaarthiSize.primaryButton);
     final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaarthiRadius.control));
     const buttonText = TextStyle(fontSize: SaarthiType.label, fontWeight: SaarthiType.bold);
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       brightness: b,
+      fontFamily: SaarthiFonts.latin,
+      fontFamilyFallback: SaarthiFonts.fallback,
       colorScheme: scheme,
       scaffoldBackgroundColor: p.bg,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -111,6 +114,11 @@ class SaarthiTheme {
         bodySmall: TextStyle(fontSize: SaarthiType.label, color: p.inkMuted, height: 1.3),
         labelLarge: TextStyle(fontSize: SaarthiType.label, fontWeight: SaarthiType.bold, color: p.ink),
       ),
+    );
+    return base.copyWith(
+      textTheme: base.textTheme.apply(fontFamily: SaarthiFonts.latin, fontFamilyFallback: SaarthiFonts.fallback),
+      primaryTextTheme:
+          base.primaryTextTheme.apply(fontFamily: SaarthiFonts.latin, fontFamilyFallback: SaarthiFonts.fallback),
     );
   }
 }

@@ -61,3 +61,11 @@ SOFTWARE.
   - `eval/multi_app/runner.py`
   - `eval/adversarial/runner.py`
   - `eval/report.py`
+
+## Bundled fonts (U3)
+
+`mobile/assets/fonts/` ships Noto Sans, Noto Sans Tamil and Noto Sans Devanagari (Regular + Bold, about 1.4 MB in total),
+© 2022 The Noto Project Authors, licensed under the **SIL Open Font License 1.1**. The licence texts ship
+alongside the fonts (`OFL-NotoSans.txt`, `OFL-NotoSansTamil.txt`, `OFL-NotoSansDevanagari.txt`). Sources:
+github.com/notofonts/latin-greek-cyrillic, /tamil, /devanagari. Used unmodified. The OFL permits
+bundling in an app; the fonts are not sold on their own.

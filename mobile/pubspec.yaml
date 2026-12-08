@@ -33,3 +33,24 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true  # for l10n
+
+  # U3: bundled OFL-1.1 Noto fonts (licences in assets/fonts/OFL-*.txt). Also read by the Kotlin
+  # overlay from flutter_assets/assets/fonts/ (overlay/SaarthiFonts.kt) so both render the same faces.
+  assets:
+    - assets/fonts/
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-Regular.ttf
+        - asset: assets/fonts/NotoSansTamil-Bold.ttf
+          weight: 700
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
+        - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
