@@ -10,16 +10,16 @@ import kotlin.math.pow
  */
 object SaarthiOverlayTheme {
     // Core Flutter SaarthiColors equivalents
-    const val CREAM_BG: Int = 0xFFFBF6F0.toInt()
-    const val CARD_WARM: Int = 0xFFFDF7F0.toInt()
+    val CREAM_BG: Int = SaarthiTokens.LIGHT.bg
+    val CARD_WARM: Int = SaarthiTokens.LIGHT.surface
     const val CARD_WARM_SURFACE: Int = 0xFAFDF7F0.toInt()
-    const val PEACH_SOFT: Int = 0xFFF5E2D0.toInt()
-    const val PEACH_BORDER: Int = 0xFFEBD2BC.toInt()
-    const val TERRACOTTA: Int = 0xFF8C4A1A.toInt()
-    const val AMBER_GLOW: Int = 0xFFD97736.toInt()
-    const val HIGHLIGHT_GOLD: Int = 0xFFFFB300.toInt()
-    const val INK_DARK: Int = 0xFF2B1B10.toInt()
-    const val INK_MUTED: Int = 0xFF705847.toInt()
+    val PEACH_SOFT: Int = SaarthiTokens.LIGHT.card
+    val PEACH_BORDER: Int = SaarthiTokens.LIGHT.divider
+    val TERRACOTTA: Int = SaarthiTokens.LIGHT.primary
+    val AMBER_GLOW: Int = SaarthiTokens.LIGHT.accentInk
+    val HIGHLIGHT_GOLD: Int = SaarthiTokens.LIGHT.accent
+    val INK_DARK: Int = SaarthiTokens.LIGHT.ink
+    val INK_MUTED: Int = SaarthiTokens.LIGHT.inkMuted
 
     // Highlight / Glow / Cursor derived tokens (dual-contrast over light & dark apps)
     const val HIGHLIGHT_FILL: Int = 0x1EFFB300

@@ -606,3 +606,10 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Date:** 2026-12-08
 - **Summary:** `mobile/design_tokens.json` (single source: light/dark palette, contrast contract, type 28/22/18/18, 48dp targets, 56dp primary buttons, overlay tokens: scrim 0.45 clamped â‰¤ 0.6, ring 4dp, radius 12, padding 8, idle 15 s). `lib/core/design_tokens.dart` (`SaarthiPalette`, `SaarthiType`, `SaarthiSpace`, `SaarthiRadius`, `SaarthiSize`, `SaarthiMotion.reduced`, `OverlayTokens`). `app_theme.dart` rebuilt on tokens with light and dark themes; buttons â‰¥ 56dp; legacy `SaarthiColors` aliases re-pointed (white on amber 3.16 â†’ `accentInk` 6.9; part of B-15). Dark theme defined but `themeMode` stays light until the Stage 2 screens migrate.
 - **Verification:** failing test first (`test/design_tokens_test.dart`, 9 tests: JSON parity, every contrast pair in both modes, clamp, 56dp at 2.0 text scale) â†’ green. `flutter test` 52/53 (the 1 failure is B-23, the uncommitted preferences edit).
+
+---
+
+## U2b â€” Kotlin overlay tokens â€” `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `overlay/SaarthiTokens.kt` (light/dark `Palette`, sizes, configurable `OverlayTokens` with clamped scrim alpha). `SaarthiOverlayTheme` core colours now read the shared tokens.
+- **Verification:** failing test first (`SaarthiTokensTest`: parity with `mobile/design_tokens.json`, contrast contract in both modes, clamp) â†’ green. `FastThemeAndPerceptionTest` parity values updated to the new shared tokens. `:app:testDebugUnitTest` all green; `check_guide_only.sh` OK.
