@@ -85,6 +85,14 @@ class SaarthiHostApiImpl(
                     val effectivePkg = targetPkg ?: if (!settingsAction.isNullOrBlank()) "com.android.settings" else null
                     val launched = resolvedIntent != null
 
+                    // U15: remember what is being guided (short label only) for History / Learn.
+                    ai.saarthi.history.TaskOutcomeLog.beginSession(
+                        context,
+                        label = call.argument<String>("taskLabel"),
+                        taskId = call.argument<String>("taskId"),
+                        packageName = effectivePkg,
+                    )
+
                     val a11y = SaarthiAccessibilityService.instance
                     if (a11y != null) {
                         // Pop up the bottom guide bar synchronously BEFORE switching activities
@@ -272,6 +280,22 @@ class SaarthiHostApiImpl(
                     val pkg = call.argument<String>("package")
                     val userRequest = call.argument<String>("userRequest")
                     result.success(if (!pkg.isNullOrBlank()) launchPackage(pkg, userRequest) else false)
+                }
+                "getTaskOutcomes" -> {
+                    val list = ai.saarthi.history.TaskOutcomeLog.read(context).map { e ->
+                        mapOf(
+                            "at" to e.atMs,
+                            "label" to e.label,
+                            "taskId" to e.taskId,
+                            "package" to e.packageName,
+                            "outcome" to e.outcome.name,
+                        )
+                    }
+                    result.success(list)
+                }
+                "clearTaskOutcomes" -> {
+                    ai.saarthi.history.TaskOutcomeLog.clear(context)
+                    result.success(true)
                 }
                 "isOnline" -> {
                     result.success(OfflinePromptPlayer.isOnline(context))

@@ -824,3 +824,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - (1) Tap the highlighted row: no green tick until the next screen is confirmed.
   - (2) Live task in an uncrawled app: when the backend says done but the goal is not on screen, you see and hear "I can't confirm it's finished…" and no "You did it!".
   - (3) A long-press recipe step shows "Press and hold…".
+
+---
+
+## U15a — On-device task outcome log (native) — `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `history/TaskOutcomeLog.kt` stores task outcomes for History and Learn (B-05, B-08).
+  - **What is stored:** a short task label (≤ 80 chars, the plan goal or a curriculum title sent by Flutter), an optional curriculum task id, the target app package, the time, and VERIFIED / UNVERIFIED / STOPPED. Never transcripts or screen content. Newest first, at most 50 entries, in app-private SharedPreferences.
+  - **When it is recorded:** `startGuidance` (bridge) begins a pending session from the new optional args `taskLabel` / `taskId` (additive; no label → nothing is logged). The service records VERIFIED in `showCompletionAndScheduleDismiss` (evidence-only after U13), UNVERIFIED in `showUnverifiedEnd`, and STOPPED in `stopGuidance`. Only one outcome is kept per session, and a session replaced by a new guide is recorded as STOPPED.
+  - **New channel methods:** `getTaskOutcomes`, `clearTaskOutcomes`.
+  - **Practiced:** `practicedTaskIds` counts VERIFIED only.
+- **Process note:** the tests were written alongside the pure functions.
+- **Verification:** `TaskOutcomeLogTest` (5 tests): round-trip newest first, cap 50, label trim/cap, bad data → empty, practiced = verified only. Kotlin green. Guide-only OK.

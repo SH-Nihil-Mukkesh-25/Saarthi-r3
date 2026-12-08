@@ -1456,6 +1456,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     fun stopGuidance() {
         guideControls.stop()
+        // No-op when the session already recorded VERIFIED / UNVERIFIED.
+        ai.saarthi.history.TaskOutcomeLog.finishSession(this, ai.saarthi.history.TaskOutcomeLog.Outcome.STOPPED)
         if (::overlayManager.isInitialized) {
             overlayManager.guidancePaused = false
             overlayManager.onPauseToggle = null
@@ -1734,6 +1736,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun showCompletionAndScheduleDismiss() {
         cancelStepTimers()
+        ai.saarthi.history.TaskOutcomeLog.finishSession(this, ai.saarthi.history.TaskOutcomeLog.Outcome.VERIFIED)
         if (teachingTaskKey.isNotEmpty()) {
             CompletionCounterStore.increment(this, teachingTaskKey)
         }
@@ -1762,6 +1765,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
     /** U13: the guide ended without proof of the goal: say so plainly, no praise and no tick. */
     private fun showUnverifiedEnd() {
         cancelStepTimers()
+        ai.saarthi.history.TaskOutcomeLog.finishSession(this, ai.saarthi.history.TaskOutcomeLog.Outcome.UNVERIFIED)
         count("completed_unverified")
         val text = ai.saarthi.session.CompletionGate.unverifiedText(language)
         overlayManager.showStep(
