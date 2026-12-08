@@ -41,3 +41,23 @@ Screenshots: `docs/ui_audit/baseline/`. The "after" column is filled in at Stage
 - Body text is ≥ 18sp for main copy; hints and secondary text are 15–17sp (B-16).
 - Contrast failures: see B-15. These pass: ink on cream 15.4:1, muted on cream 6.15:1, white on deep brown
   6.75:1, and the gold ring's dark outline on white 16.6:1.
+
+## After the rebuild (U21d, 2026-12-09)
+
+Every defect above is now closed in BUGS.md. The rebuild was checked with tests and reference images, not on a phone. Device steps are in `docs/DEVICE_CHECKS.md`.
+
+| Screen | Now | Evidence |
+|---|---|---|
+| Onboarding — Welcome | "Not now" opens Home in limited mode (B-09). The wording is truthful ("works in many apps") (B-18). | onboarding_test, consent_screen_test |
+| Consent | Theme colours, readable in dark mode. The Smart sight choice is saved on the phone. | talkback_test, consent_screen_test |
+| Home | Matches the target: language chip opens the picker grid, bottom navigation, one primary action. The orb never covers it (B-03). | home_screen_test, goldens `home_*` |
+| Listening | Full screen with mic orb, rings, live waveform, hint, "I'm done speaking" and Cancel. | listening_view_test, goldens `listening_*` |
+| Confirm | "I understood this:" screen with a confidence/risk gate and voice yes/no. | confirm_test, goldens `confirm_*` |
+| Language picker | Grid of native-script names. Each language shows a status derived from evidence; all are Beta (owner decision). | language_picker_test, language_status_test |
+| Learn | Labelled as a seeded starter set. A skill counts as practiced only after a verified outcome. | learn_screen_test, goldens `learn_*` |
+| History | Real on-phone outcomes in words, privacy note, clear with confirmation. | history_screen_test, goldens `history_*` |
+| Settings | Saved settings. Smart sight has separate consent and a Home indicator. Server tools are under Advanced. Orb is opt-in. | settings_screen_test, goldens `settings_*` |
+| Guided step overlay | Ink scrim with a clear cut-out. Separate callout and controls windows. Honest step pill. No manual Next. Verified-only success. Dark variant. TalkBack hears where the target is. | Kotlin tests (Spotlight, GuidanceControls, CalloutText, CompletionGate, OverlayColors, TalkBackCue) |
+| Floating orb | Hidden on Saarthi screens. Shown during a paused guide, or opt-in. Draggable, clamped, remembers its spot, labelled for TalkBack. | OrbPolicyTest, OrbA11yTest, OrbPlacementTest, app_flow_test |
+
+Typography and colour: bundled Noto fonts in all Flutter components and in the overlay. No text below 18 sp. Contrast checks run in both themes for every screen (talkback_test) and for the overlay (OverlayColorsTest). The app follows the system dark mode.

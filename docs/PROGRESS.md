@@ -1067,3 +1067,9 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - session start derives the default through `caption_script_for` (hi → devanagari);
   - the value fits the existing 16-character column, so there is no migration.
 - `backend/tests/api/test_caption_script.py` (3 tests) was written first and failed until the change. Backend 255/255 (run with `--basetemp` because the sandbox blocks pytest's default temp folder); Flutter 430/430.
+
+---
+
+## U21d — BUGS and UI_AUDIT reconciled (DONE)
+- Bugs already fixed in earlier stages are now marked FIXED in BUGS.md: B-01, B-02, B-05, B-08, B-11, B-12, B-15, B-17, B-21. Before changing each status I confirmed the fix is in the code: no completion in the manual-advance path, an even-odd scrim, History reads the phone log, no tap-to-mark-practiced, a `stepTotalKnown` pill, a non-touchable callout, a translated setup label, a confirm policy in Chat, and no fixed colours left in `lib/`. BUGS.md now has 0 OPEN entries.
+- UI_AUDIT.md has a new "After the rebuild" table: each screen's status now and the tests or reference images that back it.
