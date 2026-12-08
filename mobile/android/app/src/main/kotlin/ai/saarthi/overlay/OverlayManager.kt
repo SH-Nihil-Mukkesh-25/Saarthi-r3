@@ -143,6 +143,17 @@ class OverlayManager(private val context: Context) {
     private var micBubbleView: MicBubbleView? = null
     private var micBubbleParams: WindowManager.LayoutParams? = null
     private var circleSelectionView: CircleSelectionView? = null
+    private var controlsView: GuidanceControlsView? = null
+    private var controlsParams: WindowManager.LayoutParams? = null
+
+    /**
+     * U8 controls window (C) handlers, set by the guidance session. A null handler hides its button.
+     * Repeat and Stop use the per-step callbacks passed to [showStep].
+     */
+    @Volatile var onPauseToggle: (() -> Unit)? = null
+    @Volatile var onSlowerRequested: (() -> Unit)? = null
+    @Volatile var onHelpRequested: (() -> Unit)? = null
+    @Volatile var guidancePaused: Boolean = false
     private var bannerAnimator: ValueAnimator? = null
     private var lastBannerPosition: CardPlacement.Position? = null
     private var lastBannerKey: BannerLayoutKey? = null
@@ -430,6 +441,19 @@ class OverlayManager(private val context: Context) {
             )
             card.setVoiceUiState(currentUiState, currentRmsLevel)
 
+            // U8: the callout takes touches only for choices / hold / end-of-guide actions;
+            // otherwise it is NOT_TOUCHABLE and the controls window carries the buttons.
+            val interactiveCard = cardIsInteractive(isCompletion, isHold, options.size)
+            card.setActionsDetached(!interactiveCard)
+            stepCardParams?.let { params ->
+                val touchFlag = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                val wanted = if (interactiveCard) params.flags and touchFlag.inv() else params.flags or touchFlag
+                if (wanted != params.flags) {
+                    params.flags = wanted
+                    runCatching { windowManager.updateViewLayout(card, params) }
+                }
+            }
+
             val animEnabled = !areAnimationsRemoved() && !ai.saarthi.resolve.GuidanceConfig.reducedMotion
             val candidateKey = BannerLayoutKey(
                 stepIndex = stepIndex,
@@ -558,6 +582,22 @@ class OverlayManager(private val context: Context) {
                 lastBannerRect = finalBannerRect
             }
 
+            if (interactiveCard) {
+                removeControlsNow()
+            } else {
+                showControlsNow(
+                    language = language,
+                    cardRect = finalBannerRect,
+                    target = targetBoundsPx,
+                    screenW = screenW,
+                    screenH = screenH,
+                    insets = insets,
+                    keyboardTopPx = if (keyboardVisible) keyboardTopPx else null,
+                    onRepeat = onRepeat,
+                    onStop = onStop,
+                )
+            }
+
             // 2. Highlight layer (full-screen pass-through)
             val shouldShowHighlightWindow = !isHold && !isCompletion &&
                 (targetBoundsPx != null || offScreenDirection != OffScreenDirection.NONE)
@@ -589,6 +629,9 @@ class OverlayManager(private val context: Context) {
                     runCatching {
                         windowManager.addView(v, params)
                         highlightView = v
+                        // Windows stack in the order they are added: keep the callout and the
+                        // controls above the scrim so they are never dimmed.
+                        raiseAboveScrim()
                     }
                 }
                 val homeX = (finalBannerRect.left + finalBannerRect.right) / 2f
@@ -657,7 +700,101 @@ class OverlayManager(private val context: Context) {
         runOnMainImmediate { removeStepCardNow() }
     }
 
+    private fun showControlsNow(
+        language: String,
+        cardRect: CardPlacement.RectF,
+        target: RectF?,
+        screenW: Float,
+        screenH: Float,
+        insets: CardPlacement.Insets,
+        keyboardTopPx: Float?,
+        onRepeat: () -> Unit,
+        onStop: () -> Unit,
+    ) {
+        val view = controlsView ?: GuidanceControlsView(context).also { v ->
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            runCatching {
+                windowManager.addView(v, params)
+                controlsView = v
+                controlsParams = params
+            }
+        }
+        val available = GuidanceControls.Available(
+            pause = onPauseToggle != null,
+            slower = onSlowerRequested != null,
+            help = onHelpRequested != null,
+        )
+        view.bind(language, GuidanceControls.buttons(language, guidancePaused, available)) { id ->
+            when (id) {
+                GuidanceControls.Id.PAUSE, GuidanceControls.Id.RESUME -> onPauseToggle?.invoke()
+                GuidanceControls.Id.REPEAT -> onRepeat()
+                GuidanceControls.Id.SLOWER -> onSlowerRequested?.invoke()
+                GuidanceControls.Id.HELP -> onHelpRequested?.invoke()
+                GuidanceControls.Id.STOP -> onStop()
+            }
+        }
+        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val density = context.resources.displayMetrics.density
+        val r = ControlsPlacement.place(
+            screenWidth = screenW,
+            screenHeight = screenH,
+            insets = insets,
+            cardRect = cardRect,
+            target = target?.let { CardPlacement.RectF(it.left, it.top, it.right, it.bottom) },
+            controlsWidth = view.measuredWidth.toFloat(),
+            controlsHeight = view.measuredHeight.toFloat(),
+            keyboardTopPx = keyboardTopPx,
+            gapPx = 12f * density,
+        )
+        controlsParams?.let { p ->
+            p.x = r.left.toInt()
+            p.y = r.top.toInt()
+            p.width = if (view.measuredWidth > r.right - r.left) (r.right - r.left).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
+            runCatching { windowManager.updateViewLayout(view, p) }
+        }
+    }
+
+    private fun removeControlsNow() {
+        controlsView?.let { v ->
+            runCatching { windowManager.removeView(v) }
+        }
+        controlsView = null
+        controlsParams = null
+    }
+
+    /** Re-adds the callout and controls windows so they sit above a newly added scrim window. */
+    private fun raiseAboveScrim() {
+        val card = stepCardView
+        val cardParams = stepCardParams
+        if (card != null && cardParams != null) {
+            runCatching {
+                windowManager.removeView(card)
+                windowManager.addView(card, cardParams)
+            }
+        }
+        val controls = controlsView
+        val params = controlsParams
+        if (controls != null && params != null) {
+            runCatching {
+                windowManager.removeView(controls)
+                windowManager.addView(controls, params)
+            }
+        }
+    }
+
     private fun removeStepCardNow() {
+        removeControlsNow()
         bannerAnimator?.cancel()
         bannerAnimator = null
         lastBannerPosition = null

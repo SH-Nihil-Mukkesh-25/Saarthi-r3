@@ -69,3 +69,9 @@ SOFTWARE.
 alongside the fonts (`OFL-NotoSans.txt`, `OFL-NotoSansTamil.txt`, `OFL-NotoSansDevanagari.txt`). Sources:
 github.com/notofonts/latin-greek-cyrillic, /tamil, /devanagari. Used unmodified. The OFL permits
 bundling in an app; the fonts are not sold on their own.
+
+## Material Design icons (U8)
+
+`mobile/android/app/src/main/res/drawable/ic_ctrl_*.xml` use path data from Google's Material Design icons
+(pause, play_arrow, replay, hourglass_empty, help_outline, close), licensed under the Apache License 2.0
+(<https://www.apache.org/licenses/LICENSE-2.0>). Source: <https://github.com/google/material-design-icons>.

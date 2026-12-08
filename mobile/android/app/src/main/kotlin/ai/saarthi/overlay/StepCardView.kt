@@ -474,6 +474,10 @@ class StepCardView(
     private val slowerButton: Button
     private var cardTapListener: (() -> Unit)? = null
 
+    /** Action buttons row; hidden while the separate controls window (U8, window C) carries them. */
+    private var actionRow: LinearLayout? = null
+    private var actionsDetached = false
+
     private val optionsRow = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -610,6 +614,7 @@ class StepCardView(
         btnRow.addView(slowerButton)
         btnRow.addView(stopButton)
         addView(btnRow)
+        actionRow = btnRow
 
         val footerRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -686,8 +691,19 @@ class StepCardView(
         this.onShowAgain = onShowAgain
         this.onSlower = onSlower
         this.onTryYourself = onTryYourself
-        moveCardButton.visibility = if (onFlipCard != null) View.VISIBLE else View.GONE
-        isClickable = onCardTap != null
+        moveCardButton.visibility = if (onFlipCard != null && !actionsDetached) View.VISIBLE else View.GONE
+        isClickable = onCardTap != null && !actionsDetached
+    }
+
+    /**
+     * U8: when detached the card is a non-touchable callout only. Its buttons, the move button and
+     * tap-to-repeat are hidden, because the controls window provides Repeat / Stop.
+     */
+    fun setActionsDetached(detached: Boolean) {
+        actionsDetached = detached
+        actionRow?.visibility = if (detached) View.GONE else View.VISIBLE
+        if (detached) moveCardButton.visibility = View.GONE
+        isClickable = !detached && cardTapListener != null
     }
 
     fun setVoiceUiState(state: AssistantUiState, rmsLevel: Float = 0f) {

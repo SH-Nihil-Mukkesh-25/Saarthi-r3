@@ -698,3 +698,24 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Placement (`ControlsPlacement.place`):** next to the callout (below, then above), else at the top or bottom of the safe area. It never covers the target (plus a gap) or the callout, and stays inside the status/navigation insets and above the keyboard.
   - **Touchability (`OverlayManager.cardIsInteractive`):** the callout card takes touches only for choices, a sensitive hold, or end-of-guide actions.
 - **Verification:** `GuidanceControlsTest` (8 tests): button set and order, Pause→Resume, hidden handlers, localization (no Latin letters in TA/HI labels), placement avoiding the target and callout, keyboard, the no-target case, the touchability rule. Kotlin green.
+
+---
+
+## U8c — Separate callout and controls windows — `DONE` (device checks V1–V7 DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** guidance now uses separate windows.
+  - **Window A, spotlight:** non-touchable, as in U8a.
+  - **Window B, callout card:** `FLAG_NOT_TOUCHABLE` for ordinary steps. It stays touchable only for choices, a sensitive hold or end-of-guide actions (`cardIsInteractive`). While non-touchable, its own button row, move button and tap-to-repeat are hidden.
+  - **Window C, controls:** a new `GuidanceControlsView`, the only touchable window in ordinary steps. It is small (WRAP_CONTENT), `NOT_FOCUSABLE` (the keyboard is never stolen) and placed by `ControlsPlacement` away from the target. Its buttons are icon + label (Material icons, Apache 2.0, noted in THIRD_PARTY_NOTICES), ≥ 56dp, each with a spoken description.
+  - **Wiring:** Repeat and Stop use the existing per-step callbacks, so no call site changed. Pause, Slower and Help use `OverlayManager.onPauseToggle` / `onSlowerRequested` / `onHelpRequested` and stay hidden until U11/U12 set them.
+  - **Z-order and teardown:** windows stack in add order, so when the scrim window is first created, the callout and controls are re-added above it and are never dimmed. The controls window is removed with the card (stop, completion, hideAll).
+  - **Removed from ordinary steps:** the manual Next and Back buttons (Next is fully removed in U11 per B-01).
+- **Verification:** Kotlin `:app:testDebugUnitTest` 258/258 (includes U8b's controls tests). Guide-only OK. Window behaviour needs a phone.
+- **DONE-UNVERIFIED (phone), Settings / Chrome / YouTube / Clock:**
+  - (1) Start "Turn on Wi-Fi": the dimmed screen has a clear box around the row, the instruction card sits above or below it, and a small controls bar holds Repeat and Stop.
+  - (2) Tap the highlighted row through the scrim: Settings responds (V1).
+  - (3) Scroll the list (V2).
+  - (4) Tap app content under the instruction card: the app responds (V3).
+  - (5) Repeat speaks again; Stop ends guidance and `adb shell dumpsys window windows | grep -c ai.saarthi` shows no overlay windows (V4, V6).
+  - (6) Chrome address bar: typing works (V5).
+  - (7) TalkBack explores the app below (V7).
