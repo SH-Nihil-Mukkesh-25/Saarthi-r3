@@ -1043,3 +1043,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - B-16: the last text under 18 sp ("Skip for now", 16 sp) is now 18 sp. A search of lib/ finds no `fontSize` under 18 outside the tokens.
 - Tests were written first (onboarding_test, consent_screen_test). Flutter 430/430.
 - Verify on phone: D-28 in docs/DEVICE_CHECKS.md. Also: fresh install → Welcome → "Not now" → Home shows "Setup needed"; kill and reopen: Welcome shows again.
+
+---
+
+## U21b — Dark mode follows the phone, overlay included (DONE-UNVERIFIED)
+- B-10: `themeMode` is now `ThemeMode.system`. Every screen reads `SaarthiPalette` and passes the dark-mode TalkBack and contrast checks (U19).
+- Overlay: `OverlayColors.of(dark)` gives the step card and the controls window their colours from the phone's night mode.
+  - Light mode keeps today's colours exactly.
+  - Dark mode uses the shared dark tokens.
+  - The option buttons stay gold with dark text in both modes.
+- OverlayColorsTest (3 tests) was written first: every text/background pair reaches at least 4.5:1 (icons at least 3:1) in both modes.
+- Results: Kotlin 354/354, Flutter 430/430, guide-only OK.
+- Verify on phone: D-04 in docs/DEVICE_CHECKS.md. Also: in dark mode, start a guide and check that the card and controls are dark and readable.

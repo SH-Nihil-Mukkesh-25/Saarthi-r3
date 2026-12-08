@@ -367,6 +367,9 @@ class StepCardView(
     private var onStop: () -> Unit,
     private var onNext: (() -> Unit)? = null,
 ) : LinearLayout(context) {
+    // U21b (B-10): light or dark colours, from the phone's mode when the card is created.
+    private val oc = OverlayColors.of(context)
+
 
     companion object {
         const val MIN_TOUCH_TARGET_DP = 48f
@@ -400,7 +403,7 @@ class StepCardView(
     private val statusLabel = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        setTextColor(SaarthiOverlayTheme.INK_MUTED)
+        setTextColor(oc.inkMuted)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
@@ -409,12 +412,12 @@ class StepCardView(
     private val langBadge = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        setTextColor(SaarthiOverlayTheme.TERRACOTTA)
+        setTextColor(oc.primary)
         val hPad = (8 * density).toInt()
         val vPad = (3 * density).toInt()
         setPadding(hPad, vPad, hPad, vPad)
         background = GradientDrawable().apply {
-            setColor(SaarthiOverlayTheme.PEACH_SOFT)
+            setColor(oc.tonalBg)
             cornerRadius = 8f * density
         }
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -432,14 +435,14 @@ class StepCardView(
         contentDescription = "Move card"
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        setTextColor(SaarthiOverlayTheme.TERRACOTTA)
+        setTextColor(oc.primary)
         gravity = Gravity.CENTER
         val size = (MIN_TOUCH_TARGET_DP * density).toInt()
         layoutParams = LayoutParams(size, size).apply {
             marginStart = (6 * density).toInt()
         }
         background = GradientDrawable().apply {
-            setColor(SaarthiOverlayTheme.PEACH_SOFT)
+            setColor(oc.tonalBg)
             cornerRadius = 12f * density
         }
         setOnClickListener { onFlipPosition?.invoke() }
@@ -465,7 +468,7 @@ class StepCardView(
         compoundDrawableTintList = android.content.res.ColorStateList.valueOf(SaarthiTokens.LIGHT.accentInk)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, CAPTION_TEXT_SIZE_SP)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        setTextColor(SaarthiOverlayTheme.INK_DARK)
+        setTextColor(oc.ink)
         maxLines = CAPTION_MAX_LINES
         ellipsize = TextUtils.TruncateAt.END
         setLineSpacing(2f * density, 1.08f)
@@ -473,7 +476,7 @@ class StepCardView(
 
     private val whyLabel = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        setTextColor(SaarthiOverlayTheme.INK_MUTED)
+        setTextColor(oc.inkMuted)
         maxLines = 3
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
@@ -483,7 +486,7 @@ class StepCardView(
     private val noticeLabel = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        setTextColor(SaarthiOverlayTheme.NOTICE_INK)
+        setTextColor(oc.noticeInk)
         maxLines = 3
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
@@ -491,9 +494,9 @@ class StepCardView(
         val vPad = (5 * density).toInt()
         setPadding(hPad, vPad, hPad, vPad)
         background = GradientDrawable().apply {
-            setColor(SaarthiOverlayTheme.NOTICE_BG)
+            setColor(oc.noticeBg)
             cornerRadius = 10f * density
-            setStroke((1f * density).toInt(), SaarthiOverlayTheme.PEACH_BORDER)
+            setStroke((1f * density).toInt(), oc.cardBorder)
         }
     }
 
@@ -533,9 +536,9 @@ class StepCardView(
         elevation = 14f * density
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         background = GradientDrawable().apply {
-            setColor(SaarthiOverlayTheme.CARD_WARM_SURFACE)
+            setColor(oc.cardBg)
             cornerRadius = 20f * density
-            setStroke((1.5f * density).toInt(), SaarthiOverlayTheme.PEACH_BORDER)
+            setStroke((1.5f * density).toInt(), oc.cardBorder)
         }
 
         captionLabel.setPadding(0, 0, 0, (6 * density).toInt())
@@ -580,8 +583,8 @@ class StepCardView(
 
         backButton = makeActionButton(
             "↩",
-            SaarthiOverlayTheme.PEACH_SOFT,
-            SaarthiOverlayTheme.TERRACOTTA,
+            oc.tonalBg,
+            oc.tonalFg,
             0,
             weight = 0f,
             fixedWidthPx = orbSize,
@@ -593,8 +596,8 @@ class StepCardView(
 
         nextButton = makeActionButton(
             "Next ▸",
-            SaarthiOverlayTheme.TERRACOTTA,
-            SaarthiOverlayTheme.WHITE,
+            oc.primaryBg,
+            oc.primaryFg,
             0,
             weight = 1f,
             minHeightDp = PRIMARY_CTA_MIN_HEIGHT_DP,
@@ -615,8 +618,8 @@ class StepCardView(
 
         showAgainButton = makeActionButton(
             "↻ Show again",
-            SaarthiOverlayTheme.PEACH_SOFT,
-            SaarthiOverlayTheme.TERRACOTTA,
+            oc.tonalBg,
+            oc.tonalFg,
             0,
             weight = 1f,
         ) {
@@ -628,8 +631,8 @@ class StepCardView(
 
         slowerButton = makeActionButton(
             "🐢 Slower",
-            SaarthiOverlayTheme.PEACH_SOFT,
-            SaarthiOverlayTheme.TERRACOTTA,
+            oc.tonalBg,
+            oc.tonalFg,
             0,
             weight = 1f,
         ) {

@@ -69,8 +69,8 @@ class _SaarthiAppState extends State<SaarthiApp> with WidgetsBindingObserver {
           ],
           theme: SaarthiTheme.light,
           darkTheme: SaarthiTheme.dark,
-          // Light until every screen reads SaarthiPalette.of(context) (Stage 2); then ThemeMode.system.
-          themeMode: ThemeMode.light,
+          // U21b (B-10): every screen reads SaarthiPalette and passes the dark a11y checks (U19).
+          themeMode: ThemeMode.system,
           initialRoute: '/',
           routes: {
             '/': (context) => const OnboardingScreen(),

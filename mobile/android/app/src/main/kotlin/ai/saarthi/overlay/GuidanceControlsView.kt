@@ -18,7 +18,8 @@ import android.widget.TextView
  */
 class GuidanceControlsView(context: Context) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
-    private val palette = SaarthiTokens.LIGHT
+    // U21b (B-10): follows the phone's light/dark mode.
+    private val palette = SaarthiTokens.palette(OverlayColors.isDark(context))
     private var boundKey: String? = null
 
     init {
