@@ -324,6 +324,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
+        // U16 / B-07: Smart sight follows the user's saved consent (default OFF).
+        visualFallbackEnabled = ai.saarthi.settings.NativeSettings.smartSight(this)
         overlayManager = OverlayManager(this)
         SafetyConfigCache.loadFromPrefs(this)
         refreshCachedInsets()
@@ -1885,6 +1887,12 @@ class SaarthiAccessibilityService : AccessibilityService() {
             }
             ai.saarthi.session.GuideControlState.Toggle.IGNORED -> Unit
         }
+    }
+
+    /** U16: Settings changed Smart sight or speech rate. */
+    fun applyUserSettings(smartSight: Boolean, speechRate: Float) {
+        visualFallbackEnabled = smartSight
+        if (::ttsSpeaker.isInitialized) ttsSpeaker.setRate(speechRate)
     }
 
     /** U12: from the third Repeat of one step, say it differently instead (returns true when handled). */

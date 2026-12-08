@@ -1,0 +1,91 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'saarthi_bridge.dart';
+
+/// U16: user settings, saved on the phone (fixes B-06). Every consent defaults OFF.
+@immutable
+class SaarthiSettings {
+  const SaarthiSettings({
+    this.speechRate = 0.85,
+    this.captionScript = 'native',
+    this.alwaysConfirm = false,
+    this.smartSight = false,
+    this.shareContactNames = false,
+  });
+
+  /// Spoken guidance speed (0.6–1.2).
+  final double speechRate;
+
+  /// 'native' | 'latin' | 'english'.
+  final String captionScript;
+
+  /// Always show "I understood this" before guidance (otherwise only when unsure, U6).
+  final bool alwaysConfirm;
+
+  /// Smart sight: on-screen picture help when the accessibility tree is not enough. Separate consent.
+  final bool smartSight;
+
+  final bool shareContactNames;
+
+  static const minRate = 0.6, maxRate = 1.2;
+
+  double get clampedRate => speechRate.clamp(minRate, maxRate).toDouble();
+
+  SaarthiSettings copyWith({
+    double? speechRate,
+    String? captionScript,
+    bool? alwaysConfirm,
+    bool? smartSight,
+    bool? shareContactNames,
+  }) =>
+      SaarthiSettings(
+        speechRate: speechRate ?? this.speechRate,
+        captionScript: captionScript ?? this.captionScript,
+        alwaysConfirm: alwaysConfirm ?? this.alwaysConfirm,
+        smartSight: smartSight ?? this.smartSight,
+        shareContactNames: shareContactNames ?? this.shareContactNames,
+      );
+}
+
+class SettingsStore {
+  static const _rate = 'settings_speech_rate';
+  static const _script = 'settings_caption_script';
+  static const _confirm = 'settings_always_confirm';
+  static const _smartSight = 'settings_smart_sight';
+  static const _contacts = 'settings_share_contact_names';
+
+  /// Latest settings for screens that react to them (e.g. the Smart sight indicator).
+  static final ValueNotifier<SaarthiSettings> current = ValueNotifier(const SaarthiSettings());
+
+  static Future<SaarthiSettings> load() async {
+    var s = const SaarthiSettings();
+    try {
+      final p = await SharedPreferences.getInstance();
+      s = SaarthiSettings(
+        speechRate: p.getDouble(_rate) ?? s.speechRate,
+        captionScript: p.getString(_script) ?? s.captionScript,
+        alwaysConfirm: p.getBool(_confirm) ?? false,
+        smartSight: p.getBool(_smartSight) ?? false,
+        shareContactNames: p.getBool(_contacts) ?? false,
+      );
+    } catch (_) {
+      // Storage unavailable (tests without mocks): defaults.
+    }
+    current.value = s;
+    return s;
+  }
+
+  static Future<void> save(SaarthiSettings s) async {
+    current.value = s;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setDouble(_rate, s.clampedRate);
+      await p.setString(_script, s.captionScript);
+      await p.setBool(_confirm, s.alwaysConfirm);
+      await p.setBool(_smartSight, s.smartSight);
+      await p.setBool(_contacts, s.shareContactNames);
+    } catch (_) {}
+    await SaarthiBridge.applySettings(smartSight: s.smartSight, speechRate: s.clampedRate);
+  }
+}

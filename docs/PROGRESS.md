@@ -863,3 +863,11 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Refresh:** the shell reloads Learn when the tab is opened or a chat returns.
 - **Verification:** `test/learn_screen_test.dart` (written first; 4 tests): seeded label, a tap does not mark practiced (count stays 0, store empty), a verified outcome marks it and persists, old tap marks are ignored. `flutter test` green except B-23.
 - **DONE-UNVERIFIED (phone):** Learn → "Bigger phone text" → back without finishing: still "Not yet". Finish it fully: "Practiced", and the count rises by one.
+
+---
+
+## U16a — Settings saved on the phone; Smart sight and speech rate reach the guide (DONE-UNVERIFIED)
+- `SettingsStore` (Flutter, SharedPreferences) persists speech rate, caption script, Always confirm, Smart sight, Share contact names (groundwork for B-06). All consents default OFF; Always confirm default OFF (U6 asks only when unsure).
+- `NativeSettings` (Kotlin) keeps Smart sight + rate; service reads it on connect so `visualFallbackEnabled` follows the user's consent (B-07). TTS starts at the saved rate.
+- Bridge `applySettings`. Tests first: settings_store_test (4), NativeSettingsTest. Kotlin 333/333; guide-only OK.
+- Verify on phone: (1) Settings → speech rate slowest → restart app → start a guide: speech is slower. (2) Smart sight OFF (default) → guide on a screen with no labels: no picture-help request is sent (backend log shows no screenshot upload).

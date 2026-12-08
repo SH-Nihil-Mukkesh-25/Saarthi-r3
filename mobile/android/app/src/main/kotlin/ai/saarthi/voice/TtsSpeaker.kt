@@ -24,7 +24,8 @@ class TtsSpeaker(
 
     private var tts: TextToSpeech? = null
     private var ready = false
-    private var speechRate = 0.85f
+    /** U16: starts from the user's saved speech rate (Settings). */
+    private var speechRate = ai.saarthi.settings.NativeSettings.speechRate(context)
     private var lastSpokenText: String? = null
     private var lastLocale: Locale = Locale("ta", "IN")
     private var pendingText: String? = null
@@ -156,6 +157,12 @@ class TtsSpeaker(
 
     fun repeat() {
         lastSpokenText?.let { speak(it, lastLocale) }
+    }
+
+    /** U16: apply a new rate chosen in Settings. */
+    fun setRate(rate: Float) {
+        speechRate = ai.saarthi.settings.NativeSettings.clampRate(rate)
+        tts?.setSpeechRate(speechRate)
     }
 
     fun slower() {

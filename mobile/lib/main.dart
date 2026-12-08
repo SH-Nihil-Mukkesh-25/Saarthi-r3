@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/app_language.dart';
 import 'core/app_theme.dart';
 import 'core/saarthi_bridge.dart';
+import 'core/settings_store.dart';
 import 'features/conversation/chat_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -11,6 +12,7 @@ import 'features/onboarding/onboarding_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   appLanguage.loadSaved();
+  SettingsStore.load(); // U16: native side keeps its own copy (NativeSettings)
   SaarthiBridge.ensureIncomingHandler();
   runApp(const SaarthiApp());
 }

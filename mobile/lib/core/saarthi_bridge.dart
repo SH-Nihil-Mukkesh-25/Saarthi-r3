@@ -68,6 +68,13 @@ class SaarthiBridge {
     }
   }
 
+  /// U16: hand the settings the phone side needs (Smart sight consent, speech rate) to native code.
+  static Future<void> applySettings({required bool smartSight, required double speechRate}) async {
+    try {
+      await _channel.invokeMethod<bool>('applySettings', {'smartSight': smartSight, 'speechRate': speechRate});
+    } catch (_) {}
+  }
+
   /// U15: on-device task outcomes, newest first (label, package, outcome, time).
   static Future<List<Map<dynamic, dynamic>>> getTaskOutcomes() async {
     try {

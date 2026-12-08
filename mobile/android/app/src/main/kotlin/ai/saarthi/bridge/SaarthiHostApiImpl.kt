@@ -281,6 +281,14 @@ class SaarthiHostApiImpl(
                     val userRequest = call.argument<String>("userRequest")
                     result.success(if (!pkg.isNullOrBlank()) launchPackage(pkg, userRequest) else false)
                 }
+                "applySettings" -> {
+                    val smartSight = call.argument<Boolean>("smartSight") ?: false
+                    val rate = (call.argument<Double>("speechRate") ?: 0.85).toFloat()
+                    ai.saarthi.settings.NativeSettings.save(context, smartSight, rate)
+                    SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
+                    ttsSpeaker.setRate(rate)
+                    result.success(true)
+                }
                 "getTaskOutcomes" -> {
                     val list = ai.saarthi.history.TaskOutcomeLog.read(context).map { e ->
                         mapOf(
