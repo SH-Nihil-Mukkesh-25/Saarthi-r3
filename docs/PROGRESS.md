@@ -1073,3 +1073,13 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 ## U21d — BUGS and UI_AUDIT reconciled (DONE)
 - Bugs already fixed in earlier stages are now marked FIXED in BUGS.md: B-01, B-02, B-05, B-08, B-11, B-12, B-15, B-17, B-21. Before changing each status I confirmed the fix is in the code: no completion in the manual-advance path, an even-odd scrim, History reads the phone log, no tap-to-mark-practiced, a `stepTotalKnown` pill, a non-touchable callout, a translated setup label, a confirm policy in Chat, and no fixed colours left in `lib/`. BUGS.md now has 0 OPEN entries.
 - UI_AUDIT.md has a new "After the rebuild" table: each screen's status now and the tests or reference images that back it.
+
+---
+
+## Stage 6 — Final audit (DONE)
+- `docs/UI_REBUILD_FINAL_AUDIT.md` covers:
+  - the invariants checklist;
+  - before/after by area;
+  - test counts: Flutter 44 → 430, Kotlin 238 → 354, backend 255;
+  - DONE-UNVERIFIED items mapped to DEVICE_CHECKS D-01–D-38;
+  - 9 known limitations.
