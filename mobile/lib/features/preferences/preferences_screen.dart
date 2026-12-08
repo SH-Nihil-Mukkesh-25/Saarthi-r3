@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
+import '../../core/design_tokens.dart';
 import '../../core/med_reminders.dart';
 import '../../core/saarthi_bridge.dart';
+import '../../core/settings_store.dart';
 
-/// Preferences screen (P4) — language selection (English / Tamil / Hindi),
-/// speech rate, caption script, echo, visual fallback (off), share contact names (off),
-/// and backend Server URL configuration for live AI navigation on physical phones.
+/// Tells the server about the Smart sight consent (defaults to the live backend).
+typedef SmartSightConsentSender = Future<void> Function(bool on);
+
+/// Settings (U16). Everything is saved on the phone (B-06). Every consent starts OFF.
+/// Smart sight has its own consent step. Server tools sit under "Advanced" (B-20).
 class PreferencesScreen extends StatefulWidget {
-  const PreferencesScreen({super.key});
+  const PreferencesScreen({super.key, this.onSmartSightConsent});
+
+  final SmartSightConsentSender? onSmartSightConsent;
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
@@ -17,11 +23,7 @@ class PreferencesScreen extends StatefulWidget {
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
   final TextEditingController _serverController = TextEditingController();
-  double _speechRate = 0.85;
-  String _captionScript = 'native';
-  bool _echoEnabled = true;
-  bool _visualFallback = false;
-  bool _shareContactNames = false;
+  SaarthiSettings _settings = SettingsStore.current.value;
   bool _familyStatusConsent = false;
   final MedRemindersStore _medStore = MedRemindersStore();
   List<LocalMedReminder> _reminders = const [];
@@ -32,6 +34,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   @override
   void initState() {
     super.initState();
+    SettingsStore.load().then((s) {
+      if (mounted) setState(() => _settings = s);
+    });
     SaarthiBackendApi.shared.loadCustomBaseUrl().then((saved) {
       if (!mounted) return;
       if (saved != null) {
@@ -55,6 +60,40 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   void dispose() {
     _serverController.dispose();
     super.dispose();
+  }
+
+  Future<void> _update(SaarthiSettings next) async {
+    setState(() => _settings = next);
+    await SettingsStore.save(next);
+  }
+
+  Future<void> _sendConsent(bool on) async {
+    final send = widget.onSmartSightConsent;
+    if (send != null) {
+      await send(on);
+      return;
+    }
+    try {
+      await SaarthiBackendApi.shared.updateConsentPreferences(
+        lang: appLanguage.value,
+        consentTrace: false,
+        visualFallback: on,
+      );
+    } catch (_) {
+      // Offline: the phone still keeps the choice; the server learns it next time.
+    }
+  }
+
+  Future<void> _setSmartSight(AppLanguage lang, bool on) async {
+    if (on) {
+      final allowed = await showDialog<bool>(
+        context: context,
+        builder: (_) => _SmartSightConsentDialog(lang: lang),
+      );
+      if (allowed != true || !mounted) return;
+    }
+    await _update(_settings.copyWith(smartSight: on));
+    await _sendConsent(on);
   }
 
   Future<void> _saveServerUrl(AppLanguage lang) async {
@@ -93,38 +132,53 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     return ValueListenableBuilder<AppLanguage>(
       valueListenable: appLanguage,
       builder: (context, lang, _) {
+        final p = SaarthiPalette.of(context);
+        final rate = _settings.clampedRate;
         return Scaffold(
           appBar: AppBar(
-            title: Text(pickLang(lang, en: 'Preferences', ta: 'அமைப்புகள்', hi: 'सेटिंग्स')),
+            title: Text(pickLang(lang, en: 'Settings', ta: 'அமைப்புகள்', hi: 'सेटिंग्स')),
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            key: const Key('settings_list'),
+            padding: const EdgeInsets.all(SaarthiSpace.lg),
             children: [
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(SaarthiSpace.lg),
                   child: LanguageSelectorSection(
                     selected: lang,
                     onChanged: (selected) => appLanguage.setLanguage(selected),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              _SectionTitle(pickLang(lang, en: 'Voice and reading', ta: 'குரல் மற்றும் வாசிப்பு', hi: 'आवाज़ और पढ़ना')),
               ListTile(
+                key: const Key('settings_speech_rate'),
                 title: Text(
                   pickLang(
                     lang,
-                    en: 'Speech rate: ${_speechRate.toStringAsFixed(2)}x',
-                    ta: 'பேச்சு வேகம்: ${_speechRate.toStringAsFixed(2)}x',
-                    hi: 'बोलने की गति: ${_speechRate.toStringAsFixed(2)}x',
+                    en: 'How fast Saarthi speaks',
+                    ta: 'சாரதி பேசும் வேகம்',
+                    hi: 'सारथी कितनी तेज़ बोले',
                   ),
                 ),
-                subtitle: Slider(
-                  value: _speechRate,
-                  min: 0.6,
-                  max: 1.2,
-                  divisions: 6,
-                  onChanged: (v) => setState(() => _speechRate = v),
+                subtitle: Row(
+                  children: [
+                    Text(pickLang(lang, en: 'Slower', ta: 'மெதுவாக', hi: 'धीमा')),
+                    Expanded(
+                      child: Slider(
+                        value: rate,
+                        min: SaarthiSettings.minRate,
+                        max: SaarthiSettings.maxRate,
+                        divisions: 6,
+                        label: '${rate.toStringAsFixed(2)}x',
+                        semanticFormatterCallback: (v) => '${v.toStringAsFixed(2)}x',
+                        onChanged: (v) => setState(() => _settings = _settings.copyWith(speechRate: v)),
+                        onChangeEnd: (v) => _update(_settings.copyWith(speechRate: v)),
+                      ),
+                    ),
+                    Text(pickLang(lang, en: 'Faster', ta: 'வேகமாக', hi: 'तेज़')),
+                  ],
                 ),
               ),
               ListTile(
@@ -132,7 +186,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   pickLang(lang, en: 'Caption script', ta: 'எழுத்து முறை', hi: 'कैप्शन लिपि'),
                 ),
                 trailing: DropdownButton<String>(
-                  value: _captionScript,
+                  value: _settings.captionScript,
                   items: [
                     DropdownMenuItem(
                       value: 'native',
@@ -141,42 +195,48 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     const DropdownMenuItem(value: 'latin', child: Text('Romanized')),
                     const DropdownMenuItem(value: 'english', child: Text('English')),
                   ],
-                  onChanged: (v) => setState(() => _captionScript = v ?? 'native'),
+                  onChanged: (v) => _update(_settings.copyWith(captionScript: v ?? 'native')),
                 ),
               ),
               SwitchListTile(
+                key: const Key('settings_always_confirm'),
                 title: Text(
                   pickLang(
                     lang,
-                    en: 'Confirm before starting (Echo)',
-                    ta: 'தொடங்கும் முன் உறுதி செய்',
-                    hi: 'शुरू करने से पहले पुष्टि करें',
-                  ),
-                ),
-                value: _echoEnabled,
-                onChanged: (v) => setState(() => _echoEnabled = v),
-              ),
-              SwitchListTile(
-                title: Text(
-                  pickLang(
-                    lang,
-                    en: 'Visual fallback (opt-in)',
-                    ta: 'காட்சி உதவி (விருப்பம்)',
-                    hi: 'विज़ुअल फ़ॉलबैक (वैकल्पिक)',
+                    en: 'Always check with me before guiding',
+                    ta: 'வழிகாட்டும் முன் எப்போதும் என்னிடம் கேள்',
+                    hi: 'मार्गदर्शन से पहले हमेशा मुझसे पूछें',
                   ),
                 ),
                 subtitle: Text(
                   pickLang(
                     lang,
-                    en: 'Off by default. Never used on sensitive screens.',
-                    ta: 'இயல்பாக அணைக்கப்பட்டது. முக்கிய திரைகளில் பயன்படாது.',
-                    hi: 'डिफ़ॉल्ट रूप से बंद। संवेदनशील स्क्रीन पर कभी उपयोग नहीं।',
+                    en: 'Off: Saarthi asks only when it is not sure.',
+                    ta: 'அணைத்தால்: உறுதியில்லாத போது மட்டும் கேட்கும்.',
+                    hi: 'बंद: सारथी तभी पूछेगा जब उसे पक्का न हो।',
                   ),
                 ),
-                value: _visualFallback,
-                onChanged: (v) => setState(() => _visualFallback = v),
+                value: _settings.alwaysConfirm,
+                onChanged: (v) => _update(_settings.copyWith(alwaysConfirm: v)),
+              ),
+              _SectionTitle(pickLang(lang, en: 'Privacy', ta: 'தனியுரிமை', hi: 'गोपनीयता')),
+              SwitchListTile(
+                key: const Key('settings_smart_sight'),
+                secondary: Icon(Icons.visibility_outlined, color: p.inkMuted),
+                title: Text(pickLang(lang, en: 'Smart sight', ta: 'ஸ்மார்ட் பார்வை', hi: 'स्मार्ट दृष्टि')),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Off by default. When on, Saarthi may look at a picture of your screen if an app is hard to read.',
+                    ta: 'இயல்பாக அணைக்கப்பட்டது. இயக்கினால், ஒரு செயலியைப் படிக்க கடினமாக இருக்கும்போது உங்கள் திரையின் படத்தை சாரதி பார்க்கலாம்.',
+                    hi: 'डिफ़ॉल्ट बंद। चालू होने पर, कोई ऐप पढ़ना मुश्किल हो तो सारथी आपकी स्क्रीन की तस्वीर देख सकता है।',
+                  ),
+                ),
+                value: _settings.smartSight,
+                onChanged: (v) => _setSmartSight(lang, v),
               ),
               SwitchListTile(
+                key: const Key('settings_share_contacts'),
                 title: Text(
                   pickLang(
                     lang,
@@ -193,118 +253,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     hi: 'डिफ़ॉल्ट रूप से बंद (गोपनीयता सुरक्षा)।',
                   ),
                 ),
-                value: _shareContactNames,
-                onChanged: (v) => setState(() => _shareContactNames = v),
+                value: _settings.shareContactNames,
+                onChanged: (v) => _update(_settings.copyWith(shareContactNames: v)),
               ),
-              const Divider(height: 24),
-              ListTile(
-                leading: const Icon(Icons.home_outlined),
-                title: Text(
-                  pickLang(
-                    lang,
-                    en: 'Simple Home Screen',
-                    ta: 'எளிய முகப்புத் திரை',
-                    hi: 'सरल होम स्क्रीन',
-                  ),
-                ),
-                subtitle: Text(
-                  pickLang(
-                    lang,
-                    en: 'Optional large-icon launcher with Ask Saarthi at the top.',
-                    ta: 'மேலே சாரதியுடன் கூடிய பெரிய ஐகான் முகப்புத் திரை.',
-                    hi: 'ऊपर सारथी बटन के साथ बड़े आइकन वाली होम स्क्रीन।',
-                  ),
-                ),
-                trailing: TextButton(
-                  onPressed: () => SaarthiBridge.openSimpleLauncher(),
-                  child: Text(pickLang(lang, en: 'Open', ta: 'திற', hi: 'खोलें')),
-                ),
-                onTap: () => SaarthiBridge.openDefaultHomeSettings(),
-              ),
-              const Divider(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pickLang(
-                          lang,
-                          en: 'Live AI Server URL',
-                          ta: 'நேரடி AI சர்வர் URL',
-                          hi: 'लाइव AI सर्वर URL',
-                        ),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        key: const Key('server_url_field'),
-                        controller: _serverController,
-                        keyboardType: TextInputType.url,
-                        decoration: InputDecoration(
-                          hintText: 'http://192.168.1.10:8000',
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          FilledButton(
-                            onPressed: () => _saveServerUrl(lang),
-                            child: Text(pickLang(lang, en: 'Save & Test', ta: 'சேமித்து சோதி', hi: 'सहेजें और जाँचें')),
-                          ),
-                          OutlinedButton(
-                            key: const Key('test_connection_button'),
-                            onPressed: _testingConnection
-                                ? null
-                                : () => _runConnectionDiagnostics(lang),
-                            child: Text(pickLang(lang, en: 'Test connection', ta: 'இணைப்பைச் சோதி', hi: 'कनेक्शन जाँचें')),
-                          ),
-                          TextButton(
-                            onPressed: () async {
-                              _serverController.clear();
-                              await SaarthiBackendApi.shared.setCustomBaseUrl(null);
-                              if (mounted) {
-                                setState(() {
-                                  _serverStatus = null;
-                                  _diagnostics = null;
-                                });
-                              }
-                            },
-                            child: Text(pickLang(lang, en: 'Reset', ta: 'மீட்டமை', hi: 'रीसेट')),
-                          ),
-                        ],
-                      ),
-                      if (_serverStatus != null) ...[
-                        const SizedBox(height: 6),
-                        Text(_serverStatus!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      ],
-                      if (_diagnostics != null) ...[
-                        const SizedBox(height: 8),
-                        ..._diagnostics!.candidates.map(
-                          (c) => Text(
-                            '${c.ok ? "OK" : "FAIL"} ${c.url} (${c.latencyMs}ms${c.statusCode != null ? ", HTTP ${c.statusCode}" : ""}${c.error != null ? ", ${c.error}" : ""})',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        if (_diagnostics!.readyPayload?['checks'] is Map) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '/ready: ${(_diagnostics!.readyPayload!['checks'] as Map).entries.map((e) => '${e.key}=${e.value}').join(', ')}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const Divider(height: 24),
               SwitchListTile(
                 key: const Key('family_consent_switch'),
                 title: Text(
@@ -357,10 +308,193 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   child: Text(pickLang(lang, en: '+ 08:00', ta: '+ 08:00', hi: '+ 08:00')),
                 ),
               ),
+              const Divider(height: SaarthiSpace.xl),
+              ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: Text(
+                  pickLang(
+                    lang,
+                    en: 'Simple Home Screen',
+                    ta: 'எளிய முகப்புத் திரை',
+                    hi: 'सरल होम स्क्रीन',
+                  ),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Optional large-icon launcher with Ask Saarthi at the top.',
+                    ta: 'மேலே சாரதியுடன் கூடிய பெரிய ஐகான் முகப்புத் திரை.',
+                    hi: 'ऊपर सारथी बटन के साथ बड़े आइकन वाली होम स्क्रीन।',
+                  ),
+                ),
+                trailing: TextButton(
+                  onPressed: () => SaarthiBridge.openSimpleLauncher(),
+                  child: Text(pickLang(lang, en: 'Open', ta: 'திற', hi: 'खोलें')),
+                ),
+                onTap: () => SaarthiBridge.openDefaultHomeSettings(),
+              ),
+              const Divider(height: SaarthiSpace.xl),
+              ExpansionTile(
+                key: const Key('settings_advanced'),
+                leading: Icon(Icons.build_outlined, color: p.inkMuted),
+                title: Text(pickLang(lang, en: 'Advanced', ta: 'மேம்பட்டவை', hi: 'उन्नत')),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'For family or helpers setting up the server.',
+                    ta: 'சர்வரை அமைக்கும் குடும்பத்தினர் அல்லது உதவியாளர்களுக்கு.',
+                    hi: 'सर्वर सेट करने वाले परिवार या सहायकों के लिए।',
+                  ),
+                ),
+                childrenPadding: const EdgeInsets.only(bottom: SaarthiSpace.lg),
+                children: [_serverCard(lang)],
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _serverCard(AppLanguage lang) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(SaarthiSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              pickLang(
+                lang,
+                en: 'Live AI Server URL',
+                ta: 'நேரடி AI சர்வர் URL',
+                hi: 'लाइव AI सर्वर URL',
+              ),
+              style: const TextStyle(fontWeight: SaarthiType.bold),
+            ),
+            const SizedBox(height: SaarthiSpace.sm),
+            TextField(
+              key: const Key('server_url_field'),
+              controller: _serverController,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                hintText: 'http://192.168.1.10:8000',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: SaarthiSpace.sm),
+            Wrap(
+              spacing: SaarthiSpace.sm,
+              runSpacing: SaarthiSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton(
+                  onPressed: () => _saveServerUrl(lang),
+                  child: Text(pickLang(lang, en: 'Save & Test', ta: 'சேமித்து சோதி', hi: 'सहेजें और जाँचें')),
+                ),
+                OutlinedButton(
+                  key: const Key('test_connection_button'),
+                  onPressed: _testingConnection ? null : () => _runConnectionDiagnostics(lang),
+                  child: Text(pickLang(lang, en: 'Test connection', ta: 'இணைப்பைச் சோதி', hi: 'कनेक्शन जाँचें')),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    _serverController.clear();
+                    await SaarthiBackendApi.shared.setCustomBaseUrl(null);
+                    if (mounted) {
+                      setState(() {
+                        _serverStatus = null;
+                        _diagnostics = null;
+                      });
+                    }
+                  },
+                  child: Text(pickLang(lang, en: 'Reset', ta: 'மீட்டமை', hi: 'रीसेट')),
+                ),
+              ],
+            ),
+            if (_serverStatus != null) ...[
+              const SizedBox(height: SaarthiSpace.sm),
+              Text(_serverStatus!, style: const TextStyle(fontWeight: SaarthiType.bold)),
+            ],
+            if (_diagnostics != null) ...[
+              const SizedBox(height: SaarthiSpace.sm),
+              ..._diagnostics!.candidates.map(
+                (c) => Text(
+                  '${c.ok ? "OK" : "FAIL"} ${c.url} (${c.latencyMs}ms${c.statusCode != null ? ", HTTP ${c.statusCode}" : ""}${c.error != null ? ", ${c.error}" : ""})',
+                ),
+              ),
+              if (_diagnostics!.readyPayload?['checks'] is Map) ...[
+                const SizedBox(height: SaarthiSpace.xs),
+                Text(
+                  '/ready: ${(_diagnostics!.readyPayload!['checks'] as Map).entries.map((e) => '${e.key}=${e.value}').join(', ')}',
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SaarthiSpace.lg, SaarthiSpace.xl, SaarthiSpace.lg, SaarthiSpace.sm),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: TextStyle(fontWeight: SaarthiType.bold, color: SaarthiPalette.of(context).primary),
+        ),
+      ),
+    );
+  }
+}
+
+/// Separate consent for Smart sight. Says plainly what is sent and what never is.
+class _SmartSightConsentDialog extends StatelessWidget {
+  const _SmartSightConsentDialog({required this.lang});
+  final AppLanguage lang;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: const Key('smart_sight_consent_dialog'),
+      title: Text(pickLang(lang, en: 'Turn on Smart sight?', ta: 'ஸ்மார்ட் பார்வையை இயக்கவா?', hi: 'स्मार्ट दृष्टि चालू करें?')),
+      content: SingleChildScrollView(
+        child: Text(
+          pickLang(
+            lang,
+            en: 'Some apps are hard for Saarthi to read. With Smart sight, Saarthi can send a picture of your screen to its server to find the right button.\n\n'
+                'Text and typed boxes are blurred on your phone first. Protected screens, like many bank and payment screens, are not captured.\n\n'
+                'You can turn it off here at any time.',
+            ta: 'சில செயலிகளை சாரதியால் படிக்க கடினம். ஸ்மார்ட் பார்வை இயக்கினால், சரியான பொத்தானைக் கண்டுபிடிக்க உங்கள் திரையின் படத்தை சாரதி தன் சர்வருக்கு அனுப்பலாம்.\n\n'
+                'எழுத்துகளும் தட்டச்சு பெட்டிகளும் முதலில் உங்கள் ஃபோனிலேயே மங்கலாக்கப்படும். பல வங்கி மற்றும் பணம் செலுத்தும் திரைகள் போன்ற பாதுகாக்கப்பட்ட திரைகள் படம் எடுக்கப்படாது.\n\n'
+                'எப்போது வேண்டுமானாலும் இங்கே அணைக்கலாம்.',
+            hi: 'कुछ ऐप सारथी के लिए पढ़ना मुश्किल होते हैं। स्मार्ट दृष्टि से सारथी सही बटन ढूँढने के लिए आपकी स्क्रीन की तस्वीर अपने सर्वर पर भेज सकता है।\n\n'
+                'लिखा हुआ और टाइप किए गए बॉक्स पहले आपके फ़ोन पर ही धुंधले किए जाते हैं। सुरक्षित स्क्रीन, जैसे कई बैंक और भुगतान स्क्रीन, कैप्चर नहीं होतीं।\n\n'
+                'आप इसे यहाँ कभी भी बंद कर सकते हैं।',
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('smart_sight_not_now'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது வேண்டாம்', hi: 'अभी नहीं')),
+        ),
+        FilledButton(
+          key: const Key('smart_sight_allow'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(pickLang(lang, en: 'Turn on', ta: 'இயக்கு', hi: 'चालू करें')),
+        ),
+      ],
     );
   }
 }

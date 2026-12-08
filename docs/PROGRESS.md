@@ -871,3 +871,17 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - `NativeSettings` (Kotlin) keeps Smart sight + rate; service reads it on connect so `visualFallbackEnabled` follows the user's consent (B-07). TTS starts at the saved rate.
 - Bridge `applySettings`. Tests first: settings_store_test (4), NativeSettingsTest. Kotlin 333/333; guide-only OK.
 - Verify on phone: (1) Settings → speech rate slowest → restart app → start a guide: speech is slower. (2) Smart sight OFF (default) → guide on a screen with no labels: no picture-help request is sent (backend log shows no screenshot upload).
+
+---
+
+## U16b — Settings screen rebuilt (DONE-UNVERIFIED)
+- Settings now load from and save to `SettingsStore` (B-06). Sections: Language · Voice and reading (speed slider with Slower/Faster ends, caption script, "Always check with me before guiding", default OFF) · Privacy · Simple Home Screen · Advanced.
+- "Visual fallback" is renamed **Smart sight**. It stays OFF by default. Turning it ON opens a separate consent dialog that says what is sent, that text and typed boxes are blurred on the phone, and that protected screens are not captured. "Not now" leaves it OFF. After the dialog, the choice is sent to the phone (`applySettings`) and to the server (`updateConsentPreferences`). Turning it OFF needs no dialog.
+- The owner's uncommitted reordering is kept: the family-sharing switch and the medicine check-ins sit directly after "Share contact names".
+- The server URL and connection checks are under a collapsed **Advanced** section (B-20).
+- Fixed B-23: the tests now name the Settings list as the scrollable (the language grid scrolls too).
+- Tests written first in settings_screen_test (6). Updated preferences_history, backend_api and family_reminders tests for Advanced. Flutter 106/106.
+- Verify on phone:
+  1. Open Settings, turn Smart sight on: a dialog appears. Tap "Not now": the switch stays off.
+  2. Turn it on and tap "Turn on". Kill and reopen the app: it is still on.
+  3. Server fields are hidden until you tap "Advanced".

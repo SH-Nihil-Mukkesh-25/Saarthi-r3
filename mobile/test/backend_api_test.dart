@@ -273,9 +273,14 @@ void main() {
   testWidgets('PreferencesScreen Test connection button renders without overflow', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PreferencesScreen()));
     await tester.pumpAndSettle();
+    final list = find.descendant(of: find.byKey(const Key('settings_list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('settings_advanced')), 200, scrollable: list);
+    await tester.tap(find.byKey(const Key('settings_advanced')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const Key('test_connection_button')),
       200,
+      scrollable: list,
     );
     expect(find.byKey(const Key('test_connection_button')), findsOneWidget);
   });

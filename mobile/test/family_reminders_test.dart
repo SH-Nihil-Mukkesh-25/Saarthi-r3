@@ -34,7 +34,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('family_consent_switch')),
       150,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(of: find.byKey(const Key('settings_list')), matching: find.byType(Scrollable)).first,
     );
     final tile = tester.widget<SwitchListTile>(find.byKey(const Key('family_consent_switch')));
     expect(tile.value, isFalse);
