@@ -12,6 +12,7 @@ class SaarthiSettings {
     this.alwaysConfirm = false,
     this.smartSight = false,
     this.shareContactNames = false,
+    this.orbAlwaysAvailable = false,
   });
 
   /// Spoken guidance speed (0.6–1.2).
@@ -28,6 +29,9 @@ class SaarthiSettings {
 
   final bool shareContactNames;
 
+  /// U17: show the Saarthi bubble in other apps even when no guide is running. Off by default.
+  final bool orbAlwaysAvailable;
+
   static const minRate = 0.6, maxRate = 1.2;
 
   double get clampedRate => speechRate.clamp(minRate, maxRate).toDouble();
@@ -38,6 +42,7 @@ class SaarthiSettings {
     bool? alwaysConfirm,
     bool? smartSight,
     bool? shareContactNames,
+    bool? orbAlwaysAvailable,
   }) =>
       SaarthiSettings(
         speechRate: speechRate ?? this.speechRate,
@@ -45,6 +50,7 @@ class SaarthiSettings {
         alwaysConfirm: alwaysConfirm ?? this.alwaysConfirm,
         smartSight: smartSight ?? this.smartSight,
         shareContactNames: shareContactNames ?? this.shareContactNames,
+        orbAlwaysAvailable: orbAlwaysAvailable ?? this.orbAlwaysAvailable,
       );
 }
 
@@ -54,6 +60,7 @@ class SettingsStore {
   static const _confirm = 'settings_always_confirm';
   static const _smartSight = 'settings_smart_sight';
   static const _contacts = 'settings_share_contact_names';
+  static const _orb = 'settings_orb_always_available';
 
   /// Latest settings for screens that react to them (e.g. the Smart sight indicator).
   static final ValueNotifier<SaarthiSettings> current = ValueNotifier(const SaarthiSettings());
@@ -68,6 +75,7 @@ class SettingsStore {
         alwaysConfirm: p.getBool(_confirm) ?? false,
         smartSight: p.getBool(_smartSight) ?? false,
         shareContactNames: p.getBool(_contacts) ?? false,
+        orbAlwaysAvailable: p.getBool(_orb) ?? false,
       );
     } catch (_) {
       // Storage unavailable (tests without mocks): defaults.
@@ -85,7 +93,12 @@ class SettingsStore {
       await p.setBool(_confirm, s.alwaysConfirm);
       await p.setBool(_smartSight, s.smartSight);
       await p.setBool(_contacts, s.shareContactNames);
+      await p.setBool(_orb, s.orbAlwaysAvailable);
     } catch (_) {}
-    await SaarthiBridge.applySettings(smartSight: s.smartSight, speechRate: s.clampedRate);
+    await SaarthiBridge.applySettings(
+      smartSight: s.smartSight,
+      speechRate: s.clampedRate,
+      orbAlwaysAvailable: s.orbAlwaysAvailable,
+    );
   }
 }

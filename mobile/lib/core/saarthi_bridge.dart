@@ -69,9 +69,17 @@ class SaarthiBridge {
   }
 
   /// U16: hand the settings the phone side needs (Smart sight consent, speech rate) to native code.
-  static Future<void> applySettings({required bool smartSight, required double speechRate}) async {
+  static Future<void> applySettings({
+    required bool smartSight,
+    required double speechRate,
+    bool orbAlwaysAvailable = false,
+  }) async {
     try {
-      await _channel.invokeMethod<bool>('applySettings', {'smartSight': smartSight, 'speechRate': speechRate});
+      await _channel.invokeMethod<bool>('applySettings', {
+        'smartSight': smartSight,
+        'speechRate': speechRate,
+        'orbAlwaysAvailable': orbAlwaysAvailable,
+      });
     } catch (_) {}
   }
 

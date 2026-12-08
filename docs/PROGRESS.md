@@ -939,3 +939,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   2. Drag the orb to the left edge, leave WhatsApp, open it again: the orb is still on the left.
   3. With TalkBack on, focus the orb: it reads "Saarthi. Double-tap to open Saarthi." Open the actions menu and choose "Move to the other side": the orb jumps across.
   4. Rotate the phone: the orb stays fully on screen.
+
+---
+
+## U17c — "Saarthi bubble in other apps" setting (off by default); onboarding wording made truthful (DONE-UNVERIFIED)
+- Settings → Voice and reading has a new switch, "Saarthi bubble in other apps". It is OFF by default. The setting is saved in `SettingsStore` and passed to the phone through `applySettings`, which stores it in `NativeSettings.orbAlwaysAvailable`. `OrbPolicy` reads it there (U17a).
+- B-18, onboarding wording:
+  - The "Ready" step no longer says the orb stays with you "across apps". It now says "While guiding, Saarthi works in many apps."
+  - The consent step no longer says the screen is read "only for allowed apps". It now says Saarthi stops guiding on payment, banking and password screens it recognises. That matches `SensitiveScreenDetector` and the package checks.
+  - The voice claim ("never records audio on our servers") is unchanged. Its source is backend/app/api/v1/voice.py: "Audio is forwarded to Groq and never stored by Saarthi."
+- Tests written first: settings_store_test +1 (and one existing test updated), settings_screen_test +1. Flutter 111/111; Kotlin 347/347.
+- Verify on phone:
+  1. With the default settings, leave Saarthi: no bubble appears.
+  2. Turn on "Saarthi bubble in other apps", then leave Saarthi: the bubble appears at the right edge. Tap it: Saarthi opens, and the bubble disappears while Saarthi is on screen.

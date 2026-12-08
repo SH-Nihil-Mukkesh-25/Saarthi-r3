@@ -219,6 +219,28 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 value: _settings.alwaysConfirm,
                 onChanged: (v) => _update(_settings.copyWith(alwaysConfirm: v)),
               ),
+              SwitchListTile(
+                key: const Key('settings_orb_always'),
+                secondary: Icon(Icons.bubble_chart_outlined, color: p.inkMuted),
+                title: Text(
+                  pickLang(
+                    lang,
+                    en: 'Saarthi bubble in other apps',
+                    ta: 'மற்ற செயலிகளில் சாரதி குமிழ்',
+                    hi: 'दूसरे ऐप में सारथी बबल',
+                  ),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Off: the bubble shows only when a guide is paused. On: it waits at the edge of other apps; tap it to open Saarthi.',
+                    ta: 'அணைத்தால்: வழிகாட்டல் இடைநிறுத்தப்படும்போது மட்டும் தெரியும். இயக்கினால்: மற்ற செயலிகளின் ஓரத்தில் இருக்கும்; தட்டினால் சாரதி திறக்கும்.',
+                    hi: 'बंद: बबल केवल तब दिखेगा जब मार्गदर्शन रुका हो। चालू: यह दूसरे ऐप के किनारे रहेगा; टैप करने पर सारथी खुलेगा।',
+                  ),
+                ),
+                value: _settings.orbAlwaysAvailable,
+                onChanged: (v) => _update(_settings.copyWith(orbAlwaysAvailable: v)),
+              ),
               _SectionTitle(pickLang(lang, en: 'Privacy', ta: 'தனியுரிமை', hi: 'गोपनीयता')),
               SwitchListTile(
                 key: const Key('settings_smart_sight'),

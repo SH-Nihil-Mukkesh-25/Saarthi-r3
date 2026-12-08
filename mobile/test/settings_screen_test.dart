@@ -85,6 +85,17 @@ void main() {
     expect(consentCalls, [true, false]);
   });
 
+  testWidgets('Saarthi bubble in other apps is OFF by default and saves when turned on (U17c)', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.byKey(const Key('settings_orb_always')));
+    expect(tester.widget<SwitchListTile>(find.byKey(const Key('settings_orb_always'))).value, isFalse);
+    await tester.tap(find.byKey(const Key('settings_orb_always')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('settings_orb_always_available'), isTrue);
+  });
+
   testWidgets('Saved settings are shown when the screen opens', (tester) async {
     SharedPreferences.setMockInitialValues({'settings_always_confirm': true});
     await tester.pumpWidget(app());

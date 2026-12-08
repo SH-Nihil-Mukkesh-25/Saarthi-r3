@@ -27,6 +27,14 @@ void main() {
     expect(s.alwaysConfirm, isFalse);
     expect(s.speechRate, 0.85);
     expect(s.captionScript, 'native');
+    expect(s.orbAlwaysAvailable, isFalse);
+  });
+
+  test('orb setting is saved and sent to the phone (U17c)', () async {
+    await SettingsStore.save(const SaarthiSettings(orbAlwaysAvailable: true));
+    expect((await SettingsStore.load()).orbAlwaysAvailable, isTrue);
+    final apply = calls.where((c) => c.method == 'applySettings').last;
+    expect((apply.arguments as Map)['orbAlwaysAvailable'], isTrue);
   });
 
   test('changes are saved and read back', () async {

@@ -125,19 +125,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           '• Read what\'s on your screen (only during a session)\n'
           '• Listen to your voice (only when you tap the mic)\n\n'
           'Saarthi never records audio on our servers. '
-          'Your screen is read only for allowed apps and never on payment or banking screens.',
+          'Saarthi stops guiding on payment, banking and password screens it recognises.',
       bodyTa:
           'சாரதி உங்கள் மொபைலை படிப்படியாக பயன்படுத்த குரல் மற்றும் செய்தி வழிகாட்டுதல் வழங்குகிறது.\n\n'
           'உதவ, சாரதிக்கு தேவை:\n'
           '• திரையில் உள்ளவற்றை படிக்க (session நேரத்தில் மட்டும்)\n'
           '• உங்கள் குரலை கேட்க (mic-ஐ tap செய்யும்போது மட்டும்)\n\n'
-          'சாரதி உங்கள் குரலை சர்வரில் சேமிப்பதில்லை. வங்கி அல்லது பணம் செலுத்தும் திரைகளை ஒருபோதும் படிக்காது.',
+          'சாரதி உங்கள் குரலை சர்வரில் சேமிப்பதில்லை. அது அடையாளம் காணும் வங்கி, பணம் செலுத்தும், கடவுச்சொல் திரைகளில் வழிகாட்டுவதை நிறுத்தும்.',
       bodyHi:
           'सारथी आपको आवाज़ और संदेश के ज़रिए फ़ोन इस्तेमाल करने में एक-एक कदम मदद करता है।\n\n'
           'मदद के लिए सारथी को चाहिए:\n'
           '• आपकी स्क्रीन पढ़ना (केवल सत्र के दौरान)\n'
           '• आपकी आवाज़ सुनना (केवल माइक दबाने पर)\n\n'
-          'सारथी कभी भी सर्वर पर ऑडियो रिकॉर्ड नहीं करता, और भुगतान या बैंकिंग स्क्रीन कभी नहीं पढ़ता।',
+          'सारथी कभी भी सर्वर पर ऑडियो रिकॉर्ड नहीं करता। पहचानी गई भुगतान, बैंकिंग और पासवर्ड स्क्रीन पर सारथी मार्गदर्शन रोक देता है।',
       actionEn: 'I agree, continue',
       actionTa: 'சரி, தொடரவும்',
       actionHi: 'मैं सहमत हूँ, आगे बढ़ें',
@@ -207,11 +207,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       titleTa: 'வழிகாட்ட தயார்',
       titleHi: 'गाइड करने के लिए तैयार',
       bodyEn:
-          'All set! You can ask Saarthi by voice or message chat, and the floating orb will stay with you across apps.',
+          'All set! Ask Saarthi by voice or message chat. While guiding, Saarthi works in many apps.',
       bodyTa:
-          'எல்லாம் தயார்! குரல் அல்லது செய்தி மூலம் கேளுங்கள் — மிதக்கும் வழிகாட்டி உங்களுடன் வரும்.',
+          'எல்லாம் தயார்! குரல் அல்லது செய்தி மூலம் கேளுங்கள். வழிகாட்டும்போது சாரதி பல செயலிகளில் வேலை செய்யும்.',
       bodyHi:
-          'सब तैयार है! आप आवाज़ या चैट से पूछ सकते हैं — फ़्लोटिंग गाइड हर ऐप में आपके साथ रहेगा।',
+          'सब तैयार है! आवाज़ या चैट से पूछें। मार्गदर्शन के दौरान सारथी कई ऐप में काम करता है।',
       actionEn: 'Continue',
       actionTa: 'தொடரவும்',
       actionHi: 'आगे बढ़ें',

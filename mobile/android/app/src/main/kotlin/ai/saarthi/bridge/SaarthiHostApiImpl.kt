@@ -293,6 +293,10 @@ class SaarthiHostApiImpl(
                     val smartSight = call.argument<Boolean>("smartSight") ?: false
                     val rate = (call.argument<Double>("speechRate") ?: 0.85).toFloat()
                     ai.saarthi.settings.NativeSettings.save(context, smartSight, rate)
+                    ai.saarthi.settings.NativeSettings.saveOrbAlwaysAvailable(
+                        context,
+                        call.argument<Boolean>("orbAlwaysAvailable") ?: false,
+                    )
                     SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
                     ttsSpeaker.setRate(rate)
                     result.success(true)
