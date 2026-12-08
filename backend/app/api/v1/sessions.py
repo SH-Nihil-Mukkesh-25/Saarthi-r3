@@ -96,6 +96,17 @@ class CreateSessionRequest(BaseModel):
     os_build: str | None = None
 
 
+def caption_script_for(language: str) -> str:
+    """Default caption script: each language in its own script (B-22)."""
+    if language == "en":
+        return "english"
+    if language in ("ta", "ta_mixed"):
+        return "tamil"
+    if language == "hi":
+        return "devanagari"
+    return "latin"
+
+
 def _locale_to_language(locale: str | None) -> str | None:
     if not locale:
         return None
@@ -471,11 +482,7 @@ async def create_session(
     pref_row = pref_res.scalar_one_or_none()
     mapped_lang = _locale_to_language(body.ui_locale if body else None)
     if mapped_lang is not None:
-        caption_script = (
-            "english"
-            if mapped_lang == "en"
-            else ("tamil" if mapped_lang in ("ta", "ta_mixed") else "latin")
-        )
+        caption_script = caption_script_for(mapped_lang)
         if pref_row is None:
             pref_row = Preference(
                 install_id=install_id,

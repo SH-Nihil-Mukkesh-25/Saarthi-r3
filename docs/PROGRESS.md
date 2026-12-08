@@ -1055,3 +1055,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - OverlayColorsTest (3 tests) was written first: every text/background pair reaches at least 4.5:1 (icons at least 3:1) in both modes.
 - Results: Kotlin 354/354, Flutter 430/430, guide-only OK.
 - Verify on phone: D-04 in docs/DEVICE_CHECKS.md. Also: in dark mode, start a guide and check that the card and controls are dark and readable.
+
+---
+
+## U21c — Hindi captions in Devanagari (B-22); language labels stay Beta (DONE)
+- Owner decisions (2026-12-09):
+  1. English, Tamil and Hindi stay **Beta**. None has a documented native-speaker review plus a sufficient measured evaluation, so no language is promoted without evidence. U7's evidence rules already enforce this, so no code change.
+  2. The default caption script is each language's own script: Devanagari for Hindi, Tamil script for Tamil, Latin for English.
+- B-22: the app sent `'latin'` for Hindi. It now sends `'devanagari'`. Backend changes:
+  - `Preferences.caption_script` accepts `"devanagari"` (additive; `"latin"` stays valid for users who pick Romanized);
+  - session start derives the default through `caption_script_for` (hi → devanagari);
+  - the value fits the existing 16-character column, so there is no migration.
+- `backend/tests/api/test_caption_script.py` (3 tests) was written first and failed until the change. Backend 255/255 (run with `--basetemp` because the sandbox blocks pytest's default temp folder); Flutter 430/430.

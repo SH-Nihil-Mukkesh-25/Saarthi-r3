@@ -423,7 +423,7 @@ class SaarthiBackendApi {
       final script = switch (lang) {
         AppLanguage.en => 'english',
         AppLanguage.ta => 'tamil',
-        AppLanguage.hi => 'latin',
+        AppLanguage.hi => 'devanagari', // B-22: Hindi in its own script
       };
       final resp = await _client
           .put(
@@ -1281,7 +1281,7 @@ class SaarthiBackendApi {
           final script = switch (lang) {
             AppLanguage.en => 'english',
             AppLanguage.ta => 'tamil',
-            AppLanguage.hi => 'latin',
+            AppLanguage.hi => 'devanagari', // B-22: Hindi in its own script
           };
           await _client
               .put(

@@ -582,7 +582,8 @@ class Preferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     language: Literal["ta", "en", "hi", "ta_mixed"] = "ta_mixed"
-    caption_script: Literal["tamil", "latin", "english"] = "tamil"
+    # "devanagari" added for Hindi (B-22); "latin" stays for users who choose Romanized.
+    caption_script: Literal["tamil", "latin", "english", "devanagari"] = "tamil"
     speech_rate: float = Field(default=0.85, ge=0.5, le=1.5)
     guidance_mode: Literal["step_by_step"] = "step_by_step"
     echo_enabled: bool = True
