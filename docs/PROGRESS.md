@@ -688,3 +688,13 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Summary:** `overlay/SpotlightGeometry.kt` (pure): the cut-out is the target plus the token padding (8dp), at least 48dp, centred and clamped to the view. Corner radius and ring thickness come from `OverlayTokens`. The scrim is the warm ink tone at the configured opacity (45%, clamped ≤ 60%). The spotlight window (A, `NOT_TOUCHABLE`, accessibility overlay) now draws the scrim with an even-odd path, so the cut-out is fully transparent, then the amber ring at token thickness. Fixes B-02 (no scrim with a target). The spotlight view is `IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS`, so TalkBack ignores it and keeps exploring the app. The off-screen-arrow case keeps its faint wash. Window flags are unchanged, so touches pass through as before.
 - **Verification:** `SpotlightGeometryTest` (written first, 6 tests): padding, 48dp minimum, clamping, null for off-view or empty targets, opacity clamp, ink (not black) colour. Kotlin `:app:testDebugUnitTest` 250/250. Guide-only OK.
 - **DONE-UNVERIFIED (phone):** checks V1–V7 in docs/OVERLAY_ARCHITECTURE.md. Quick check: "Turn on Wi-Fi" → the screen dims except a clear box around the highlighted row. Tap the row → Settings responds. TalkBack on → swiping reads the Settings rows, not the scrim.
+
+---
+
+## U8b — Controls window model and placement — `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `overlay/GuidanceControls.kt` defines window C, the only touchable guidance window.
+  - **Buttons:** Pause↔Resume, Repeat, Slower, Help ("I need help"), Stop, localized in EN/TA/HI, each with a full spoken description. There is no Next and no Back. Pause, Slower and Help appear only when the session provides a handler (U11/U12 add them). Repeat and Stop are always present.
+  - **Placement (`ControlsPlacement.place`):** next to the callout (below, then above), else at the top or bottom of the safe area. It never covers the target (plus a gap) or the callout, and stays inside the status/navigation insets and above the keyboard.
+  - **Touchability (`OverlayManager.cardIsInteractive`):** the callout card takes touches only for choices, a sensitive hold, or end-of-guide actions.
+- **Verification:** `GuidanceControlsTest` (8 tests): button set and order, Pause→Resume, hidden handlers, localization (no Latin letters in TA/HI labels), placement avoiding the target and callout, keyboard, the no-target case, the touchability rule. Kotlin green.

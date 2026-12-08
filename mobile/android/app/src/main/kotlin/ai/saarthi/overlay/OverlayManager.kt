@@ -48,6 +48,13 @@ class OverlayManager(private val context: Context) {
         @Volatile
         var debugCalibrationEnabled: Boolean = false
 
+        /**
+         * U8: the callout card (window B) takes touches only when it holds choices or end-of-guide
+         * actions. Otherwise it is NOT_TOUCHABLE and the controls window (C) carries the buttons.
+         */
+        fun cardIsInteractive(isCompletion: Boolean, isHold: Boolean, optionCount: Int): Boolean =
+            isCompletion || isHold || optionCount > 0
+
         fun computeSpotlightBoxSize(
             paddedWidthPx: Float,
             paddedHeightPx: Float,
