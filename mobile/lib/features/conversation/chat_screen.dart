@@ -54,6 +54,8 @@ class ChatScreen extends StatefulWidget {
     this.connectivityChecker,
     this.backendApi,
     this.confirmPolicy = const ConfirmPolicy(),
+    this.curriculumTaskId,
+    this.curriculumTaskTitle,
   });
 
   final String? initialPrompt;
@@ -63,6 +65,10 @@ class ChatScreen extends StatefulWidget {
 
   /// Decides when "I understood this" is shown before guidance (U6, fixes B-21).
   final ConfirmPolicy confirmPolicy;
+
+  /// U14/U15: set when opened from Learn, so a verified finish marks the skill practiced.
+  final String? curriculumTaskId;
+  final String? curriculumTaskTitle;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -302,6 +308,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return _api.transcribeVoice(wav, appLanguage.value);
   }
 
+  /// Short label for on-device History: the Learn title, else the plan goal, else the first step.
+  String? _taskLabelFor(GuidancePlan plan) {
+    final candidates = [
+      widget.curriculumTaskTitle,
+      plan.goal,
+      plan.steps.isNotEmpty ? plan.steps.first.caption : null,
+    ];
+    for (final c in candidates) {
+      final t = c?.trim();
+      if (t != null && t.isNotEmpty) return t.length > 80 ? t.substring(0, 80) : t;
+    }
+    return null;
+  }
+
   Future<bool> _startFloatingGuidance(GuidancePlan plan) async {
     final started = await SaarthiBridge.startGuidance(
       steps: plan.steps.map((s) => s.toMap()).toList(),
@@ -317,6 +337,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       eventSeq: _api.eventSeq,
       goalPost: plan.goalPost,
       appVersionRange: plan.appVersionRange,
+      taskLabel: _taskLabelFor(plan),
+      taskId: widget.curriculumTaskId,
     );
     if (started && plan.steps.isNotEmpty) {
       final safeSummary = plan.steps.first.caption.trim();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saarthi/core/app_language.dart';
 import 'package:saarthi/core/app_theme.dart';
@@ -10,6 +11,11 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     appLanguage.value = AppLanguage.en;
+    // Host channel stub: History reads the phone's task log (U15).
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('ai.saarthi/host'),
+      (call) async => call.method == 'getTaskOutcomes' ? <dynamic>[] : null,
+    );
   });
 
   Widget app(Widget home, {double scale = 1.0, Size size = const Size(390, 844)}) => MaterialApp(
@@ -30,7 +36,7 @@ void main() {
     }
     await tester.tap(find.descendant(of: nav, matching: find.text('History')));
     await tester.pumpAndSettle();
-    expect(find.text('No completed tasks yet.\nTranscripts are never saved.'), findsOneWidget);
+    expect(find.textContaining('No tasks yet'), findsOneWidget);
     await tester.tap(find.descendant(of: nav, matching: find.text('Learn')));
     await tester.pumpAndSettle();
     expect(find.text('First 15 Phone Skills'), findsWidgets);

@@ -836,3 +836,17 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Practiced:** `practicedTaskIds` counts VERIFIED only.
 - **Process note:** the tests were written alongside the pure functions.
 - **Verification:** `TaskOutcomeLogTest` (5 tests): round-trip newest first, cap 50, label trim/cap, bad data → empty, practiced = verified only. Kotlin green. Guide-only OK.
+
+---
+
+## U15b — History shows the phone's task outcomes — `DONE` (on-phone list DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** `HistoryScreen` reads the on-device log (`SaarthiBridge.getTaskOutcomes`, newest first) instead of an always-empty list (fixes B-05).
+  - **Each entry:** a card with the task label, app name (friendly names for common apps; none for unknown packages), the outcome in words plus an icon (Done / Not confirmed / Stopped, EN/TA/HI; not colour only, palette colours ≥ 3:1) and the date.
+  - **Note at the top:** "Kept on this phone only. Transcripts are never saved."
+  - **Empty state:** explains what will appear.
+  - **Clear history:** asks for confirmation first.
+  - **Refresh:** the shell rebuilds History (and Learn) when the tab is opened or a chat returns, so new outcomes show up.
+  - **Chat:** sends `taskLabel` (Learn title, else the plan goal, else the first step, ≤ 80 chars) and `taskId` (curriculum id when opened from Learn) with `startGuidance`.
+- **Verification:** `test/history_screen_test.dart` (written first; 5 tests): outcomes in words, privacy note, empty state, clear with confirmation, Tamil, `fromMap` defaults. The shell test now stubs the host channel and expects the new empty-state text. `flutter test` green except B-23.
+- **DONE-UNVERIFIED (phone):** finish "Turn on Wi-Fi", then open History: "Turn on Wi-Fi · Settings · Done · <date>". Start another task and press Stop: a "Stopped" entry appears. Clear history → confirm → the list is empty.

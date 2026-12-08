@@ -40,6 +40,8 @@ class SaarthiBridge {
     int eventSeq = 0,
     Map<String, dynamic>? goalPost,
     Map<String, dynamic>? appVersionRange,
+    String? taskLabel,
+    String? taskId,
   }) async {
     try {
       final ok = await _channel.invokeMethod<bool>('startGuidance', {
@@ -56,11 +58,30 @@ class SaarthiBridge {
         'eventSeq': eventSeq,
         if (goalPost != null) 'goalPost': goalPost,
         if (appVersionRange != null) 'appVersionRange': appVersionRange,
+        // U15: short label (plan goal / curriculum title) for on-device History; never a transcript.
+        if (taskLabel != null) 'taskLabel': taskLabel,
+        if (taskId != null) 'taskId': taskId,
       });
       return ok ?? false;
     } catch (_) {
       return false;
     }
+  }
+
+  /// U15: on-device task outcomes, newest first (label, package, outcome, time).
+  static Future<List<Map<dynamic, dynamic>>> getTaskOutcomes() async {
+    try {
+      final raw = await _channel.invokeMethod<List<dynamic>>('getTaskOutcomes');
+      return (raw ?? const []).whereType<Map<dynamic, dynamic>>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> clearTaskOutcomes() async {
+    try {
+      await _channel.invokeMethod<bool>('clearTaskOutcomes');
+    } catch (_) {}
   }
 
   static Future<void> stopGuidance() async {

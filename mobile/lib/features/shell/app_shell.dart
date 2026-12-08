@@ -24,12 +24,20 @@ class AppShellState extends State<AppShell> {
   static const home = 0, learn = 1, history = 2, settings = 3;
   late int _index = widget.initialIndex;
 
-  void select(int index) => setState(() => _index = index);
+  /// Bumped when History / Learn are opened or a chat returns, so they re-read the phone's
+  /// task log (a guide may have finished meanwhile).
+  int _refresh = 0;
 
-  void _openChat(String prompt) {
-    Navigator.of(context).push(
+  void select(int index) => setState(() {
+        _index = index;
+        if (index == history || index == learn) _refresh++;
+      });
+
+  Future<void> _openChat(String prompt) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => ChatScreen(initialPrompt: prompt)),
     );
+    if (mounted) setState(() => _refresh++);
   }
 
   @override
@@ -40,7 +48,7 @@ class AppShellState extends State<AppShell> {
         final tabs = <Widget>[
           HomeScreen(accessibilityEnabled: widget.accessibilityEnabled, onOpenTab: select),
           StarterCurriculumScreen(onSelectTask: _openChat),
-          const HistoryScreen(),
+          HistoryScreen(key: ValueKey('history_$_refresh')),
           const PreferencesScreen(),
         ];
         return Scaffold(
