@@ -629,3 +629,11 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Date:** 2026-12-08
 - **Summary:** `features/language/language_picker.dart`: bottom-sheet grid of native-script names (not tabs), ≥ 48dp tiles, selected state shown with border + tick + `selected` semantics (not colour only); selecting applies the language and closes. U7 adds evidence-based status labels.
 - **Verification:** `test/language_picker_test.dart` → green.
+
+---
+
+## U4b — Home rebuilt to the target design — `DONE` (device look DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** Home now has: "Saarthi" title with History and Settings icons; a current-language chip that opens the picker grid (the 3 language tabs are removed); a green "Ready to help" chip (or "Setup needed": icon + text); headline + a one-line subtitle; one primary action "Ask Saarthi / Tap and speak" (single `primary_action`, 80dp); outlined "Message Chat" (56dp); tonal "First 15 Phone Skills · Practice" (56dp); optional Continue. All colours come from `SaarthiPalette.of(context)` (dark-ready). The setup card names the actual missing permission in EN/TA/HI and has no hard-coded English labels (fixes B-17). `onOpenTab` lets the shell switch tabs instead of pushing screens.
+- **Size note:** ~620 changed lines, over the ~400 guideline, because the 376-line file is replaced outright (243 new lines). The work was split into U4a/U4b/U4c to keep the rest small.
+- **Verification:** `test/home_screen_test.dart` (written first): element order, exactly one primary action ≥ 56dp, chip → picker → Tamil applied, no English label in the Tamil setup card. Old tests updated for chip-not-tabs. `flutter test` all green except B-23.

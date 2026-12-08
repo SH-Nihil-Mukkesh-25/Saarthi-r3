@@ -30,8 +30,8 @@ void main() {
     expect(find.byKey(const Key('home_ready_badge')), findsOneWidget);
     expect(find.textContaining('Continue:'), findsOneWidget);
 
-    final tamilSize = tester.getSize(find.byKey(const Key('lang_pill_ta')));
-    expect(tamilSize.height, greaterThanOrEqualTo(48.0));
+    final chipSize = tester.getSize(find.byKey(const Key('home_language_chip')));
+    expect(chipSize.height, greaterThanOrEqualTo(48.0));
 
     final messageBtnSize = tester.getSize(find.byKey(const Key('home_message_chat_btn')));
     expect(messageBtnSize.height, greaterThanOrEqualTo(56.0));

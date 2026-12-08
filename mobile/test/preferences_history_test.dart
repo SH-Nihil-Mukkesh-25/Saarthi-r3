@@ -53,6 +53,9 @@ void main() {
     expect(find.text('Common tasks'), findsNothing);
     expect(find.text('சாரதியிடம் கேளுங்கள்'), findsNothing);
 
+    // U4: language is a chip that opens a picker grid (no tabs on Home).
+    await tester.tap(find.byKey(const Key('home_language_chip')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();
     expect(find.text('सारथी से पूछें'), findsOneWidget);
