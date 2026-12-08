@@ -7,6 +7,8 @@ import '../../core/app_language.dart';
 import '../../core/app_theme.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
+import '../confirm/confirm_policy.dart';
+import '../confirm/confirm_screen.dart';
 import '../listening/listening_view.dart';
 
 /// Turns a raw step caption ("⋮ → More options", "Settings") into a friendly instruction
@@ -51,12 +53,16 @@ class ChatScreen extends StatefulWidget {
     this.startListening = false,
     this.connectivityChecker,
     this.backendApi,
+    this.confirmPolicy = const ConfirmPolicy(),
   });
 
   final String? initialPrompt;
   final bool startListening;
   final Future<bool> Function()? connectivityChecker;
   final SaarthiBackendApi? backendApi;
+
+  /// Decides when "I understood this" is shown before guidance (U6, fixes B-21).
+  final ConfirmPolicy confirmPolicy;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -260,7 +266,40 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       _voiceMode = false;
     }
-    await _launchPlanGuidance(plan);
+    final decision = widget.confirmPolicy.decide(plan, utterance: text);
+    if (!decision.confirm) {
+      await _launchPlanGuidance(plan);
+      return;
+    }
+    final result = await Navigator.of(context).push<ConfirmResult>(
+      MaterialPageRoute(
+        builder: (_) => ConfirmScreen(
+          lang: lang,
+          taskText: (plan.goal?.trim().isNotEmpty ?? false) ? plan.goal!.trim() : text,
+          listenForAnswer: fromVoice ? _listenForYesNo : null,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == ConfirmResult.yes) {
+      // The user confirmed explicitly, so start even when the plan would otherwise wait for a tap.
+      if (plan.steps.isNotEmpty) {
+        await _startFloatingGuidance(plan);
+      } else if (plan.appPackage != null) {
+        await SaarthiBridge.launchPackage(plan.appPackage!);
+      }
+    } else if (result == ConfirmResult.change && fromVoice) {
+      setState(() => _listening = true);
+      await _listenOnce();
+    }
+    // "Change request" by text (or back): the plan stays in the chat and the field is free to retype.
+  }
+
+  /// One short recording for the Confirm screen's spoken yes / no; null when nothing was heard.
+  Future<String?> _listenForYesNo() async {
+    final wav = await SaarthiBridge.recordVoiceClip();
+    if (wav == null) return null;
+    return _api.transcribeVoice(wav, appLanguage.value);
   }
 
   Future<bool> _startFloatingGuidance(GuidancePlan plan) async {
