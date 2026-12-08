@@ -199,14 +199,19 @@ class FloatingOverlayService : Service() {
                 }
             }
             ACTION_SHOW_BUBBLE -> {
+                // U17: Saarthi just went to the background; OrbPolicy decides what (if anything) shows.
                 val a11y = SaarthiAccessibilityService.instance
-                if (isGuidanceActive || a11y?.isSessionActive == true) {
-                    return START_STICKY
-                }
                 if (a11y != null) {
                     fallbackOverlay?.hideAll()
-                    a11y.showBubbleOnly()
-                } else if (Settings.canDrawOverlays(this)) {
+                    a11y.refreshOrb(saarthiInFront = false)
+                } else if (!isGuidanceActive && Settings.canDrawOverlays(this) &&
+                    OrbPolicy.decide(
+                        saarthiInFront = false,
+                        guidanceActive = false,
+                        pausedOffApp = false,
+                        alwaysAvailable = ai.saarthi.settings.NativeSettings.orbAlwaysAvailable(this),
+                    ) == OrbPolicy.Mode.IDLE
+                ) {
                     ensureFallbackOverlay().showFloatingBubble(onTap = { bringAppForward() })
                 }
             }
@@ -292,8 +297,9 @@ class FloatingOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        // B-04: stopping this service (e.g. to hide the orb) must not end a guide. Guides end only
+        // through ACTION_STOP_GUIDANCE or the bridge's explicit stopGuidance.
         isGuidanceActive = false
-        SaarthiAccessibilityService.instance?.stopGuidance()
         fallbackOverlay?.hideAll()
         ttsSpeaker?.shutdown()
         ttsSpeaker = null

@@ -39,9 +39,12 @@ class _SaarthiAppState extends State<SaarthiApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Show floating bubble when leaving Saarthi if permissions are granted.
+    // U17: leaving Saarthi lets the phone decide (orb only during a paused guide, or if the user
+    // turned on "Saarthi bubble in other apps"). Coming back always hides it (B-03).
     if (state == AppLifecycleState.paused) {
       SaarthiBridge.showFloatingBubble();
+    } else if (state == AppLifecycleState.resumed) {
+      SaarthiBridge.hideFloatingBubble();
     }
   }
 

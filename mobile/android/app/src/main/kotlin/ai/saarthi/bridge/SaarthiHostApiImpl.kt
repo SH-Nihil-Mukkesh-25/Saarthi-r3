@@ -223,6 +223,8 @@ class SaarthiHostApiImpl(
                     }
                 }
                 "stopGuidance" -> {
+                    // B-04: end the guide explicitly; stopping the service alone no longer does.
+                    SaarthiAccessibilityService.instance?.stopGuidance()
                     FloatingOverlayService.stop(context)
                     result.success(true)
                 }
@@ -235,7 +237,13 @@ class SaarthiHostApiImpl(
                     }
                 }
                 "hideFloatingBubble" -> {
-                    FloatingOverlayService.stop(context)
+                    // U17: Saarthi is in front. Hide the orb but keep any running guide (B-04).
+                    SaarthiAccessibilityService.instance?.refreshOrb(saarthiInFront = true)
+                    if (!FloatingOverlayService.isGuidanceActive &&
+                        SaarthiAccessibilityService.instance?.isSessionActive != true
+                    ) {
+                        FloatingOverlayService.stop(context)
+                    }
                     result.success(true)
                 }
                 "getPermissionsStatus" -> {

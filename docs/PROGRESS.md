@@ -897,3 +897,26 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Verify on phone:
   1. Turn Smart sight on in Settings, then go Home: the "Smart sight on" chip is visible. Tap it: Settings opens.
   2. Turn on "Always check with me", then ask "open WhatsApp": the "I understood this" screen appears before guidance starts.
+
+---
+
+## U17a — Orb show/hide rule; hiding it no longer ends a guide (DONE-UNVERIFIED)
+- `OrbPolicy` (pure; OrbPolicyTest written first, 6 tests) decides when the orb shows:
+  - never over Saarthi's own screens;
+  - during a guide, the guide's controls take its place, except when the guide is paused because the user left the app, where the orb is the way back;
+  - otherwise only if "Saarthi bubble in other apps" is on. That setting is off by default (`NativeSettings.orbAlwaysAvailable`).
+- B-03 (orange bubble over Home):
+  - Dart now hides the orb when the app returns to the front.
+  - The accessibility service also hides it when a Saarthi activity (MainActivity or LauncherActivity) opens. It checks the class name, because Saarthi's overlay windows report the same package name.
+  - Home no longer makes a second show call on pause.
+  - Rotation re-places the orb only if it is showing.
+- B-04:
+  - `FloatingOverlayService.onDestroy` no longer stops the guide.
+  - The bridge's `stopGuidance` now stops the guide explicitly.
+  - `hideFloatingBubble` hides the orb, and stops the foreground service only when no guide is running.
+- Kotlin 339/339, Flutter 109/109, guide-only check OK.
+- Verify on phone:
+  1. From Home, press the phone's Home button, then reopen Saarthi: no orange orb appears on any Saarthi screen.
+  2. With the default settings, open WhatsApp from the launcher: no orb appears.
+  3. Start a guide, switch to another app (the guide pauses): the orb appears. Tap it: you are back in the target app.
+  4. During a guide, open Saarthi and go back: the guide is still running.

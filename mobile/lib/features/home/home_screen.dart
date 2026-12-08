@@ -73,10 +73,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The orb itself is handled once, in main.dart (U17).
     if (state == AppLifecycleState.resumed) {
       _refreshPermissions();
-    } else if (state == AppLifecycleState.paused) {
-      SaarthiBridge.showFloatingBubble();
     }
   }
 

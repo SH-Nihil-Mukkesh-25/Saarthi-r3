@@ -254,6 +254,8 @@ class OverlayManager(private val context: Context) {
         }
     }
 
+    val isFloatingBubbleShown: Boolean get() = micBubbleView != null
+
     fun hideFloatingBubble() {
         mainHandler.post { removeFloatingBubbleNow() }
     }

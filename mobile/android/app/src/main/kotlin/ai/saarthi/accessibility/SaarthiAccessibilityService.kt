@@ -101,6 +101,12 @@ typealias GuidedStepSpec = GuidanceStepNavigator.StepSpec
 class SaarthiAccessibilityService : AccessibilityService() {
 
     companion object {
+        /** U17: Saarthi's own full screens; the orb is hidden while one is in front. */
+        private val SAARTHI_SCREENS = setOf(
+            "ai.saarthi.MainActivity",
+            "ai.saarthi.launcher.LauncherActivity",
+        )
+
         private const val LIST_ROW_MIN_WIDTH = 0.8f
         private const val LIST_ROW_TOP = 0.12f
         private const val LIST_ROW_BOTTOM = 0.88f
@@ -395,8 +401,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
             } else {
                 mainHandler.post { updateOverlayFromLiveTree(allowSkipAhead = false) }
             }
-        } else if (!sessionActive) {
-            // Re-anchor bubble within rotated bounds if shown
+        } else if (!sessionActive && overlayManager.isFloatingBubbleShown) {
+            // Re-anchor the bubble within the rotated bounds (only if it is showing; U17).
             overlayManager.hideFloatingBubble()
             showBubbleOnly()
         }
@@ -446,6 +452,31 @@ class SaarthiAccessibilityService : AccessibilityService() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         startActivity(launch)
+    }
+
+    /**
+     * U17: show, swap or hide the orb by [OrbPolicy]. Called when Saarthi comes to the front or
+     * leaves it, and when a guide pauses off-app. Hiding the orb never stops a guide (B-04).
+     */
+    fun refreshOrb(saarthiInFront: Boolean) {
+        val mode = ai.saarthi.overlay.OrbPolicy.decide(
+            saarthiInFront = saarthiInFront,
+            guidanceActive = sessionActive,
+            pausedOffApp = sessionActive && isV2Active && v2Paused,
+            alwaysAvailable = ai.saarthi.settings.NativeSettings.orbAlwaysAvailable(this),
+        )
+        if (!::overlayManager.isInitialized) {
+            if (mode == ai.saarthi.overlay.OrbPolicy.Mode.HIDDEN) return
+            overlayManager = OverlayManager(this)
+        }
+        when (mode) {
+            ai.saarthi.overlay.OrbPolicy.Mode.HIDDEN -> overlayManager.hideFloatingBubble()
+            ai.saarthi.overlay.OrbPolicy.Mode.RESUME -> {
+                overlayManager.hideFloatingBubble()
+                overlayManager.showFloatingBubble(onTap = { resumeTargetApp() })
+            }
+            ai.saarthi.overlay.OrbPolicy.Mode.IDLE -> showBubbleOnly()
+        }
     }
 
     fun showBubbleOnly() {
@@ -1218,10 +1249,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 GuidanceSessionController.Effect.PauseOffApp -> {
                     v2Paused = true
                     count("paused_off_app")
-                    if (::overlayManager.isInitialized) {
-                        overlayManager.hideAll()
-                        overlayManager.showFloatingBubble(onTap = { resumeTargetApp() })
-                    }
+                    if (::overlayManager.isInitialized) overlayManager.hideAll()
+                    refreshOrb(saarthiInFront = snap?.packageName == packageName)
                 }
                 GuidanceSessionController.Effect.ResumeFromPause -> {
                     v2Paused = false
@@ -1530,6 +1559,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event != null && (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             debugEventObserver?.invoke(event)
+        }
+        // U17 (B-03): the orb never floats over Saarthi's own screens.
+        // Only Saarthi's activities count: our own overlay windows also report our package name.
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.packageName?.toString() == packageName &&
+            event.className?.toString() in SAARTHI_SCREENS
+        ) {
+            refreshOrb(saarthiInFront = true)
         }
         if (!sessionActive) return
         event ?: return

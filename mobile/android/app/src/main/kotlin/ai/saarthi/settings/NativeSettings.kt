@@ -10,12 +10,14 @@ import android.content.Context
 object NativeSettings {
     const val DEFAULT_RATE = 0.85f
     const val DEFAULT_SMART_SIGHT = false
+    const val DEFAULT_ORB_ALWAYS_AVAILABLE = false
     private const val MIN_RATE = 0.6f
     private const val MAX_RATE = 1.2f
 
     private const val PREFS = "saarthi_native_settings"
     private const val KEY_SMART_SIGHT = "smart_sight"
     private const val KEY_RATE = "speech_rate"
+    private const val KEY_ORB = "orb_always_available"
 
     fun clampRate(rate: Float): Float = if (rate.isNaN()) DEFAULT_RATE else rate.coerceIn(MIN_RATE, MAX_RATE)
 
@@ -25,6 +27,14 @@ object NativeSettings {
             .putFloat(KEY_RATE, clampRate(speechRate))
             .apply()
     }
+
+    /** U17: show the Saarthi bubble in other apps even when no guide is running. Off by default. */
+    fun saveOrbAlwaysAvailable(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ORB, on).apply()
+    }
+
+    fun orbAlwaysAvailable(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ORB, DEFAULT_ORB_ALWAYS_AVAILABLE)
 
     fun smartSight(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SMART_SIGHT, DEFAULT_SMART_SIGHT)
