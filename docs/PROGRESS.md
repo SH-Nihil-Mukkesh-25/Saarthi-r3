@@ -1005,3 +1005,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   1. Start the "Bigger phone text" guide.
   2. When the step card appears, TalkBack reads the step, the instruction and where to tap.
   3. Swipe to each control (Pause, Repeat, Slower, Help, Stop): each is read in the chosen language.
+
+---
+
+## U20a — App-level journey tests (DONE)
+- `test/app_flow_test.dart` runs the real `SaarthiApp` (routes, onboarding gate, shell). Only the phone channel and the permission channel are mocked. It covers six journeys:
+  - first run with accessibility off opens onboarding;
+  - a returning user lands on Home with the bottom bar;
+  - leaving the app asks the phone about the orb, and coming back hides it (U17 contract);
+  - a Settings change survives an app restart;
+  - choosing a Learn skill opens Chat;
+  - a language picked on Home carries to the Settings tab.
+- Flutter 430/430.
