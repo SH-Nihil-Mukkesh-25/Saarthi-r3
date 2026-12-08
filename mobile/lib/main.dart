@@ -5,7 +5,7 @@ import 'core/app_language.dart';
 import 'core/app_theme.dart';
 import 'core/saarthi_bridge.dart';
 import 'features/conversation/chat_screen.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell/app_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
 
 void main() {
@@ -68,7 +68,7 @@ class _SaarthiAppState extends State<SaarthiApp> with WidgetsBindingObserver {
           initialRoute: '/',
           routes: {
             '/': (context) => const OnboardingScreen(),
-            '/home': (context) => const HomeScreen(),
+            '/home': (context) => const AppShell(),
             '/chat': (context) => const ChatScreen(),
           },
         );
