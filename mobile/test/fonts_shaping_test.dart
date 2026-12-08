@@ -84,4 +84,15 @@ void main() {
     final text = tester.widget<Text>(find.text(mixed));
     expect(text.data, mixed);
   });
+  test('app-bar titles and button labels also use the bundled fonts (U18b)', () {
+    for (final t in [SaarthiTheme.light, SaarthiTheme.dark]) {
+      expect(t.appBarTheme.titleTextStyle!.fontFamily, SaarthiFonts.latin);
+      expect(t.appBarTheme.titleTextStyle!.fontFamilyFallback, SaarthiFonts.fallback);
+      for (final style in [t.filledButtonTheme.style, t.outlinedButtonTheme.style, t.textButtonTheme.style]) {
+        final text = style!.textStyle!.resolve({})!;
+        expect(text.fontFamily, SaarthiFonts.latin);
+        expect(text.fontFamilyFallback, SaarthiFonts.fallback);
+      }
+    }
+  });
 }

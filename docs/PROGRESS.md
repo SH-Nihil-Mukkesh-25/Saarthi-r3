@@ -964,3 +964,11 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Chat app-bar title overflowed in Tamil (all sizes) and in English at 1.3× and above. Fix: the title shrinks with an ellipsis.
   - Settings speech-speed row overflowed in Tamil at 2×. Fix: "Slower" and "Faster" now sit under the slider.
 - Flutter 327/327.
+
+---
+
+## U18b — Reference images in EN/TA/HI, light and dark; font fix they revealed (DONE)
+- `test/golden/screens_golden_test.dart` makes 36 reference images: Home, Learn, History, Settings, Confirm and Listening, each in EN, TA and HI, light and dark, at 390×844. They use the bundled Noto fonts and Material icons. To regenerate them after an intended visual change, run `flutter test test/golden --update-goldens`. The images were rendered on Windows, so another OS may differ slightly. The layout matrix (U18a) remains the cross-platform check.
+- The first images showed a real bug: app-bar titles and button labels (Home "Message Chat", the Practice card, the Settings title) did not use the bundled fonts. On a phone they would fall back to the manufacturer's fonts, which defeats U3. The cause was that component styles (`appBarTheme.titleTextStyle`, the shared button `textStyle`) replace the text theme instead of merging with it. Both now name NotoSans with the Tamil and Devanagari fallbacks. A new test in fonts_shaping_test fails without the fix and passes with it.
+- I checked the images by eye (home_ta_light, home_en_dark, settings_hi_dark, confirm_hi_dark, history_ta_dark, learn_en_light, listening_ta_light and listening_hi_dark). Every script renders, nothing is clipped, and dark mode is readable.
+- Flutter 364/364.

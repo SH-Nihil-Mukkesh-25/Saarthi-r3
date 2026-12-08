@@ -45,7 +45,14 @@ class SaarthiTheme {
     );
     const minButton = Size(SaarthiSize.minTarget, SaarthiSize.primaryButton);
     final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaarthiRadius.control));
-    const buttonText = TextStyle(fontSize: SaarthiType.label, fontWeight: SaarthiType.bold);
+    // U18b: component styles replace (not merge with) the text theme, so each names the bundled
+    // family; otherwise app-bar titles and button labels fell back to the phone's own fonts.
+    const buttonText = TextStyle(
+      fontFamily: SaarthiFonts.latin,
+      fontFamilyFallback: SaarthiFonts.fallback,
+      fontSize: SaarthiType.label,
+      fontWeight: SaarthiType.bold,
+    );
     final base = ThemeData(
       useMaterial3: true,
       brightness: b,
@@ -59,7 +66,13 @@ class SaarthiTheme {
         foregroundColor: p.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: TextStyle(fontSize: SaarthiType.title, fontWeight: SaarthiType.bold, color: p.ink),
+        titleTextStyle: TextStyle(
+          fontFamily: SaarthiFonts.latin,
+          fontFamilyFallback: SaarthiFonts.fallback,
+          fontSize: SaarthiType.title,
+          fontWeight: SaarthiType.bold,
+          color: p.ink,
+        ),
       ),
       cardTheme: CardThemeData(
         color: p.surface,
