@@ -764,3 +764,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   `IdlePolicy(offerMs)`: one help offer after `idleOfferMs` (15 s) with no relevant activity; then silence until the user acts (which re-arms one offer); nothing while paused. Its only actions are NONE and OFFER_HELP, so it cannot advance or stop.
 - **Process note:** in this task the classes were written just before their tests, not test-first.
 - **Verification:** `GuidanceCycleTest` (37 tests): one per allowed transition, Pause/Help from every active state, Stop from every running state, six forbidden transitions, the unverified ending, and four idle-policy tests. Kotlin green.
+
+---
+
+## U11b — Idle: one help offer at 15 s, then silence — `DONE` (spoken offer on phone DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** previously the v2 engine prompted twice when idle: "Take your time…" at 10 s, then "Shall I explain again?" at 25 s. `GuidanceSessionController.onIdleCheck` now follows the U11 idle policy:
+  - **The offer:** one re-pulse plus one spoken offer ("Take your time. Need help? Tap Help, Repeat or Slower.", EN/TA/HI) after `GuidanceConfig.idleOfferMs`, which reads the `idleOfferMs` token (15 s). Existing slow-mode and UI-timeout factors still stretch it.
+  - **After the offer:** no further prompts until a relevant event re-arms it. Idle never advances or stops.
+  - **Legacy path:** its 15 s, once-per-step escalation speaks the same offer instead of re-reading the step.
+  - **Scope:** a policy-only change inside the existing controller; states and verification are unchanged.
+- **Verification:** the existing idle tests were rewritten to the new rule before the change: EdgeCaseReplayTest rows 4/22 (nothing at 10.5 s, offer at 15 s, exactly one offer after 10 more minutes, no "explain again", index unchanged) and the slow-mode stretch (24 s); EngineImprovementsTest's UI-timeout factor (30 s). Kotlin 308/308. Guide-only OK.
+- **DONE-UNVERIFIED (phone):** start "Turn on Wi-Fi" and don't touch the phone. At about 15 s you hear the offer once; nothing more for a minute; the step does not change.

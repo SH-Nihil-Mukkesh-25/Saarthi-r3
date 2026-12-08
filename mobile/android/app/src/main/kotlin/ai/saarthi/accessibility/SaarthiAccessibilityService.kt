@@ -2847,8 +2847,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
         if (!coordinator.onIdle15s()) return
         shadowPracticeMode = false
         teachingHintState.restoreFullHint()
-        val idx = currentStep.coerceIn(0, steps.lastIndex)
-        speakInLanguage(steps[idx].speechText)
+        // U11: the same single idle offer as the v2 path (once per step, never advances).
+        speakInLanguage(GuidedStrings.forMsg(language, GuidanceSessionController.Msg.IDLE_REPEAT))
         updateOverlayFromLiveTree(allowSkipAhead = false)
     }
 

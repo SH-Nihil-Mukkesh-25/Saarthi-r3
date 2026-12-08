@@ -454,20 +454,16 @@ class GuidanceSessionController(
         if (stateMachine.state.isTerminal || paused) return emptyList<Effect>() to null
         val slowFactor = if (slowMode) GuidanceConfig.SLOW_MODE_IDLE_FACTOR else 1f
         val factor = maxOf(slowFactor, uiTimeoutFactor.coerceIn(1f, 2.5f))
-        val idle1 = (GuidanceConfig.IDLE_STAGE_1_MS * factor).toLong()
-        val idle2 = (GuidanceConfig.IDLE_STAGE_2_MS * factor).toLong()
+        // U11 idle policy: one help offer, then silence until the user acts (onEventActivity
+        // re-arms it). Never advances, never stops.
+        val offerAt = (GuidanceConfig.idleOfferMs * factor).toLong()
         val idleFor = nowMs - lastActivityMs
         return when {
-            lastIdleStage < 1 && idleFor >= idle1 -> {
+            lastIdleStage < 1 && idleFor >= offerAt -> {
                 lastIdleStage = 1
-                listOf<Effect>(Effect.Say(Msg.IDLE_REPEAT), Effect.RePulse) to lastActivityMs + idle2
+                listOf<Effect>(Effect.Say(Msg.IDLE_REPEAT), Effect.RePulse) to null
             }
-            lastIdleStage < 2 && idleFor >= idle2 -> {
-                lastIdleStage = 2
-                listOf<Effect>(Effect.RePulse, Effect.Say(Msg.EXPLAIN_AGAIN)) to null
-            }
-            lastIdleStage < 1 -> emptyList<Effect>() to lastActivityMs + idle1
-            lastIdleStage < 2 -> emptyList<Effect>() to lastActivityMs + idle2
+            lastIdleStage < 1 -> emptyList<Effect>() to lastActivityMs + offerAt
             else -> emptyList<Effect>() to null
         }
     }

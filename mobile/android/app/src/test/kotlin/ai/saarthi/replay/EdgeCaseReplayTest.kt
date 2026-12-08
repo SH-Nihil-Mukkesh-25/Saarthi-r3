@@ -126,15 +126,20 @@ class EdgeCaseReplayTest {
 
     // Row 4 + 22: non-interactive tap / idle.
     @Test
-    fun `row 4 and 22 idle user gets a re-pulse, then an offer to explain again`() {
+    fun `row 4 and 22 idle user gets one help offer at 15s and then silence`() {
         val r = runner(Recipes.DISPLAY_FONT, start = 1)
         r.settleOn(Screens.forStep(r.loaded, 1))
         r.clearEffects()
         r.idle(10_500)
+        assertFalse("no prompt before the 15s offer", r.said(Msg.IDLE_REPEAT))
+        r.idle(5_000)
         assertTrue(r.effects.any { it is Effect.RePulse })
         assertTrue(r.said(Msg.IDLE_REPEAT))
-        r.idle(15_000)
-        assertTrue(r.said(Msg.EXPLAIN_AGAIN))
+        r.idle(60_000)
+        r.idle(600_000)
+        assertEquals("U11: offer once, no repeated prompts", 1, r.effects.count { it is Effect.Say && it.msg == Msg.IDLE_REPEAT })
+        assertFalse(r.said(Msg.EXPLAIN_AGAIN))
+        assertEquals("idle never advances", 1, r.index)
     }
 
     // Row 5: wrong button, same screen.
@@ -447,9 +452,9 @@ class EdgeCaseReplayTest {
         repeat(3) { k -> r.tapOther().settleOn(Fx.screen("com.android.settings", Fx.title("W$k"), Fx.row("w$k", "O$k"))) }
         r.settleOn(Screens.forStep(r.loaded, 2))
         r.clearEffects()
-        r.idle(10_500)
-        assertFalse("10s is not enough in slow mode", r.said(Msg.IDLE_REPEAT))
-        r.idle(6_000)
+        r.idle(15_500)
+        assertFalse("15s is not enough in slow mode", r.said(Msg.IDLE_REPEAT))
+        r.idle(9_000)
         assertTrue(r.said(Msg.IDLE_REPEAT))
     }
 

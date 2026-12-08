@@ -88,10 +88,10 @@ class EngineImprovementsTest {
             uiTimeoutFactor = 2.0f,
         )
         ctrl.start(0, nowMs = 0L)
-        // With factor 2.0, idle1 moves from 10s to 20s
-        val before = ctrl.onIdleCheck(GuidanceConfig.IDLE_STAGE_1_MS + 500L)
+        // With factor 2.0, the single idle offer moves from 15s to 30s
+        val before = ctrl.onIdleCheck(GuidanceConfig.idleOfferMs + 500L)
         assertTrue(before.first.isEmpty())
-        val after = ctrl.onIdleCheck(GuidanceConfig.IDLE_STAGE_1_MS * 2L + 10L)
+        val after = ctrl.onIdleCheck(GuidanceConfig.idleOfferMs * 2L + 10L)
         assertTrue(after.first.any { it is GuidanceSessionController.Effect.Say && it.msg == GuidanceSessionController.Msg.IDLE_REPEAT })
 
         // SettleDetector cap scales from 1500ms to 3000ms

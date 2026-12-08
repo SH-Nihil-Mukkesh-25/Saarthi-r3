@@ -256,10 +256,11 @@ object GuidedStrings {
                 "यह बटन अभी तैयार नहीं है। पहले कुछ और करना होगा।")
             ai.saarthi.session.GuidanceSessionController.Msg.POSITION_CUE -> t(
                 "It's ${arg.orEmpty()}.", "அது ${arg.orEmpty()} உள்ளது.", "यह ${arg.orEmpty()} है।")
+            // U11: the single idle offer.
             ai.saarthi.session.GuidanceSessionController.Msg.IDLE_REPEAT -> t(
-                "Take your time. Tap inside the yellow box when you are ready.",
-                "நேரம் எடுத்துக்கொள்ளுங்கள். தயாரானதும் மஞ்சள் பெட்டிக்குள் தட்டவும்.",
-                "आराम से कीजिए। तैयार होने पर पीले बॉक्स के अंदर दबाएँ।")
+                "Take your time. Need help? Tap Help, Repeat or Slower.",
+                "நேரம் எடுத்துக்கொள்ளுங்கள். உதவி வேண்டுமா? உதவி, மீண்டும் அல்லது மெதுவாக என்பதைத் தட்டுங்கள்.",
+                "आराम से कीजिए। मदद चाहिए? मदद, दोहराएँ या धीरे दबाइए।")
             ai.saarthi.session.GuidanceSessionController.Msg.EXPLAIN_AGAIN -> t(
                 "Shall I explain again? Tap Repeat.", "மீண்டும் விளக்கட்டுமா? Repeat-ஐத் தட்டவும்.", "क्या मैं फिर से समझाऊँ? Repeat दबाएँ।")
             ai.saarthi.session.GuidanceSessionController.Msg.RESTART_OFFER -> t(
