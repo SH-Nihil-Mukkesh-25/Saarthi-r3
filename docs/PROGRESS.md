@@ -622,3 +622,10 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Verification:** `test/fonts_shaping_test.dart` (written first): Devanagari conjuncts क्ष त्र ज्ञ श्र and Tamil ligatures க்ஷ ஸ்ரீ shape narrower than their ZWNJ-broken forms; கொ and हि form single clusters; mixed EN/TA/HI text at 2.0 scale lays out without overflow. `SaarthiFontsTest` (script picking, asset paths). Coverage OK (TA 42, HI 58, Latin 98 chars). Kotlin green. Flutter 57/58 (B-23).
 - **DONE-UNVERIFIED (phone):** open a Tamil guide and a Hindi guide on an API 26–28 phone and an API 29+ phone; check that overlay captions render in Noto (no boxes, conjuncts joined, e.g. "क्ष" one glyph).
 - **Adding a language:** add its Noto family to `pubspec.yaml`, `SaarthiFonts` (Dart and Kotlin) and `check_font_coverage.py`.
+
+---
+
+## U4a — Language picker grid — `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `features/language/language_picker.dart`: bottom-sheet grid of native-script names (not tabs), ≥ 48dp tiles, selected state shown with border + tick + `selected` semantics (not colour only); selecting applies the language and closes. U7 adds evidence-based status labels.
+- **Verification:** `test/language_picker_test.dart` → green.
