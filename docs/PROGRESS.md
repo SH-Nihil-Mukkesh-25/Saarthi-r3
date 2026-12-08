@@ -667,3 +667,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Summary:** `features/confirm/confirm_screen.dart`: "I understood this:" + the task in a card, one primary "Yes, help me do this" (56dp) and an outlined "Change request". It is localized in EN/TA/HI. When the request came by voice, it also listens once for a spoken yes/no (same recorder and transcription path as Chat). ChatScreen asks `ConfirmPolicy` after a plan arrives. If confirmation is needed, it pushes the screen: Yes starts guidance; Change re-opens listening (voice) or leaves the text field free; back cancels. Otherwise guidance starts as before. Plans that do not auto-launch still wait for the in-chat "Start Guidance" tap. Fixes B-21 (confirm was always or never shown, depending on the path).
 - **Verification:** `test/confirm_test.dart` (written first): screen content and both buttons, Tamil text, spoken "yes" / "no", Chat gate (an ambiguous plan opens Confirm and starts only after Yes; a known-app plan skips it). Existing Chat tests unchanged and green. `flutter test` green except B-23; guide-only check OK.
 - **DONE-UNVERIFIED (phone):** say "open it" (no app named): Confirm should appear. Say "yes": guidance should start. Repeat and say "no": listening should restart. Say "turn on captions in YouTube": no Confirm, and YouTube should open with guidance.
+
+---
+
+## U7 — Language status labels from evidence — `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `core/language_status.dart`: each language has a recorded `LanguageEvidence` (a measured evaluation with its source, plus an optional native-speaker review reference). The status is derived from it, never set by hand:
+  - **Verified** needs a passing evaluation (≥ 10 tasks, ≥ 90%) AND a recorded native review.
+  - **Beta** means a measured evaluation exists.
+  - **Experimental** means nothing has been measured.
+
+  The only per-language measurement in the repo is eval/REPORT.md §5 (multi-app harness, 10/10 tasks each for EN, TA and HI). No native-speaker review is recorded, so all three are **Beta**, including English, until a review following docs/evals/HUMAN_RUBRIC.md is written up and referenced. Picker tiles show the status as an icon + text in the current UI language. The picker grid is now a Wrap of fixed-width tiles inside a scroll view, so tiles grow with large text instead of overflowing.
+- **Verification:** `test/language_status_test.dart` (written first): status rules (both needed for Verified; failing or tiny evaluation is not enough; no evidence means Experimental); the shipped registry has nothing Verified; the label is localized with an icon; no overflow at 2× text on 360×640. `flutter test` green except B-23.
+- **To promote a language:** record the native review (who, when, link) in `languageEvidence` together with the report it cites.
