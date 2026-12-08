@@ -272,13 +272,13 @@ object GuidedStrings {
             ai.saarthi.session.GuidanceSessionController.Msg.REROUTE -> t(
                 "No problem, we can get there from here too.", "பரவாயில்லை, இங்கிருந்தும் அங்கே செல்லலாம்.", "कोई बात नहीं, यहाँ से भी वहाँ पहुँच सकते हैं।")
             ai.saarthi.session.GuidanceSessionController.Msg.WRONG_SCREEN_BACK -> t(
-                "This is a different screen. Tap Back in the yellow box to return.",
-                "இது வேறு திரை. திரும்ப மஞ்சள் பெட்டியில் உள்ள Back-ஐத் தட்டவும்.",
-                "यह दूसरी स्क्रीन है। वापस जाने के लिए पीले बॉक्स में Back दबाएँ।")
+                "This screen is different. That's okay. Tap Back in the yellow box to return.",
+                "இது வேறு திரை. பரவாயில்லை. திரும்ப மஞ்சள் பெட்டியில் உள்ள Back-ஐத் தட்டவும்.",
+                "यह दूसरी स्क्रीन है। कोई बात नहीं। वापस जाने के लिए पीले बॉक्स में Back दबाएँ।")
             ai.saarthi.session.GuidanceSessionController.Msg.GESTURE_BACK -> t(
-                "This is a different screen. To go back, swipe in from the left edge of the screen, like the arrow shows.",
-                "இது வேறு திரை. பின் செல்ல, அம்புக்குறி காட்டுவது போல திரையின் இடது ஓரத்திலிருந்து உள்ளே ஸ்வைப் செய்யுங்கள்.",
-                "यह दूसरी स्क्रीन है। वापस जाने के लिए तीर की तरह स्क्रीन के बाएँ किनारे से अंदर स्वाइप करें।")
+                "This screen is different. That's okay. To go back, swipe in from the left edge of the screen, like the arrow shows.",
+                "இது வேறு திரை. பரவாயில்லை. பின் செல்ல, அம்புக்குறி காட்டுவது போல திரையின் இடது ஓரத்திலிருந்து உள்ளே ஸ்வைப் செய்யுங்கள்.",
+                "यह दूसरी स्क्रीन है। कोई बात नहीं। वापस जाने के लिए तीर की तरह स्क्रीन के बाएँ किनारे से अंदर स्वाइप करें।")
             ai.saarthi.session.GuidanceSessionController.Msg.INTERSTITIAL -> t(
                 "The app is showing a welcome or update screen. Please finish it, then I'll continue.",
                 "செயலி வரவேற்பு அல்லது புதுப்பிப்புத் திரையைக் காட்டுகிறது. அதை முடித்ததும் நான் தொடர்கிறேன்.",

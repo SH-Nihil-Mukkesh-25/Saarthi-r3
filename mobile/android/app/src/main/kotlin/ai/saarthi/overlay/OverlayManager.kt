@@ -153,6 +153,9 @@ class OverlayManager(private val context: Context) {
     @Volatile var onPauseToggle: (() -> Unit)? = null
     @Volatile var onSlowerRequested: (() -> Unit)? = null
     @Volatile var onHelpRequested: (() -> Unit)? = null
+
+    /** U12 repeat cap: returns true when the session handled Repeat itself (said it differently). */
+    @Volatile var onRepeatRequested: (() -> Boolean)? = null
     @Volatile var guidancePaused: Boolean = false
 
     /** U10: false for live plans whose length can change, so the pill shows "Step n" only. */
@@ -770,7 +773,7 @@ class OverlayManager(private val context: Context) {
         view.bind(language, GuidanceControls.buttons(language, guidancePaused, available)) { id ->
             when (id) {
                 GuidanceControls.Id.PAUSE, GuidanceControls.Id.RESUME -> onPauseToggle?.invoke()
-                GuidanceControls.Id.REPEAT -> onRepeat()
+                GuidanceControls.Id.REPEAT -> if (onRepeatRequested?.invoke() != true) onRepeat()
                 GuidanceControls.Id.SLOWER -> onSlowerRequested?.invoke()
                 GuidanceControls.Id.HELP -> onHelpRequested?.invoke()
                 GuidanceControls.Id.STOP -> onStop()

@@ -239,6 +239,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     /** U11 Pause / Resume / "I did it" rules (pure, tested in GuideControlStateTest). */
     private val guideControls = ai.saarthi.session.GuideControlState()
+
+    /** U12 repeat cap and "I need help" wording. */
+    private val helpPolicy = ai.saarthi.session.HelpPolicy()
     private var lastClickRecord: ClickAttributor.ClickRecord? = null
     private val textTracker = TextEntryTracker()
     private val scrollTracker = ScrollTracker()
@@ -559,6 +562,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
         overlayManager.guidancePaused = false
         overlayManager.onPauseToggle = { mainHandler.post { toggleUserPause() } }
         overlayManager.onSlowerRequested = { mainHandler.post { slowerDuringGuide() } }
+        helpPolicy.reset()
+        overlayManager.onHelpRequested = { mainHandler.post { helpDuringGuide() } }
+        overlayManager.onRepeatRequested = { repeatCapReached() }
         lastLiveScreenSigSent = null
         lastLiveSpokenKey = null
         latestPxBoundsBySnapshot.clear()
@@ -887,7 +893,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 steps.getOrNull(currentStep)?.let { speakInLanguage(it.speechText) }
                 updateOverlayFromLiveTree(allowSkipAhead = false)
             }
-            ControlGrammar.Command.REPEAT, ControlGrammar.Command.HELP -> {
+            ControlGrammar.Command.HELP -> helpDuringGuide()
+            ControlGrammar.Command.REPEAT -> {
+                if (repeatCapReached()) return true
                 teachingHintState.restoreFullHint()
                 if (::ttsSpeaker.isInitialized) ttsSpeaker.repeat()
                 else steps.getOrNull(currentStep)?.let { speakInLanguage(it.speechText) }
@@ -1450,6 +1458,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
             overlayManager.onPauseToggle = null
             overlayManager.onSlowerRequested = null
             overlayManager.onHelpRequested = null
+            overlayManager.onRepeatRequested = null
         }
         SessionResumeStore.clear(this)
         rawStepsJson = ""
@@ -1848,6 +1857,37 @@ class SaarthiAccessibilityService : AccessibilityService() {
             }
             ai.saarthi.session.GuideControlState.Toggle.IGNORED -> Unit
         }
+    }
+
+    /** U12: from the third Repeat of one step, say it differently instead (returns true when handled). */
+    private fun repeatCapReached(): Boolean {
+        if (!sessionActive || steps.isEmpty() || guideControls.paused) return false
+        if (helpPolicy.onRepeat(currentStep) == ai.saarthi.session.HelpPolicy.Action.REPEAT_SAME) return false
+        sayDifferently()
+        return true
+    }
+
+    /** U12 "I need help": name the item and where it is, and show the box again. */
+    private fun helpDuringGuide() {
+        if (!sessionActive || steps.isEmpty() || guideControls.paused) return
+        helpPolicy.onHelp(currentStep)
+        sayDifferently()
+    }
+
+    private fun sayDifferently() {
+        val step = steps[currentStep.coerceIn(0, steps.lastIndex)]
+        val (physW, physH) = AndroidSnapshotSource.readPhysicalScreenSize(this)
+        val w = physW.toFloat().coerceAtLeast(1f)
+        val h = physH.toFloat().coerceAtLeast(1f)
+        // Position from the phone's own geometry of the current target (never model coordinates).
+        val cue = lastMatchedBounds?.let { b ->
+            HighlightGate.positionCue(listOf(b.left / w, b.top / h, b.right / w, b.bottom / h), language)
+        }
+        val text = ai.saarthi.session.HelpPolicy.helpText(language, step.labels.firstOrNull(), cue, step.caption)
+        guidance?.onEventActivity(now())
+        teachingHintState.restoreFullHint()
+        speakInLanguage(text)
+        if (::overlayManager.isInitialized) overlayManager.replayTargetHighlight()
     }
 
     /** U11 "Slower": slower speech for the rest of the session, then say the current step again. */

@@ -793,3 +793,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - (2) Navigate a little, then Resume: the step is re-checked on the current screen (the box appears on the right row, or recovery starts).
   - (3) Tap Slower: the step is repeated slower, and later lines stay slow.
   - (4) Say "I did it" without doing it: the step stays the same.
+
+---
+
+## U12 — Help and recovery — `DONE` (spoken help on phone DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** `session/HelpPolicy.kt` (pure):
+  - **Repeat cap:** Repeat says the same thing twice. From the third Repeat of one step it changes approach: it names the item and where it is ("Look for “Wi-Fi” at the top left of the screen. Tap it.", EN/TA/HI) and shows the box again. It never loops on its own, and the count restarts on a new step.
+  - **"I need help"** (the Help button in the controls window, now shown, or the voice command HELP, which previously just repeated) always uses this landmark wording.
+  - **Where the position comes from:** the phone's own target geometry (`HighlightGate.positionCue` on `lastMatchedBounds`), never coordinates from a model. Without a known label it falls back to the short instruction.
+  - **Unexpected-screen messages** now reassure: "This screen is different. That's okay. …" (EN/TA/HI), with no blame words.
+  - **Already present, unchanged:** Pause/Resume and Slower (U11c), Show me again (existing replay), recovery screens (EscalationLadder / BackNavigation).
+- **Verification:** `HelpPolicyTest` (written first, red, then green; 7 tests): the repeat cap, reset per step, help always rephrases, wording in 3 languages, fallback, no digits in help text, reassurance strings. Kotlin 321/321. Guide-only OK.
+- **DONE-UNVERIFIED (phone):** during "Turn on Wi-Fi", tap Repeat three times. The third time you hear "Look for “Network & internet” at the … of the screen", and the box flies again. Tap Help: the same landmark wording. Open a different Settings page: you hear "This screen is different. That's okay. …"
