@@ -162,22 +162,29 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     hi: 'सारथी कितनी तेज़ बोले',
                   ),
                 ),
-                subtitle: Row(
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(pickLang(lang, en: 'Slower', ta: 'மெதுவாக', hi: 'धीमा')),
-                    Expanded(
-                      child: Slider(
-                        value: rate,
-                        min: SaarthiSettings.minRate,
-                        max: SaarthiSettings.maxRate,
-                        divisions: 6,
-                        label: '${rate.toStringAsFixed(2)}x',
-                        semanticFormatterCallback: (v) => '${v.toStringAsFixed(2)}x',
-                        onChanged: (v) => setState(() => _settings = _settings.copyWith(speechRate: v)),
-                        onChangeEnd: (v) => _update(_settings.copyWith(speechRate: v)),
-                      ),
+                    Slider(
+                      value: rate,
+                      min: SaarthiSettings.minRate,
+                      max: SaarthiSettings.maxRate,
+                      divisions: 6,
+                      label: '${rate.toStringAsFixed(2)}x',
+                      semanticFormatterCallback: (v) => '${v.toStringAsFixed(2)}x',
+                      onChanged: (v) => setState(() => _settings = _settings.copyWith(speechRate: v)),
+                      onChangeEnd: (v) => _update(_settings.copyWith(speechRate: v)),
                     ),
-                    Text(pickLang(lang, en: 'Faster', ta: 'வேகமாக', hi: 'तेज़')),
+                    // U18: the ends sit under the slider so long words never squeeze it.
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(child: Text(pickLang(lang, en: 'Slower', ta: 'மெதுவாக', hi: 'धीमा'))),
+                        Flexible(
+                          child: Text(pickLang(lang, en: 'Faster', ta: 'வேகமாக', hi: 'तेज़'), textAlign: TextAlign.end),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

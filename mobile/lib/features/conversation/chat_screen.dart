@@ -424,7 +424,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16),
                 ),
                 const SizedBox(width: 8),
-                Text(title),
+                // U18: long Tamil/Hindi titles shrink instead of overflowing.
+                Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ),

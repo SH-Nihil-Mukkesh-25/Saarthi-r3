@@ -952,3 +952,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Verify on phone:
   1. With the default settings, leave Saarthi: no bubble appears.
   2. Turn on "Saarthi bubble in other apps", then leave Saarthi: the bubble appears at the right edge. Tap it: Saarthi opens, and the bubble disappears while Saarthi is on screen.
+
+---
+
+## U18a — Multilingual layout matrix (DONE)
+- `test/visual_matrix_test.dart` covers 13 screen states:
+  - Home (ready and setup-needed), Learn, History (with entries and empty), Settings, Chat, Confirm, Listening, Transcribing, Onboarding, Consent;
+  - each in EN, TA and HI, light and dark, at text scale 1.0, 1.3 and 2.0, on a 360×640 dp phone.
+  - That is 234 cases. They use the bundled Noto fonts, so Tamil and Devanagari text has its real width. Any overflow or layout error fails the case, and the failure message names the case.
+- Run the matrix test first. It found two real bugs:
+  - Chat app-bar title overflowed in Tamil (all sizes) and in English at 1.3× and above. Fix: the title shrinks with an ellipsis.
+  - Settings speech-speed row overflowed in Tamil at 2×. Fix: "Slower" and "Faster" now sit under the slider.
+- Flutter 327/327.
