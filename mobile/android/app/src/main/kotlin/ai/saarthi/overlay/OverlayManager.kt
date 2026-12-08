@@ -211,6 +211,8 @@ class OverlayManager(private val context: Context) {
         onTap: () -> Unit,
         state: MicBubbleView.BubbleState = MicBubbleView.BubbleState.IDLE,
         onLongPress: (() -> Unit)? = null,
+        language: String = "en",
+        resume: Boolean = false,
     ) {
         if (!canDrawOverlays()) return
         currentUiState = when (state) {
@@ -226,10 +228,21 @@ class OverlayManager(private val context: Context) {
                 onDragBy = { dx, dy -> moveBubble(dx, dy) },
                 onDragEnd = { snapBubbleToSafeEdge() },
                 onLongPress = onLongPress,
+                onMoveOtherSide = { moveBubbleToOtherSide() },
+                language = language,
+                resume = resume,
             ).also { view ->
                 val metrics = readDisplayBoundsAndInsets()
                 val density = context.resources.displayMetrics.density
                 val sizePx = (60 * density).toInt()
+                // U17b: start where the user last left it, pulled fully on screen.
+                val (startX, startY) = OrbPlacement.start(
+                    saved = savedOrbPosition(),
+                    default = (metrics.screenWidth - metrics.insets.cutoutRight - sizePx - 16f * density).toInt() to
+                        (metrics.screenHeight * 0.42f).toInt(),
+                    size = sizePx,
+                    safe = orbSafeBounds(metrics),
+                )
                 val params = WindowManager.LayoutParams(
                     sizePx,
                     sizePx,
@@ -239,8 +252,8 @@ class OverlayManager(private val context: Context) {
                     PixelFormat.TRANSLUCENT,
                 ).apply {
                     gravity = Gravity.TOP or Gravity.START
-                    x = (metrics.screenWidth - metrics.insets.cutoutRight - sizePx - 16f * density).toInt()
-                    y = (metrics.screenHeight * 0.42f).toInt()
+                    x = startX
+                    y = startY
                 }
                 lastHomeScreenX = params.x + sizePx / 2f
                 lastHomeScreenY = params.y + sizePx / 2f
@@ -250,8 +263,40 @@ class OverlayManager(private val context: Context) {
                     micBubbleParams = params
                 }
             }
+            bubble.setLabel(language, resume)
             bubble.setState(state)
         }
+    }
+
+    private fun orbSafeBounds(metrics: DisplayBoundsAndInsets): CardPlacement.RectF = CardPlacement.computeSafeBounds(
+        screenWidth = metrics.screenWidth,
+        screenHeight = metrics.screenHeight,
+        overlayOriginX = 0f,
+        overlayOriginY = 0f,
+        insets = metrics.insets,
+    )
+
+    private fun orbPrefs() = context.getSharedPreferences("saarthi_orb", Context.MODE_PRIVATE)
+
+    private fun savedOrbPosition(): Pair<Int, Int>? {
+        val p = orbPrefs()
+        if (!p.contains("x") || !p.contains("y")) return null
+        return p.getInt("x", 0) to p.getInt("y", 0)
+    }
+
+    private fun saveOrbPosition(x: Int, y: Int) {
+        orbPrefs().edit().putInt("x", x).putInt("y", y).apply()
+    }
+
+    /** TalkBack "Move to the other side" (drag is not available with TalkBack). */
+    private fun moveBubbleToOtherSide() {
+        val view = micBubbleView ?: return
+        val params = micBubbleParams ?: return
+        val metrics = readDisplayBoundsAndInsets()
+        val density = context.resources.displayMetrics.density
+        params.x = OrbPlacement.otherSide(params.x, view.width.coerceAtLeast(1), orbSafeBounds(metrics), density)
+        saveOrbPosition(params.x, params.y)
+        runCatching { windowManager.updateViewLayout(view, params) }
     }
 
     val isFloatingBubbleShown: Boolean get() = micBubbleView != null
@@ -309,6 +354,7 @@ class OverlayManager(private val context: Context) {
         params.y = clampedY
         lastHomeScreenX = params.x + view.width / 2f
         lastHomeScreenY = params.y + view.height / 2f
+        saveOrbPosition(params.x, params.y)
         currentUiState = AssistantUiState.COLLAPSED
         runCatching { windowManager.updateViewLayout(view, params) }
     }

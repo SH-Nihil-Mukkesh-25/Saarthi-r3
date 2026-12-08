@@ -920,3 +920,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   2. With the default settings, open WhatsApp from the launcher: no orb appears.
   3. Start a guide, switch to another app (the guide pauses): the orb appears. Tap it: you are back in the target app.
   4. During a guide, open Saarthi and go back: the guide is still running.
+
+---
+
+## U17b — The orb works with TalkBack and remembers where you put it (DONE-UNVERIFIED)
+- B-13: the orb is now one labelled button for TalkBack, with its name in English, Tamil and Hindi:
+  - idle: "Saarthi. Double-tap to open Saarthi.";
+  - paused guide: "Saarthi guide is paused. Double-tap to go back to your task.".
+- Its state is read out as words (Ready / Listening / Thinking / Speaking) through `stateDescription` on API 30 and later, instead of being shown only by colour and emoji.
+- TalkBack actions:
+  - double-tap opens the orb (click);
+  - double-tap and hold is named "Ask about something on screen" (long click);
+  - a custom action "Move to the other side" stands in for dragging, which TalkBack cannot do.
+- Dragging, clamping and edge snapping are unchanged (`AssistantPlacement`). The spot where the user drops the orb is saved (`saarthi_orb` prefs) and reused next time; `OrbPlacement.start` pulls it fully back on screen after a rotation or a screen-size change.
+- Tests were written first: OrbA11yTest (4) and OrbPlacementTest (4). Kotlin 347/347; guide-only check OK.
+- Verify on phone:
+  1. Settings → turn on "Saarthi bubble in other apps" (added in U17c), then open WhatsApp: the orb shows.
+  2. Drag the orb to the left edge, leave WhatsApp, open it again: the orb is still on the left.
+  3. With TalkBack on, focus the orb: it reads "Saarthi. Double-tap to open Saarthi." Open the actions menu and choose "Move to the other side": the orb jumps across.
+  4. Rotate the phone: the orb stays fully on screen.

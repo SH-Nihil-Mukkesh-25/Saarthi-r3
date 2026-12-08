@@ -473,7 +473,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
             ai.saarthi.overlay.OrbPolicy.Mode.HIDDEN -> overlayManager.hideFloatingBubble()
             ai.saarthi.overlay.OrbPolicy.Mode.RESUME -> {
                 overlayManager.hideFloatingBubble()
-                overlayManager.showFloatingBubble(onTap = { resumeTargetApp() })
+                overlayManager.showFloatingBubble(onTap = { resumeTargetApp() }, language = language, resume = true)
             }
             ai.saarthi.overlay.OrbPolicy.Mode.IDLE -> showBubbleOnly()
         }
@@ -495,6 +495,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
             onLongPress = {
                 startCircleToAsk(language)
             },
+            language = language,
         )
     }
 
