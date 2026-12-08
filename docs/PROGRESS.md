@@ -585,24 +585,10 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Final Integration Report (`docs/MAGA_INTEGRATION_REPORT.md`):** Documented ported `B0–B9` features, measured token/latency/eval deltas, explicit rejects (`performAction`, paid vendors, raw SMS/NotificationListener, medical Q&A, Maga assets), `DONE-UNVERIFIED` phone checklist, and honest judge demo guide.
   - **Documentation Entry (`README.md`):** Documented `SAARTHI_MOCK=1`, `/family`, and prior-art credits linking `THIRD_PARTY_NOTICES.md` and `docs/MAGA_INTEGRATION_REPORT.md`.
 
+---
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+## U0 â€” UI rebuild Stage 0 baseline (`ui-rebuild`) â€” `DONE` (partial emulator matrix; see UI_AUDIT Â§Method)
+- **Date:** 2026-12-08
+- **Summary:** Inspection only, no UI code changed. Added `docs/UI_REBUILD_BASELINE.md` (screens, overlay windows with types/flags, live voice path = Groq Whisper via `/v1/voice/transcribe` and not Wispr, engine reuse map, tests), `docs/UI_AUDIT.md`, `docs/BUGS.md` (B-01..B-23) and `docs/ui_audit/baseline/*.png`.
+- **Verification:** `flutter test` 44/45 (the 1 failure is caused by the uncommitted preferences edit; it passes at HEAD); `:app:testDebugUnitTest` 238/238; `scripts/check_guide_only.sh` OK. Orb-overlap bug B-03 reproduced on the emulator.
+- **Skipped:** full language/font/display/dark matrix (owner asked to defer device testing to the end) â†’ U18.
