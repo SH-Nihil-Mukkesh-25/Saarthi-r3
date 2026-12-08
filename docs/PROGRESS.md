@@ -1017,3 +1017,20 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - choosing a Learn skill opens Chat;
   - a language picked on Home carries to the Settings tab.
 - Flutter 430/430.
+
+---
+
+## U20b — Debug build and one device checklist (DONE; the checks themselves are DONE-UNVERIFIED)
+- `flutter build apk --debug` succeeds: the Flutter and Kotlin code compile and package end to end (`build/app/outputs/flutter-apk/app-debug.apk`).
+- `docs/DEVICE_CHECKS.md` gathers every DONE-UNVERIFIED step from U3 to U19 into one numbered checklist (D-01 to D-38), grouped by area:
+  - Home / fonts
+  - voice / confirm
+  - the guidance overlay (V1–V7)
+  - History / Learn
+  - Settings / Smart sight
+  - the orb
+  - TalkBack
+
+  Each item has exact steps and expected results.
+- D-04 (follow system dark mode) and D-28 (the onboarding Smart sight choice is saved on the phone) describe U21 changes; they apply once U21 lands.
+- No emulator run, as the owner asked; the manual pass happens at the end.
