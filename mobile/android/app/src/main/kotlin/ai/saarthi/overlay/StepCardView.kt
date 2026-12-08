@@ -109,6 +109,13 @@ object GuidedStrings {
         else -> "That's okay — let's try again"
     }
 
+    /** U9: geometry failed validation, so no ring is drawn; the caption still says what to tap. */
+    fun cantPointExactly(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "சரியாகக் காட்ட முடியவில்லை. திரையில் இதைத் தேடுங்கள்."
+        "hi" -> "मैं ठीक से नहीं दिखा पा रहा। स्क्रीन पर इसे ढूँढिए।"
+        else -> "I can't point to it exactly. Look for it on the screen."
+    }
+
     fun targetMissing(lang: String): String = when (normalizeLang(lang)) {
         "ta" -> "பட்டன் தெரியவில்லை — நான் உதவுகிறேன்"
         "hi" -> "बटन दिख नहीं रहा — मैं मदद करता हूँ"

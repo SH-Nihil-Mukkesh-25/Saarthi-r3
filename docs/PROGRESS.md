@@ -719,3 +719,19 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - (5) Repeat speaks again; Stop ends guidance and `adb shell dumpsys window windows | grep -c ai.saarthi` shows no overlay windows (V4, V6).
   - (6) Chrome address bar: typing works (V5).
   - (7) TalkBack explores the app below (V7).
+
+---
+
+## U9 — Target geometry validation — `DONE` (device behaviour DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Audit:** every ring box comes from accessibility-node bounds (`AndroidSnapshotSource` → `ScreenSnapshot.boundsNorm`, recovery targets from `BackNavigation` on the same snapshot). The vision fallback sends numbered marks drawn on node boxes, and the reply picks a node, never a coordinate. No model-supplied coordinates reach the overlay. OCR is not wired in.
+- **Summary:** `overlay/TargetGeometryValidator.kt` (pure) rejects a target that is:
+  - empty, or smaller than 8px;
+  - off the display;
+  - more than 40% hidden by the status bar, navigation bar or a cutout;
+  - more than 40% under the keyboard;
+  - not visible to the user, in another window, or from a stale snapshot. Those three are parameters; the stale-snapshot rule is already enforced upstream by `HighlightGate.canDraw`.
+
+  It is applied at the single choke point, `OverlayManager.showStep`, for every caller. A valid box is clipped to the safe area. A rejected box means no scrim or ring; the reason is logged, and the callout shows "I can't point to it exactly. Look for it on the screen." (EN/TA/HI), unless a more specific notice or an off-screen arrow applies. Rotation, display-size and font-scale changes already clear the highlight and re-render (`onConfigurationChanged`), so the geometry is validated again.
+- **Verification:** `TargetGeometryValidatorTest` (written first, 7 tests): each rejection reason, the 40% boundary, the keyboard, the clipped valid box. Kotlin 265/265. Guide-only OK.
+- **DONE-UNVERIFIED (phone):** open Settings → "Turn on Wi-Fi", then rotate the phone: the ring should disappear and come back on the row in the new position. Scroll the target half under the status bar: no ring, and the "can't point" line appears.

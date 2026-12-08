@@ -356,6 +356,32 @@ class OverlayManager(private val context: Context) {
             val screenW = metrics.screenWidth
             val screenH = metrics.screenHeight
             val insets = metrics.insets
+
+            // U9: validate geometry before any ring. A rejected box means no ring, and the callout
+            // asks the user to look for the item (the caption still names it).
+            val validation = targetBoundsPx?.let { t ->
+                TargetGeometryValidator.validate(
+                    CardPlacement.RectF(t.left, t.top, t.right, t.bottom),
+                    screenW,
+                    screenH,
+                    insets,
+                    keyboardTopPx = if (keyboardVisible) keyboardTopPx else null,
+                )
+            }
+            @Suppress("NAME_SHADOWING")
+            val targetBoundsPx: RectF? = when (validation) {
+                is TargetGeometryValidator.Result.Valid -> validation.box.let { RectF(it.left, it.top, it.right, it.bottom) }
+                else -> null
+            }
+            @Suppress("NAME_SHADOWING")
+            val noticeText: String? = if (validation is TargetGeometryValidator.Result.Invalid && noticeText.isNullOrBlank() &&
+                !isHold && !isCompletion && offScreenDirection == OffScreenDirection.NONE
+            ) {
+                Log.d("SaarthiOverlay", "target geometry rejected: ${validation.reason}")
+                GuidedStrings.cantPointExactly(language)
+            } else {
+                noticeText
+            }
             val density = context.resources.displayMetrics.density
             val margin16 = (16f * density)
             val usableW = (screenW - insets.cutoutLeft - insets.cutoutRight - margin16 * 2f)
