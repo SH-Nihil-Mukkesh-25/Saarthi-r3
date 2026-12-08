@@ -120,6 +120,10 @@ class GuidancePlan {
     this.backendStatus = BackendStatus.connected,
     this.goalPost,
     this.appVersionRange,
+    this.goal,
+    this.recipeId,
+    this.serverConfirmRequested = false,
+    this.confidence,
   });
 
   final String replyText;
@@ -138,6 +142,19 @@ class GuidancePlan {
 
   /// v2 plan `app_version_range` ({min, max}); the device checks it before guiding.
   final Map<String, dynamic>? appVersionRange;
+
+  /// Plan goal as understood ("Send a WhatsApp message"), shown on the Confirm screen (U6).
+  final String? goal;
+
+  /// Verified recipe id when the plan came from the KB (grounded, fixed step total).
+  final String? recipeId;
+
+  /// The server's directive asked to confirm intent (`CONFIRM_INTENT`).
+  final bool serverConfirmRequested;
+
+  /// Optional intent/plan confidence 0..1, if the server sends one (`plan.confidence` or
+  /// `plan_confidence`). Absent today; ConfirmPolicy treats null as "no signal".
+  final double? confidence;
 }
 
 typedef OfflinePackMatcher = Future<Map<String, dynamic>?> Function(
@@ -1126,6 +1143,11 @@ class SaarthiBackendApi {
           appVersionRange: planMap['app_version_range'] is Map
               ? Map<String, dynamic>.from(planMap['app_version_range'] as Map)
               : null,
+          goal: planMap['goal'] as String?,
+          recipeId: planMap['recipe_id'] as String?,
+          isGroundedPlan: !serverLiveActive,
+          serverConfirmRequested: directiveType == 'CONFIRM_INTENT',
+          confidence: ((planMap['confidence'] ?? data['plan_confidence']) as num?)?.toDouble(),
         );
       }
     }
