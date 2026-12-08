@@ -972,3 +972,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - The first images showed a real bug: app-bar titles and button labels (Home "Message Chat", the Practice card, the Settings title) did not use the bundled fonts. On a phone they would fall back to the manufacturer's fonts, which defeats U3. The cause was that component styles (`appBarTheme.titleTextStyle`, the shared button `textStyle`) replace the text theme instead of merging with it. Both now name NotoSans with the Tamil and Devanagari fallbacks. A new test in fonts_shaping_test fails without the fix and passes with it.
 - I checked the images by eye (home_ta_light, home_en_dark, settings_hi_dark, confirm_hi_dark, history_ta_dark, learn_en_light, listening_ta_light and listening_hi_dark). Every script renders, nothing is clipped, and dark mode is readable.
 - Flutter 364/364.
+
+---
+
+## U19a — TalkBack guideline checks on every screen (DONE for Flutter; native overlay in U19c)
+- `test/talkback_test.dart` checks 10 screens in EN, TA and HI, light and dark, against Flutter's Android guidelines: 48 dp tap targets, a spoken label on everything tappable, and WCAG text contrast. The test ran before any fix and found:
+  - B-14: the Chat mic and send buttons had no spoken name. They now have localized tooltips ("Speak" / "Stop listening", "Send").
+  - The language chips used in Settings and Onboarding measured 3.17:1 on unselected labels. They now use full ink at 18 sp.
+  - Consent had a fixed cream background, so text was unreadable in dark mode (1.07:1). It now uses theme colours, with body text at 18 sp.
+- Chat in dark mode still uses fixed light-mode colours. Those 3 cases are marked skipped until U19b.
+- The Settings reference images were regenerated because the language chips changed on purpose; I checked settings_ta_light by eye. Golden diff output (`failures/`) is now git-ignored.
+- Flutter: all pass (3 skipped).

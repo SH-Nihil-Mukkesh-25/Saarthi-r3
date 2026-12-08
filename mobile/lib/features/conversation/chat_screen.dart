@@ -566,6 +566,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       IconButton.filledTonal(
+                        // U19 (B-14): spoken name for TalkBack.
+                        tooltip: _listening
+                            ? pickLang(lang, en: 'Stop listening', ta: 'கேட்பதை நிறுத்து', hi: 'सुनना बंद करें')
+                            : pickLang(lang, en: 'Speak', ta: 'பேசு', hi: 'बोलें'),
                         onPressed: () {
                           if (_listening) {
                             // Tapping the mic again finishes the utterance.
@@ -600,6 +604,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
+                        tooltip: pickLang(lang, en: 'Send', ta: 'அனுப்பு', hi: 'भेजें'),
                         onPressed: () => _sendMessage(_controller.text),
                         icon: const Icon(Icons.send),
                         style: IconButton.styleFrom(

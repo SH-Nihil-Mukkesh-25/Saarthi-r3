@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_language.dart';
-import '../../core/app_theme.dart';
+import '../../core/design_tokens.dart';
 import '../../core/saarthi_bridge.dart';
 
 /// Phase 13: Plain-language, large-text, read-aloud consent screen (EN / TA / HI).
@@ -82,8 +82,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
     return ValueListenableBuilder<AppLanguage>(
       valueListenable: appLanguage,
       builder: (context, lang, _) {
+        // U19: theme colours (the fixed cream background made dark-mode text unreadable).
+        final p = SaarthiPalette.of(context);
         return Scaffold(
-          backgroundColor: SaarthiColors.creamBg,
           appBar: AppBar(title: Text(_title(lang))),
           body: SafeArea(
             child: ListView(
@@ -91,10 +92,10 @@ class _ConsentScreenState extends State<ConsentScreen> {
               children: [
                 Text(
                   _summaryBody(lang),
-                  style: const TextStyle(
-                    fontSize: 20,
+                  style: TextStyle(
+                    fontSize: SaarthiType.body,
                     height: 1.45,
-                    color: SaarthiColors.inkDark,
+                    color: p.ink,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -104,7 +105,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   icon: const Icon(Icons.volume_up_rounded),
                   label: Text(
                     _readAloudLabel(lang),
-                    style: const TextStyle(fontSize: 18),
+                    style: const TextStyle(fontSize: SaarthiType.label),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -112,13 +113,13 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   key: const Key('consent_trace_switch'),
                   value: _consentTrace,
                   onChanged: (v) => setState(() => _consentTrace = v),
-                  title: Text(_traceLabel(lang), style: const TextStyle(fontSize: 17)),
+                  title: Text(_traceLabel(lang), style: TextStyle(fontSize: SaarthiType.body, color: p.ink)),
                 ),
                 SwitchListTile(
                   key: const Key('consent_vision_switch'),
                   value: _visualFallback,
                   onChanged: (v) => setState(() => _visualFallback = v),
-                  title: Text(_visionLabel(lang), style: const TextStyle(fontSize: 17)),
+                  title: Text(_visionLabel(lang), style: TextStyle(fontSize: SaarthiType.body, color: p.ink)),
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
@@ -131,7 +132,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                     ),
                     child: Text(
                       _agreeLabel(lang),
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: SaarthiType.label, fontWeight: SaarthiType.bold),
                     ),
                   ),
                 ),

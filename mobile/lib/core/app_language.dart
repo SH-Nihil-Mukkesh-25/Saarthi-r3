@@ -102,9 +102,11 @@ class LanguageSelectorSection extends StatelessWidget {
             return ChoiceChip(
               label: Text(
                 lang.nativeName,
+                // U19: full-strength ink (the chip default measured 3.17:1) and 18 sp body size.
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? null : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               selected: isSelected,
