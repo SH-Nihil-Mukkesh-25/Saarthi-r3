@@ -1034,3 +1034,12 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   Each item has exact steps and expected results.
 - D-04 (follow system dark mode) and D-28 (the onboarding Smart sight choice is saved on the phone) describe U21 changes; they apply once U21 lands.
 - No emulator run, as the owner asked; the manual pass happens at the end.
+
+---
+
+## U21a — Onboarding "Not now" works; onboarding Smart sight choice saved on the phone (DONE-UNVERIFIED)
+- B-09: the Welcome step's "Not now" button had an empty handler. It now opens Home in limited mode. Onboarding is not marked done, so it comes back on the next launch, and Home's "Setup needed" card names what is missing. The old test "not-now stays on step 1" encoded the bug; it was rewritten to the new behaviour before the fix.
+- Consent: the "blurred screen photo" switch was sent only to the server, so the phone kept Smart sight OFF (fail-safe, but inconsistent). Accepting consent now also saves it to `SettingsStore`, which updates native settings and the Home chip.
+- B-16: the last text under 18 sp ("Skip for now", 16 sp) is now 18 sp. A search of lib/ finds no `fontSize` under 18 outside the tokens.
+- Tests were written first (onboarding_test, consent_screen_test). Flutter 430/430.
+- Verify on phone: D-28 in docs/DEVICE_CHECKS.md. Also: fresh install → Welcome → "Not now" → Home shows "Setup needed"; kill and reopen: Welcome shows again.

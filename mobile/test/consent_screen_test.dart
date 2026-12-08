@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saarthi/core/app_language.dart';
+import 'package:saarthi/core/settings_store.dart';
 import 'package:saarthi/features/onboarding/consent_screen.dart';
 import 'package:saarthi/features/onboarding/onboarding_screen.dart';
 
@@ -81,5 +82,17 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.byType(ConsentScreen), findsOneWidget);
+
+    // U21a: the Smart sight choice made here is saved on the phone too, not only sent to the server.
+    await tester.tap(find.byKey(const Key('consent_vision_switch')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('consent_agree_btn')));
+    await tester.tap(find.byKey(const Key('consent_agree_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('HOME_ROUTE'), findsOneWidget);
+    expect(SettingsStore.current.value.smartSight, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('settings_smart_sight'), isTrue);
+    SettingsStore.current.value = const SaarthiSettings();
   });
 }

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
+import '../../core/settings_store.dart';
 import 'consent_screen.dart';
 
 /// Onboarding sequence — guides the user through language choice and required permissions.
@@ -242,11 +243,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _advance();
   }
 
+  /// B-09: "Not now" on Welcome opens Home in limited mode. Onboarding is not marked done, so it
+  /// returns next launch; Home's "Setup needed" card explains what is missing meanwhile.
+  void _notNow() {
+    Navigator.of(context).pushReplacementNamed('/home');
+  }
+
   void _openConsentThenHome() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (ctx) => ConsentScreen(
           onAccepted: ({required consentTrace, required visualFallback}) {
+            // U21a: keep the phone's Smart sight setting in step with this consent (was server only).
+            SettingsStore.save(SettingsStore.current.value.copyWith(smartSight: visualFallback));
             SaarthiBackendApi().updateConsentPreferences(
               lang: appLanguage.value,
               consentTrace: consentTrace,
@@ -329,7 +338,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   if (cancelLabel != null) ...[
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: () {},
+                      onPressed: _notNow,
                       child: Text(cancelLabel,
                           style: const TextStyle(fontSize: 18)),
                     ),
@@ -342,7 +351,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             en: 'Skip for now',
                             ta: 'இப்போதைக்கு தவிர்',
                             hi: 'अभी छोड़ें'),
-                        style: const TextStyle(fontSize: 16),
+                        style: const TextStyle(fontSize: 18),
                       ),
                     ),
                   ],

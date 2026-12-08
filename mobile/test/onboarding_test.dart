@@ -47,16 +47,23 @@ void main() {
       expect(find.text('Enable Accessibility'), findsOneWidget);
     });
 
-    testWidgets('not-now stays on step 1', (tester) async {
+    // B-09 (U21a): "Not now" used to do nothing. It now opens Home in limited mode; onboarding is
+    // not marked done, so it comes back next launch (Home shows its "Setup needed" card meanwhile).
+    testWidgets('not-now opens Home without finishing onboarding', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: OnboardingScreen()),
+        MaterialApp(
+          routes: {'/home': (_) => const Scaffold(body: Text('HOME_ROUTE'))},
+          home: const OnboardingScreen(),
+        ),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome to Saarthi'), findsOneWidget);
+      expect(find.text('HOME_ROUTE'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(kOnboardingDoneKey), isNot(true));
     });
   });
 }
