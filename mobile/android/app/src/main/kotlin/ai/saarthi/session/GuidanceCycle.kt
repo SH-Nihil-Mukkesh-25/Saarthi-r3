@@ -33,6 +33,17 @@ class GuidanceCycle {
 
     val isGuiding: Boolean get() = state in activeStates || state == State.PAUSED
 
+    /**
+     * Guidance was started (Flutter owns LISTEN → CONFIRM): enter OPEN from a resting state.
+     * Ignored while a guide is already running.
+     */
+    fun beginGuide(): Boolean {
+        if (state != State.IDLE && state != State.COMPLETE && state != State.STOPPED) return false
+        endedUnverified = false
+        state = State.OPEN
+        return true
+    }
+
     /** Applies [event]; returns false (and changes nothing) when it is not allowed in the current state. */
     fun on(event: Event): Boolean {
         val next = next(state, event) ?: return false

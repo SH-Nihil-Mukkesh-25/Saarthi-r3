@@ -19,6 +19,12 @@ object GuidanceControls {
     }
 
     fun buttons(lang: String, paused: Boolean, available: Available): List<Button> = buildList {
+        if (paused) {
+            // Paused: only Resume and Stop (docs/GUIDANCE_CYCLE.md).
+            add(Button(Id.RESUME, t(lang, "Resume", "தொடர்", "जारी"), t(lang, "Resume guidance", "வழிகாட்டலைத் தொடர்", "गाइड जारी रखें")))
+            add(Button(Id.STOP, t(lang, "Stop", "முடி", "बंद"), t(lang, "Stop guidance", "வழிகாட்டலை முடி", "गाइड बंद करें")))
+            return@buildList
+        }
         if (available.pause) {
             add(
                 if (paused) {

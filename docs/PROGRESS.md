@@ -776,3 +776,20 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Scope:** a policy-only change inside the existing controller; states and verification are unchanged.
 - **Verification:** the existing idle tests were rewritten to the new rule before the change: EdgeCaseReplayTest rows 4/22 (nothing at 10.5 s, offer at 15 s, exactly one offer after 10 more minutes, no "explain again", index unchanged) and the slow-mode stretch (24 s); EngineImprovementsTest's UI-timeout factor (30 s). Kotlin 308/308. Guide-only OK.
 - **DONE-UNVERIFIED (phone):** start "Turn on Wi-Fi" and don't touch the phone. At about 15 s you hear the offer once; nothing more for a minute; the step does not change.
+
+---
+
+## U11c — Pause/Resume, Slower, and no manual Next (B-01) — `DONE` (on-phone behaviour DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** `session/GuideControlState.kt` (pure) holds the user-control rules and drives `GuidanceCycle` (`beginGuide()` enters OPEN when Flutter starts guidance). The service applies them:
+  - **Pause** (controls window): stops speech, cancels the idle and missing-target timers, removes the ring and callout, and leaves only Resume + Stop near the bottom (`OverlayManager.showPausedControls`). While paused, `showStep` is suppressed except for a verified completion, and no prompts are spoken.
+  - **Resume:** drops the old bounds and re-analyses the same step from a fresh snapshot (v2: activity + evaluation; legacy: live-tree scan), then re-arms the single idle offer.
+  - **Slower** (button or voice): slower speech for the rest of the session, slow mode in the controller (stretches idle timing), then the step is spoken again.
+  - **No manual Next (B-01 fixed):** the card's Next button is never shown, and the old handler, which jumped steps and showed completion on the last step, now only requests a fresh check. The voice command "done / I did it" (`ControlGrammar.DONE`, previously unhandled) does the same. Nothing the user taps can claim completion.
+  - **Pause / Slower handlers:** set at guidance start and cleared on Stop.
+- **Verification:** `GuideControlStateTest` (written first, red, then green; 6 tests): pause/resume and the cycle state, rendering suppressed while paused except completion, ignored outside a guide or after Stop, "I did it" only re-analyses (no advance or complete action exists), restart after Stop, paused controls = Resume + Stop. Kotlin 314/314. Guide-only OK.
+- **DONE-UNVERIFIED (phone):**
+  - (1) During "Turn on Wi-Fi", tap Pause: speech stops, the dim and box disappear, and only Resume / Stop remain. Wait 30 s: no prompts.
+  - (2) Navigate a little, then Resume: the step is re-checked on the current screen (the box appears on the right row, or recovery starts).
+  - (3) Tap Slower: the step is repeated slower, and later lines stay slow.
+  - (4) Say "I did it" without doing it: the step stays the same.

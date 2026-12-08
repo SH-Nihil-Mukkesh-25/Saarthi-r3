@@ -885,7 +885,8 @@ class StepCardView(
         backButton.contentDescription = GuidedStrings.backButton(activeLanguage)
 
         val hasNextHandler = onNext != null && !isHold
-        nextButton.visibility = View.VISIBLE
+        // B-01 / U11: no manual Next. Only verified evidence moves to the next step.
+        nextButton.visibility = View.GONE
         nextButton.isEnabled = hasNextHandler
         nextButton.alpha = if (hasNextHandler) 1f else 0.55f
         nextButton.text = if (stepIndex >= stepTotal) {

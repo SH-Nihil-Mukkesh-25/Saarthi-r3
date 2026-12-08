@@ -83,6 +83,11 @@ class GuidanceSessionController(
         private set
     var slowMode: Boolean = false
         private set
+
+    /** U11 "Slower" control: the user asked for a slower pace for the rest of the session. */
+    fun enableSlowMode() {
+        slowMode = true
+    }
     private var restartOffered = false
     private var backAttempts = 0
     private var offAppSinceMs: Long? = null

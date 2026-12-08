@@ -346,6 +346,8 @@ class OverlayManager(private val context: Context) {
         onTryYourself: (() -> Unit)? = null,
     ) {
         if (!canDrawOverlays()) return
+        // U11: while the user has paused, nothing but a verified completion replaces the paused controls.
+        if (guidancePaused && !isCompletion) return
         if (isHold || isCompletion) {
             currentUiState = AssistantUiState.EXPANDED
         } else if (currentUiState != AssistantUiState.SPEAKING && currentUiState != AssistantUiState.LISTENING) {
@@ -792,6 +794,28 @@ class OverlayManager(private val context: Context) {
             p.y = r.top.toInt()
             p.width = if (view.measuredWidth > r.right - r.left) (r.right - r.left).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
             runCatching { windowManager.updateViewLayout(view, p) }
+        }
+    }
+
+    /** U11 Pause: hide the ring and callout, keep only Resume / Stop near the bottom of the screen. */
+    fun showPausedControls(language: String, onStop: () -> Unit) {
+        if (!canDrawOverlays()) return
+        runOnMainImmediate {
+            removeHighlightNow()
+            removeStepCardNow()
+            val m = readDisplayBoundsAndInsets()
+            val bottom = m.screenHeight - m.insets.gestureBottom
+            showControlsNow(
+                language = language,
+                cardRect = CardPlacement.RectF(0f, bottom, m.screenWidth, bottom),
+                target = null,
+                screenW = m.screenWidth,
+                screenH = m.screenHeight,
+                insets = m.insets,
+                keyboardTopPx = null,
+                onRepeat = {},
+                onStop = onStop,
+            )
         }
     }
 

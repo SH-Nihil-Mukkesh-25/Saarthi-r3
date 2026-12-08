@@ -236,6 +236,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private val settleDetector = SettleDetector()
     private var snapshotSource: AndroidSnapshotSource? = null
     private var guidance: GuidanceSessionController? = null
+
+    /** U11 Pause / Resume / "I did it" rules (pure, tested in GuideControlStateTest). */
+    private val guideControls = ai.saarthi.session.GuideControlState()
     private var lastClickRecord: ClickAttributor.ClickRecord? = null
     private val textTracker = TextEntryTracker()
     private val scrollTracker = ScrollTracker()
@@ -552,6 +555,10 @@ class SaarthiAccessibilityService : AccessibilityService() {
         preparingActive = false
         this.liveAgentMode = liveAgentMode
         overlayManager.stepTotalKnown = !liveAgentMode
+        guideControls.begin()
+        overlayManager.guidancePaused = false
+        overlayManager.onPauseToggle = { mainHandler.post { toggleUserPause() } }
+        overlayManager.onSlowerRequested = { mainHandler.post { slowerDuringGuide() } }
         lastLiveScreenSigSent = null
         lastLiveSpokenKey = null
         latestPxBoundsBySnapshot.clear()
@@ -886,9 +893,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 else steps.getOrNull(currentStep)?.let { speakInLanguage(it.speechText) }
                 updateOverlayFromLiveTree(allowSkipAhead = false)
             }
-            ControlGrammar.Command.SLOWER -> {
-                if (::ttsSpeaker.isInitialized) ttsSpeaker.slower()
-            }
+            ControlGrammar.Command.SLOWER -> slowerDuringGuide()
+            // "I did it": a fresh check only, never an advance (B-01 / U11).
+            ControlGrammar.Command.DONE -> advanceStepManually()
             ControlGrammar.Command.STOP -> stopGuidance()
             ControlGrammar.Command.BACK -> goBackOneStep()
             else -> return false
@@ -1437,6 +1444,13 @@ class SaarthiAccessibilityService : AccessibilityService() {
     }
 
     fun stopGuidance() {
+        guideControls.stop()
+        if (::overlayManager.isInitialized) {
+            overlayManager.guidancePaused = false
+            overlayManager.onPauseToggle = null
+            overlayManager.onSlowerRequested = null
+            overlayManager.onHelpRequested = null
+        }
         SessionResumeStore.clear(this)
         rawStepsJson = ""
         FloatingOverlayService.isGuidanceActive = false
@@ -1793,30 +1807,56 @@ class SaarthiAccessibilityService : AccessibilityService() {
         scheduleFollowUpScans()
     }
 
+    /**
+     * "I did it" (B-01 / U11): only asks for a fresh check of the screen. It never moves to the
+     * next step or shows completion by itself; verified evidence does that.
+     */
     private fun advanceStepManually() {
         if (!sessionActive || isTransitioningStep || steps.isEmpty()) return
-        val nextIdx = currentStep + 1
-        coordinator.advanceGuidedStep()
-        if (nextIdx <= steps.lastIndex) {
-            jumpToStep(nextIdx)
-            if (isV2Active) {
-                guidance?.onUserJump(nextIdx, now())
-                v2RecoveryTarget = null
-                v2ForcedDirection = OverlayManager.OffScreenDirection.NONE
-                clearRecoveryState()
-                lastAttributedTargetBounds = null
-                lastSpokenStepIndex = nextIdx
-                showImmediateStepCard(nextIdx)
-                speakInLanguage(steps[nextIdx].speechText)
-                persistResumeSnapshot()
-                requestV2Evaluation()
-                return
-            }
-            updateOverlayFromLiveTree(allowSkipAhead = false)
-            scheduleFollowUpScans()
+        if (guideControls.userSaysDone() != ai.saarthi.session.GuideControlState.DoneAction.REANALYSE) return
+        if (isV2Active) {
+            requestV2Evaluation()
         } else {
-            showCompletionAndScheduleDismiss()
+            updateOverlayFromLiveTree(allowSkipAhead = true)
+            scheduleFollowUpScans()
         }
+    }
+
+    /** U11 Pause / Resume from the controls window. */
+    private fun toggleUserPause() {
+        if (!sessionActive) return
+        when (guideControls.togglePause()) {
+            ai.saarthi.session.GuideControlState.Toggle.PAUSED -> {
+                overlayManager.guidancePaused = true
+                if (::ttsSpeaker.isInitialized) ttsSpeaker.stop()
+                mainHandler.removeCallbacks(v2IdleRunnable)
+                mainHandler.removeCallbacks(idle15sRunnable)
+                mainHandler.removeCallbacks(missingTargetRunnable)
+                overlayManager.showPausedControls(language) { stopGuidance() }
+            }
+            ai.saarthi.session.GuideControlState.Toggle.RESUMED -> {
+                overlayManager.guidancePaused = false
+                // Fresh evidence for the same step: never reuse the bounds from before the pause.
+                lastMatchedBounds = null
+                if (isV2Active) {
+                    guidance?.onEventActivity(now())
+                    requestV2Evaluation()
+                } else {
+                    updateOverlayFromLiveTree(allowSkipAhead = false)
+                }
+                scheduleV2Idle()
+            }
+            ai.saarthi.session.GuideControlState.Toggle.IGNORED -> Unit
+        }
+    }
+
+    /** U11 "Slower": slower speech for the rest of the session, then say the current step again. */
+    private fun slowerDuringGuide() {
+        if (!sessionActive || steps.isEmpty() || guideControls.paused) return
+        if (::ttsSpeaker.isInitialized) ttsSpeaker.slower()
+        guidance?.enableSlowMode()
+        guidance?.onEventActivity(now())
+        speakInLanguage(steps[currentStep.coerceIn(0, steps.lastIndex)].speechText)
     }
 
     private fun collectSubtreeDetails(
@@ -2854,6 +2894,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun speakInLanguage(text: String) {
         if (!::ttsSpeaker.isInitialized || text.isBlank()) return
+        if (guideControls.paused) return
         if (VoiceController.isAnyListening) return
         ttsSpeaker.speak(text, GuidedStrings.localeFor(language))
     }
