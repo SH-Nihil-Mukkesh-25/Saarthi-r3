@@ -154,6 +154,9 @@ class OverlayManager(private val context: Context) {
     @Volatile var onSlowerRequested: (() -> Unit)? = null
     @Volatile var onHelpRequested: (() -> Unit)? = null
     @Volatile var guidancePaused: Boolean = false
+
+    /** U10: false for live plans whose length can change, so the pill shows "Step n" only. */
+    @Volatile var stepTotalKnown: Boolean = true
     private var bannerAnimator: ValueAnimator? = null
     private var lastBannerPosition: CardPlacement.Position? = null
     private var lastBannerKey: BannerLayoutKey? = null
@@ -465,6 +468,7 @@ class OverlayManager(private val context: Context) {
                     )
                 },
             )
+            card.setStepTotalKnown(stepTotalKnown)
             card.setVoiceUiState(currentUiState, currentRmsLevel)
 
             // U8: the callout takes touches only for choices / hold / end-of-guide actions;

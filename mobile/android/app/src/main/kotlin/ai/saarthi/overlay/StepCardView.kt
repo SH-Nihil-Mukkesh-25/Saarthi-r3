@@ -438,7 +438,24 @@ class StepCardView(
         setOnClickListener { onFlipPosition?.invoke() }
     }
 
+    /** U10: "Step n of N" only for fixed plans; live plans can change length. */
+    private var stepTotalKnown = true
+
+    /** U10 progress dots (fixed plans of up to [StepPill.MAX_DOTS] steps). */
+    private val dotsRow = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            marginStart = (6 * density).toInt()
+        }
+    }
+
     private val captionLabel = TextView(context).apply {
+        // U10: speaker icon marks the line that is also spoken.
+        setCompoundDrawablesRelativeWithIntrinsicBounds(ai.saarthi.R.drawable.ic_ctrl_speaker, 0, 0, 0)
+        compoundDrawablePadding = (8 * density).toInt()
+        compoundDrawableTintList = android.content.res.ColorStateList.valueOf(SaarthiTokens.LIGHT.accentInk)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, CAPTION_TEXT_SIZE_SP)
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(SaarthiOverlayTheme.INK_DARK)
@@ -632,6 +649,7 @@ class StepCardView(
         }
         footerRow.addView(statusDotView)
         footerRow.addView(statusLabel)
+        footerRow.addView(dotsRow)
         footerRow.addView(langBadge)
         footerRow.addView(moveCardButton)
         addView(footerRow)
@@ -706,6 +724,34 @@ class StepCardView(
      * U8: when detached the card is a non-touchable callout only. Its buttons, the move button and
      * tap-to-repeat are hidden, because the controls window provides Repeat / Stop.
      */
+    fun setStepTotalKnown(known: Boolean) {
+        stepTotalKnown = known
+    }
+
+    private fun refreshDots() {
+        val dots = if (isCompletionState) emptyList() else StepPill.dots(currentStepIdx, currentStepTotal, stepTotalKnown)
+        dotsRow.removeAllViews()
+        dotsRow.visibility = if (dots.isEmpty()) View.GONE else View.VISIBLE
+        val palette = SaarthiTokens.LIGHT
+        dots.forEach { d ->
+            val size = ((if (d == StepPill.Dot.CURRENT) 10 else 7) * density).toInt()
+            dotsRow.addView(View(context).apply {
+                layoutParams = LayoutParams(size, size).apply { marginStart = (4 * density).toInt() }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    when (d) {
+                        StepPill.Dot.DONE -> setColor(palette.success)
+                        StepPill.Dot.CURRENT -> setColor(palette.accentInk)
+                        StepPill.Dot.TODO -> {
+                            setColor(palette.surface)
+                            setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.outline)
+                        }
+                    }
+                }
+            })
+        }
+    }
+
     fun setActionsDetached(detached: Boolean) {
         actionsDetached = detached
         actionRow?.visibility = if (detached) View.GONE else View.VISIBLE
@@ -772,7 +818,8 @@ class StepCardView(
         isCompletionState = isCompletion
 
         langBadge.text = GuidedStrings.languageDisplayName(activeLanguage)
-        captionLabel.text = captionText
+        captionLabel.text = if (isCompletion) captionText else CalloutText.shorten(captionText)
+        captionLabel.contentDescription = captionText
         SaarthiFonts.apply(captionLabel, bold = true)
         if (!isCompletion && !whyText.isNullOrBlank()) {
             whyLabel.text = whyText
@@ -856,7 +903,7 @@ class StepCardView(
         refreshFooterStatus()
 
         val speakable = if (!noticeText.isNullOrBlank()) "$captionText. $noticeText" else captionText
-        val stepPrefix = GuidedStrings.stepOf(activeLanguage, currentStepIdx, currentStepTotal)
+        val stepPrefix = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
         announceIfTalkBackChanged("$stepPrefix. $speakable")
     }
 
@@ -868,17 +915,18 @@ class StepCardView(
             }
             isHoldState -> {
                 statusDotBg.setColor(SaarthiOverlayTheme.STATUS_HOLD)
-                statusLabel.text = GuidedStrings.stepOf(activeLanguage, currentStepIdx, currentStepTotal)
+                statusLabel.text = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
             }
             currentVoiceState == AssistantUiState.SPEAKING -> {
                 statusDotBg.setColor(SaarthiOverlayTheme.STATUS_SPEAKING)
-                statusLabel.text = "${GuidedStrings.speakingStatus(activeLanguage)} · $currentStepIdx/$currentStepTotal"
+                statusLabel.text = "${GuidedStrings.speakingStatus(activeLanguage)} · ${StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)}"
             }
             else -> {
                 statusDotBg.setColor(SaarthiOverlayTheme.STATUS_SUCCESS)
-                statusLabel.text = GuidedStrings.guidingStatus(activeLanguage, currentStepIdx, currentStepTotal)
+                statusLabel.text = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
             }
         }
+        refreshDots()
     }
 
     private fun announceIfTalkBackChanged(announcement: String) {

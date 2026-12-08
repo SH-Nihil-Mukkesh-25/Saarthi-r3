@@ -735,3 +735,17 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   It is applied at the single choke point, `OverlayManager.showStep`, for every caller. A valid box is clipped to the safe area. A rejected box means no scrim or ring; the reason is logged, and the callout shows "I can't point to it exactly. Look for it on the screen." (EN/TA/HI), unless a more specific notice or an off-screen arrow applies. Rotation, display-size and font-scale changes already clear the highlight and re-render (`onConfigurationChanged`), so the geometry is validated again.
 - **Verification:** `TargetGeometryValidatorTest` (written first, 7 tests): each rejection reason, the 40% boundary, the keyboard, the clipped valid box. Kotlin 265/265. Guide-only OK.
 - **DONE-UNVERIFIED (phone):** open Settings → "Turn on Wi-Fi", then rotate the phone: the ring should disappear and come back on the row in the new position. Scroll the target half under the status bar: no ring, and the "can't point" line appears.
+
+---
+
+## U10 — Short callout, honest step pill, progress dots — `DONE` (look on phone DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** `overlay/CalloutText.kt`:
+  - **`CalloutText.shorten`:** the on-screen instruction keeps at most `calloutMaxWords` (12) whole words and adds "…". TalkBack (content description) and TTS still get the full sentence.
+  - **`StepPill.label`:** "Step n of N" only when the plan length is fixed (recipe-grounded); live-agent plans can change length, so they show "Step n" (EN/TA/HI). The index is never shown above a known total. Fixes B-11.
+  - **`StepPill.dots`:** done / current / remaining dots for fixed plans of 2–8 steps.
+  - **Card changes:** the caption has a speaker icon (Material volume_up). The footer shows the pill (no more "Guiding you · n/N") and the dots. The TalkBack step announcement uses the same pill.
+  - **Wiring:** `OverlayManager.stepTotalKnown` is set by the service at guidance start (`!liveAgentMode`).
+  - **Pause:** lives in the controls window (U8c) and appears once U11 provides the handler.
+- **Verification:** `CalloutTextTest` (written first, 6 tests): pill wording in 3 languages, known vs unknown total, the clamp, dots, word cut at a boundary, other scripts untouched, the token-driven limit. Kotlin 271/271. Guide-only OK.
+- **DONE-UNVERIFIED (phone):** a recipe task (e.g. "Turn on Wi-Fi") shows "Step 1 of 3" and three dots. A live task in an uncrawled app (e.g. Clock "set an alarm") shows "Step 1" and no dots. A long instruction is cut with "…", but the full sentence is spoken.

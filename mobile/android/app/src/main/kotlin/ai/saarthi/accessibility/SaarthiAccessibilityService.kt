@@ -551,6 +551,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         cancelAllGuidedTimers()
         preparingActive = false
         this.liveAgentMode = liveAgentMode
+        overlayManager.stepTotalKnown = !liveAgentMode
         lastLiveScreenSigSent = null
         lastLiveSpokenKey = null
         latestPxBoundsBySnapshot.clear()
