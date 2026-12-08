@@ -62,6 +62,9 @@ class _SaarthiAppState extends State<SaarthiApp> with WidgetsBindingObserver {
             Locale('hi', 'IN'),
           ],
           theme: SaarthiTheme.light,
+          darkTheme: SaarthiTheme.dark,
+          // Light until every screen reads SaarthiPalette.of(context) (Stage 2); then ThemeMode.system.
+          themeMode: ThemeMode.light,
           initialRoute: '/',
           routes: {
             '/': (context) => const OnboardingScreen(),

@@ -599,3 +599,10 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Date:** 2026-12-08
 - **Summary:** Added `docs/DESIGN_SYSTEM.md` (light/dark tokens, contrast contract, type scale, 8-pt spacing, overlay tokens), `docs/GUIDANCE_CYCLE.md` (10 named cycle states layered additively over the existing GuidanceStateMachine; idle, help and completion-evidence rules) and `docs/OVERLAY_ARCHITECTURE.md` (separate spotlight/callout/controls/orb windows, Android 12 untrusted-touch notes, geometry validation, device checks V1â€“V7). Added the target reference `docs/design/target_ui.png`.
 - **Verification:** documentation only. The Android 12 touch rules and ML Kit script support are cited for re-check on devices (DONE-UNVERIFIED).
+
+---
+
+## U2a â€” Shared design tokens + Flutter light/dark theme â€” `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `mobile/design_tokens.json` (single source: light/dark palette, contrast contract, type 28/22/18/18, 48dp targets, 56dp primary buttons, overlay tokens: scrim 0.45 clamped â‰¤ 0.6, ring 4dp, radius 12, padding 8, idle 15 s). `lib/core/design_tokens.dart` (`SaarthiPalette`, `SaarthiType`, `SaarthiSpace`, `SaarthiRadius`, `SaarthiSize`, `SaarthiMotion.reduced`, `OverlayTokens`). `app_theme.dart` rebuilt on tokens with light and dark themes; buttons â‰¥ 56dp; legacy `SaarthiColors` aliases re-pointed (white on amber 3.16 â†’ `accentInk` 6.9; part of B-15). Dark theme defined but `themeMode` stays light until the Stage 2 screens migrate.
+- **Verification:** failing test first (`test/design_tokens_test.dart`, 9 tests: JSON parity, every contrast pair in both modes, clamp, 56dp at 2.0 text scale) â†’ green. `flutter test` 52/53 (the 1 failure is B-23, the uncommitted preferences edit).

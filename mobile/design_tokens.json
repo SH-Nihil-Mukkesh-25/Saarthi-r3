@@ -1,0 +1,29 @@
+{
+  "_doc": "Single source of truth for docs/DESIGN_SYSTEM.md. Flutter (lib/core/design_tokens.dart) and Kotlin (overlay/SaarthiTokens.kt) must match; both test suites compare against this file.",
+  "light": {
+    "bg": "FBF6F0", "surface": "FFFFFF", "card": "F5E8DA", "ink": "2B1B10", "inkMuted": "6B5444",
+    "primary": "7A3E12", "onPrimary": "FFFFFF", "accent": "F2A93B", "accentInk": "8A4B0F",
+    "success": "1E6B34", "successBg": "E6F4EA", "danger": "9E2A1C", "outline": "8C7262", "divider": "E7D6C6"
+  },
+  "dark": {
+    "bg": "1E1611", "surface": "2A201A", "card": "33271F", "ink": "F7EDE4", "inkMuted": "CDBBAE",
+    "primary": "F0B27A", "onPrimary": "2B1B10", "accent": "F6B651", "accentInk": "F6B651",
+    "success": "7FD39A", "successBg": "1F3A28", "danger": "FF9C8C", "outline": "A08878", "divider": "3E3129"
+  },
+  "contrast": [
+    ["ink", "bg", 4.5], ["ink", "surface", 4.5], ["ink", "card", 4.5],
+    ["inkMuted", "bg", 4.5], ["inkMuted", "surface", 4.5], ["inkMuted", "card", 4.5],
+    ["onPrimary", "primary", 4.5], ["primary", "bg", 4.5], ["primary", "surface", 4.5],
+    ["accentInk", "bg", 4.5], ["accentInk", "card", 4.5],
+    ["success", "successBg", 4.5], ["success", "bg", 4.5], ["danger", "bg", 4.5],
+    ["outline", "bg", 3.0], ["outline", "surface", 3.0]
+  ],
+  "type": { "display": 28, "title": 22, "body": 18, "label": 18 },
+  "size": { "minTarget": 48, "primaryButton": 56 },
+  "radius": { "control": 16, "card": 24, "sheet": 28 },
+  "overlay": {
+    "scrimOpacity": 0.45, "scrimOpacityMax": 0.6, "ringThicknessDp": 4, "ringOutlineDp": 2,
+    "ringCornerRadiusDp": 12, "spotlightPaddingDp": 8, "ringGlowBlurDp": 12, "calloutMaxWords": 12,
+    "idleOfferMs": 15000
+  }
+}
