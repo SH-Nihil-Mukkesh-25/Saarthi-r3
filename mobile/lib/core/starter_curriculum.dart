@@ -245,8 +245,10 @@ class StarterCurriculum {
       items.where((e) => e.tier == tier).toList(growable: false);
 }
 
+/// Skills practiced = finished with a verified result on the phone (U14, fixes B-08).
+/// The old key recorded mere taps, so it is ignored.
 class CurriculumMasteryStore {
-  static const _key = 'saarthi_curriculum_practiced_ids';
+  static const _key = 'saarthi_curriculum_verified_ids';
 
   static Future<Set<String>> loadCompletedIds() async {
     try {
@@ -257,14 +259,15 @@ class CurriculumMasteryStore {
     }
   }
 
-  static Future<Set<String>> markCompleted(String id) async {
+  /// Adds ids that the phone's task log reports as VERIFIED; returns the full practiced set.
+  static Future<Set<String>> addVerified(Set<String> ids) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final current = (prefs.getStringList(_key) ?? const []).toSet()..add(id);
+      final current = (prefs.getStringList(_key) ?? const []).toSet()..addAll(ids);
       await prefs.setStringList(_key, current.toList());
       return current;
     } catch (_) {
-      return {id};
+      return ids;
     }
   }
 }

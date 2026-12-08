@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
+import '../../core/starter_curriculum.dart';
 import '../conversation/chat_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
@@ -33,9 +34,16 @@ class AppShellState extends State<AppShell> {
         if (index == history || index == learn) _refresh++;
       });
 
-  Future<void> _openChat(String prompt) async {
+  Future<void> _openChat(String prompt, {CurriculumTask? task}) async {
+    final lang = appLanguage.value;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ChatScreen(initialPrompt: prompt)),
+      MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(
+          initialPrompt: prompt,
+          curriculumTaskId: task?.id,
+          curriculumTaskTitle: task?.titleFor(lang),
+        ),
+      ),
     );
     if (mounted) setState(() => _refresh++);
   }
@@ -47,7 +55,11 @@ class AppShellState extends State<AppShell> {
       builder: (context, lang, _) {
         final tabs = <Widget>[
           HomeScreen(accessibilityEnabled: widget.accessibilityEnabled, onOpenTab: select),
-          StarterCurriculumScreen(onSelectTask: _openChat),
+          StarterCurriculumScreen(
+            key: ValueKey('learn_$_refresh'),
+            onSelectTask: _openChat,
+            onSelectCurriculumTask: (task, prompt) => _openChat(prompt, task: task),
+          ),
           HistoryScreen(key: ValueKey('history_$_refresh')),
           const PreferencesScreen(),
         ];

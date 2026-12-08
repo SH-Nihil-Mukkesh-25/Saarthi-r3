@@ -1,21 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
-import '../../core/app_theme.dart';
+import '../../core/design_tokens.dart';
+import '../../core/saarthi_bridge.dart';
 import '../../core/starter_curriculum.dart';
 
+/// Learn (U14): the seeded "First 15 Phone Skills" starter set. A skill counts as practiced only
+/// after Saarthi verified the finish on the phone (fixes B-08); opening a skill does not count.
 class StarterCurriculumScreen extends StatefulWidget {
-  const StarterCurriculumScreen({super.key, required this.onSelectTask});
+  const StarterCurriculumScreen({
+    super.key,
+    required this.onSelectTask,
+    this.onSelectCurriculumTask,
+    this.verifiedLoader,
+  });
 
+  /// Opens the skill's prompt (kept for callers that only need the text).
   final ValueChanged<String> onSelectTask;
 
+  /// Preferred: also receives the task, so its id / title travel with the guide (U15 log).
+  final void Function(CurriculumTask task, String prompt)? onSelectCurriculumTask;
+
+  /// Curriculum ids finished with a VERIFIED outcome; defaults to the phone's task log.
+  final Future<Set<String>> Function()? verifiedLoader;
+
   @override
-  State<StarterCurriculumScreen> createState() =>
-      _StarterCurriculumScreenState();
+  State<StarterCurriculumScreen> createState() => _StarterCurriculumScreenState();
 }
 
 class _StarterCurriculumScreenState extends State<StarterCurriculumScreen> {
-  Set<String> _completed = <String>{};
+  Set<String> _practiced = <String>{};
 
   @override
   void initState() {
@@ -23,16 +37,30 @@ class _StarterCurriculumScreenState extends State<StarterCurriculumScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    final ids = await CurriculumMasteryStore.loadCompletedIds();
-    if (!mounted) return;
-    setState(() => _completed = ids);
+  static Future<Set<String>> _verifiedFromPhone() async {
+    final outcomes = await SaarthiBridge.getTaskOutcomes();
+    return {
+      for (final o in outcomes)
+        if (o['outcome'] == 'VERIFIED' && o['taskId'] is String && (o['taskId'] as String).isNotEmpty)
+          o['taskId'] as String,
+    };
   }
 
-  Future<void> _handleTap(CurriculumTask task, AppLanguage lang) async {
-    final updated = await CurriculumMasteryStore.markCompleted(task.id);
-    if (mounted) setState(() => _completed = updated);
-    widget.onSelectTask(task.promptFor(lang));
+  Future<void> _load() async {
+    final verified = await (widget.verifiedLoader ?? _verifiedFromPhone)();
+    final all = await CurriculumMasteryStore.addVerified(verified);
+    if (!mounted) return;
+    setState(() => _practiced = all);
+  }
+
+  void _open(CurriculumTask task, AppLanguage lang) {
+    final prompt = task.promptFor(lang);
+    final withTask = widget.onSelectCurriculumTask;
+    if (withTask != null) {
+      withTask(task, prompt);
+    } else {
+      widget.onSelectTask(prompt);
+    }
   }
 
   @override
@@ -40,112 +68,64 @@ class _StarterCurriculumScreenState extends State<StarterCurriculumScreen> {
     return ValueListenableBuilder<AppLanguage>(
       valueListenable: appLanguage,
       builder: (context, lang, _) {
-        final doneCount = _completed.length;
+        final p = SaarthiPalette.of(context);
+        final doneCount = _practiced.where((id) => StarterCurriculum.items.any((t) => t.id == id)).length;
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              pickLang(
-                lang,
-                en: 'First 15 Phone Skills',
-                ta: 'முதல் 15 ஃபோன் திறன்கள்',
-                hi: 'पहली 15 फ़ोन कलाएँ',
-              ),
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
-            ),
+            title: Text(pickLang(lang,
+                en: 'First 15 Phone Skills', ta: 'முதல் 15 ஃபோன் திறன்கள்', hi: 'पहली 15 फ़ोन कलाएँ')),
           ),
           body: SafeArea(
             top: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: const EdgeInsets.fromLTRB(SaarthiSpace.lg, SaarthiSpace.md, SaarthiSpace.lg, SaarthiSpace.xl),
               children: [
-                Text(
-                  pickLang(
-                    lang,
-                    en: 'Tap any skill to learn it step by step ($doneCount of 15 practiced)',
-                    ta: 'படிப்படியாகக் கற்றுக்கொள்ள எதையும் தட்டவும் ($doneCount / 15 பயிற்சி)',
-                    hi: 'कदम-दर-कदम सीखने के लिए किसी भी कौशल पर दबाएँ ($doneCount / 15 अभ्यास)',
+                // Honest label: this list is seeded, not chosen from the user's own use.
+                Container(
+                  key: const Key('learn_seeded_label'),
+                  padding: const EdgeInsets.all(SaarthiSpace.md),
+                  decoration: BoxDecoration(
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(SaarthiRadius.control),
                   ),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    color: SaarthiColors.inkMuted,
-                    height: 1.4,
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_stories_outlined, color: p.accentInk),
+                      const SizedBox(width: SaarthiSpace.md),
+                      Expanded(
+                        child: Text(
+                          pickLang(lang,
+                              en: 'Starter set: 15 common skills chosen by the Saarthi team, the same for everyone.',
+                              ta: 'தொடக்கத் தொகுப்பு: சாரதி குழு தேர்ந்தெடுத்த 15 பொதுவான திறன்கள், அனைவருக்கும் ஒன்றே.',
+                              hi: 'शुरुआती सेट: सारथी टीम द्वारा चुनी गई 15 आम कलाएँ, सबके लिए एक जैसी।'),
+                          style: TextStyle(fontSize: SaarthiType.body, color: p.ink, height: 1.35),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: SaarthiSpace.md),
+                Text(
+                  pickLang(lang,
+                      en: 'Tap a skill to learn it step by step. $doneCount of 15 practiced.',
+                      ta: 'படிப்படியாகக் கற்க ஒரு திறனைத் தட்டவும். $doneCount / 15 பயிற்சி செய்யப்பட்டது.',
+                      hi: 'कदम-दर-कदम सीखने के लिए किसी कला पर दबाएँ। 15 में से $doneCount का अभ्यास हुआ।'),
+                  style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted, height: 1.4),
+                ),
                 for (final tier in CurriculumTier.values) ...[
                   Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 8),
+                    padding: const EdgeInsets.only(top: SaarthiSpace.lg, bottom: SaarthiSpace.sm),
                     child: Text(
                       StarterCurriculum.tierTitle(tier, lang),
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: SaarthiColors.inkDark,
-                      ),
+                      style: TextStyle(fontSize: SaarthiType.title, fontWeight: SaarthiType.bold, color: p.ink),
                     ),
                   ),
                   for (final task in StarterCurriculum.byTier(tier))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(
-                              color: SaarthiColors.peachBorder),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => _handleTap(task, lang),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 56),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 14),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    _completed.contains(task.id)
-                                        ? Icons.check_circle_rounded
-                                        : Icons.play_circle_outline_rounded,
-                                    color: _completed.contains(task.id)
-                                        ? const Color(0xFF1F6E3C)
-                                        : SaarthiColors.terracotta,
-                                    size: 28,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          task.titleFor(lang),
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w700,
-                                            color: SaarthiColors.inkDark,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          task.appLabel,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            color: SaarthiColors.inkMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(Icons.chevron_right_rounded,
-                                      color: SaarthiColors.inkMuted, size: 26),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    _SkillTile(
+                      task: task,
+                      lang: lang,
+                      practiced: _practiced.contains(task.id),
+                      onTap: () => _open(task, lang),
                     ),
                 ],
               ],
@@ -153,6 +133,71 @@ class _StarterCurriculumScreenState extends State<StarterCurriculumScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SkillTile extends StatelessWidget {
+  const _SkillTile({required this.task, required this.lang, required this.practiced, required this.onTap});
+
+  final CurriculumTask task;
+  final AppLanguage lang;
+  final bool practiced;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SaarthiPalette.of(context);
+    final status = practiced
+        ? pickLang(lang, en: 'Practiced', ta: 'பயிற்சி செய்யப்பட்டது', hi: 'अभ्यास हुआ')
+        : pickLang(lang, en: 'Not yet', ta: 'இன்னும் இல்லை', hi: 'अभी नहीं');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SaarthiSpace.sm),
+      child: Semantics(
+        button: true,
+        label: '${task.titleFor(lang)}, ${task.appLabel}, $status',
+        excludeSemantics: true,
+        child: Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SaarthiRadius.card),
+            side: BorderSide(color: p.outline),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(SaarthiRadius.card),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: SaarthiSize.primaryButton),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: SaarthiSpace.lg, vertical: SaarthiSpace.md),
+                child: Row(
+                  children: [
+                    Icon(
+                      practiced ? Icons.check_circle_rounded : Icons.play_circle_outline_rounded,
+                      color: practiced ? p.success : p.primary,
+                      size: 28,
+                    ),
+                    const SizedBox(width: SaarthiSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(task.titleFor(lang),
+                              style: TextStyle(fontSize: SaarthiType.body, fontWeight: SaarthiType.bold, color: p.ink)),
+                          const SizedBox(height: 2),
+                          Text('${task.appLabel} · $status',
+                              style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: p.inkMuted, size: 26),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

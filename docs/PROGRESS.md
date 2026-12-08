@@ -850,3 +850,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Chat:** sends `taskLabel` (Learn title, else the plan goal, else the first step, ≤ 80 chars) and `taskId` (curriculum id when opened from Learn) with `startGuidance`.
 - **Verification:** `test/history_screen_test.dart` (written first; 5 tests): outcomes in words, privacy note, empty state, clear with confirmation, Tamil, `fromMap` defaults. The shell test now stubs the host channel and expects the new empty-state text. `flutter test` green except B-23.
 - **DONE-UNVERIFIED (phone):** finish "Turn on Wi-Fi", then open History: "Turn on Wi-Fi · Settings · Done · <date>". Start another task and press Stop: a "Stopped" entry appears. Clear history → confirm → the list is empty.
+
+---
+
+## U14 — Learn: seeded starter-set label, practiced only when verified — `DONE` (on phone DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** the Learn tab (`StarterCurriculumScreen`) now:
+  - **Seeded label:** says the list is seeded ("Starter set: 15 common skills chosen by the Saarthi team, the same for everyone.", EN/TA/HI).
+  - **Practiced only when verified (fixes B-08):** tapping a skill only opens it. A skill counts as practiced only when the phone's task log (U15a) has a VERIFIED outcome with that curriculum id; those ids are remembered under a new key. The old key, which recorded mere taps, is ignored.
+  - **Guide labelling:** opening a skill sends its id and title with the guide (`ChatScreen.curriculumTaskId/Title`), so the outcome can be matched to the skill.
+  - **Tiles:** state "Practiced" / "Not yet" in words with an icon, one TalkBack label per tile, palette colours, 18sp text (part of B-15/B-16 for this screen).
+  - **Refresh:** the shell reloads Learn when the tab is opened or a chat returns.
+- **Verification:** `test/learn_screen_test.dart` (written first; 4 tests): seeded label, a tap does not mark practiced (count stays 0, store empty), a verified outcome marks it and persists, old tap marks are ignored. `flutter test` green except B-23.
+- **DONE-UNVERIFIED (phone):** Learn → "Bigger phone text" → back without finishing: still "Not yet". Finish it fully: "Practiced", and the count rises by one.
