@@ -64,9 +64,7 @@ void main() {
   for (final screen in _screens.entries) {
     for (final lang in AppLanguage.values) {
       for (final theme in const ['light', 'dark']) {
-        // Chat still uses fixed light colours; moved to the theme palette in U19b.
-        final pending = screen.key == 'chat' && theme == 'dark';
-        testWidgets('${screen.key} ${lang.name} $theme meets Android a11y guidelines', skip: pending, (tester) async {
+        testWidgets('${screen.key} ${lang.name} $theme meets Android a11y guidelines', (tester) async {
           appLanguage.value = lang;
           final handle = tester.ensureSemantics();
           tester.view.physicalSize = const Size(390, 844) * 3;

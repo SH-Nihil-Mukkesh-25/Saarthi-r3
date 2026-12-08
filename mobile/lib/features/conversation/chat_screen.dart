@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_language.dart';
-import '../../core/app_theme.dart';
 import '../../core/backend_api.dart';
+import '../../core/design_tokens.dart';
 import '../../core/saarthi_bridge.dart';
 import '../../core/settings_store.dart';
 import '../confirm/confirm_policy.dart';
@@ -383,6 +383,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return ValueListenableBuilder<AppLanguage>(
       valueListenable: appLanguage,
       builder: (context, lang, _) {
+        final pal = SaarthiPalette.of(context); // U19b: theme colours so dark mode works.
         final title = pickLang(lang, en: 'Saarthi Chat', ta: 'சாரதி உரையாடல்', hi: 'सारथी चैट');
         final hint = pickLang(
           lang,
@@ -418,10 +419,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           appBar: AppBar(
             title: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 14,
-                  backgroundColor: SaarthiColors.amberGlow,
-                  child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16),
+                  backgroundColor: pal.primary,
+                  child: Icon(Icons.auto_awesome_rounded, color: pal.onPrimary, size: 16),
                 ),
                 const SizedBox(width: 8),
                 // U18: long Tamil/Hindi titles shrink instead of overflowing.
@@ -438,9 +439,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: SaarthiColors.peachSoft,
+                    color: pal.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: SaarthiColors.peachBorder),
+                    border: Border.all(color: pal.divider),
                   ),
                   child: Text(
                     _api.status == BackendStatus.rateLimited
@@ -456,7 +457,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ta: 'விரைவு வழிகாட்டி முறை (AI இப்போது கிடைக்கவில்லை)',
                             hi: 'क्विक गाइड मोड (AI अभी उपलब्ध नहीं है)',
                           ),
-                    style: const TextStyle(fontSize: 15, color: SaarthiColors.inkDark),
+                    style: TextStyle(fontSize: SaarthiType.body, color: pal.ink),
                   ),
                 ),
               if (_isOffline)
@@ -466,13 +467,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: SaarthiColors.cardWarm,
+                    color: pal.surface,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: SaarthiColors.terracotta),
+                    border: Border.all(color: pal.primary),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.wifi_off, color: SaarthiColors.terracotta, size: 28),
+                      Icon(Icons.wifi_off, color: pal.primary, size: 28),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -482,7 +483,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ta: 'இதற்கு இணையம் தேவை. இணைப்பைச் சரிபார்க்கவும்.',
                             hi: 'इसके लिए इंटरनेट चाहिए। कृपया अपना कनेक्शन जाँचें।',
                           ),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: SaarthiType.body, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -511,8 +512,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               child: ActionChip(
                                 materialTapTargetSize: MaterialTapTargetSize.padded,
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                label: Text(p, style: const TextStyle(fontSize: 16)),
-                                backgroundColor: SaarthiColors.cardWarm,
+                                label: Text(p, style: const TextStyle(fontSize: SaarthiType.body)),
+                                backgroundColor: pal.surface,
                                 onPressed: () => _sendMessage(p),
                               ),
                             ),
@@ -559,9 +560,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 top: false,
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(top: BorderSide(color: SaarthiColors.peachBorder)),
+                  decoration: BoxDecoration(
+                    color: pal.surface,
+                    border: Border(top: BorderSide(color: pal.divider)),
                   ),
                   child: Row(
                     children: [
@@ -580,8 +581,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         },
                         icon: Icon(_listening ? Icons.mic : Icons.mic_none),
                         style: IconButton.styleFrom(
-                          backgroundColor: _listening ? SaarthiColors.amberGlow : SaarthiColors.peachSoft,
-                          foregroundColor: _listening ? Colors.white : SaarthiColors.terracotta,
+                          backgroundColor: _listening ? pal.primary : pal.card,
+                          foregroundColor: _listening ? pal.onPrimary : pal.primary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -593,7 +594,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           decoration: InputDecoration(
                             hintText: hint,
                             filled: true,
-                            fillColor: SaarthiColors.creamBg,
+                            fillColor: pal.bg,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: BorderSide.none,
@@ -608,8 +609,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         onPressed: () => _sendMessage(_controller.text),
                         icon: const Icon(Icons.send),
                         style: IconButton.styleFrom(
-                          backgroundColor: SaarthiColors.terracotta,
-                          foregroundColor: Colors.white,
+                          backgroundColor: pal.primary,
+                          foregroundColor: pal.onPrimary,
                         ),
                       ),
                     ],
@@ -642,8 +643,9 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final align = msg.isUser ? Alignment.centerRight : Alignment.centerLeft;
-    final bg = msg.isUser ? SaarthiColors.terracotta : Colors.white;
-    final fg = msg.isUser ? Colors.white : SaarthiColors.inkDark;
+    final pal = SaarthiPalette.of(context);
+    final bg = msg.isUser ? pal.primary : pal.surface;
+    final fg = msg.isUser ? pal.onPrimary : pal.ink;
 
     return Align(
       alignment: align,
@@ -654,12 +656,12 @@ class _MessageBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(18),
-          border: msg.isUser ? null : Border.all(color: SaarthiColors.peachBorder),
+          border: msg.isUser ? null : Border.all(color: pal.divider),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(msg.text, style: TextStyle(color: fg, fontSize: 17)),
+            Text(msg.text, style: TextStyle(color: fg, fontSize: SaarthiType.body)),
             if (msg.plan == null && msg.chips.isNotEmpty && onSelectChip != null) ...[
               const SizedBox(height: 10),
               Wrap(
@@ -670,9 +672,9 @@ class _MessageBubble extends StatelessWidget {
                       (chip) => ActionChip(
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        label: Text(chip, style: const TextStyle(fontSize: 16)),
-                        backgroundColor: SaarthiColors.peachSoft,
-                        side: const BorderSide(color: SaarthiColors.peachBorder),
+                        label: Text(chip, style: const TextStyle(fontSize: SaarthiType.body)),
+                        backgroundColor: pal.card,
+                        side: BorderSide(color: pal.divider),
                         onPressed: () => onSelectChip!(chip),
                       ),
                     )
@@ -688,7 +690,7 @@ class _MessageBubble extends StatelessWidget {
                   ta: 'ஒவ்வொரு படியையும் காட்டுகிறேன்:',
                   hi: 'मैं हर कदम दिखाऊँगा:',
                 ),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: SaarthiType.body),
               ),
               const SizedBox(height: 8),
               ...msg.plan!.steps.asMap().entries.map((entry) {
@@ -701,18 +703,18 @@ class _MessageBubble extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 14,
-                        backgroundColor: SaarthiColors.peachSoft,
+                        backgroundColor: pal.card,
                         child: Text(
                           '$idx',
-                          style: const TextStyle(
-                            fontSize: 15,
+                          style: TextStyle(
+                            fontSize: SaarthiType.body,
                             fontWeight: FontWeight.bold,
-                            color: SaarthiColors.terracotta,
+                            color: pal.primary,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(naturalStepText(step.caption, lang), style: const TextStyle(fontSize: 16, height: 1.35))),
+                      Expanded(child: Text(naturalStepText(step.caption, lang), style: const TextStyle(fontSize: SaarthiType.body, height: 1.35))),
                     ],
                   ),
                 );
@@ -801,6 +803,7 @@ class _OfflinePlansList extends StatelessWidget {
         icon: Icons.camera_alt_outlined,
       ),
     ];
+    final pal = SaarthiPalette.of(context);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -820,11 +823,11 @@ class _OfflinePlansList extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Card(
               key: Key('offline_plan_card_$i'),
-              color: SaarthiColors.cardWarm,
+              color: pal.surface,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: SaarthiColors.peachBorder),
+                side: BorderSide(color: pal.divider),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
@@ -835,8 +838,8 @@ class _OfflinePlansList extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: SaarthiColors.peachSoft,
-                        child: Icon(cards[i].icon, color: SaarthiColors.terracotta, size: 28),
+                        backgroundColor: pal.card,
+                        child: Icon(cards[i].icon, color: pal.primary, size: 28),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -850,12 +853,12 @@ class _OfflinePlansList extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               cards[i].subtitle,
-                              style: const TextStyle(fontSize: 16, color: SaarthiColors.inkMuted),
+                              style: TextStyle(fontSize: SaarthiType.body, color: pal.inkMuted),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.arrow_forward_ios_rounded, color: SaarthiColors.terracotta),
+                      Icon(Icons.arrow_forward_ios_rounded, color: pal.primary),
                     ],
                   ),
                 ),

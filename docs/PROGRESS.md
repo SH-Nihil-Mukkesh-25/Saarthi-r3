@@ -983,3 +983,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Chat in dark mode still uses fixed light-mode colours. Those 3 cases are marked skipped until U19b.
 - The Settings reference images were regenerated because the language chips changed on purpose; I checked settings_ta_light by eye. Golden diff output (`failures/`) is now git-ignored.
 - Flutter: all pass (3 skipped).
+
+---
+
+## U19b — Chat follows the theme, so dark mode is readable (DONE)
+- Chat's 29 fixed light-mode colours are replaced with palette colours:
+  - user bubble: primary with onPrimary text; Saarthi bubble: surface with ink text;
+  - chips: card with divider border;
+  - the mic button while listening: primary with onPrimary, replacing white on amberGlow (B-15, Chat part).
+- Chat text sizes 15–17 sp are raised to 18 sp body (B-16, Chat part).
+- All 6 Chat dark-mode TalkBack cases are now checked and pass. The layout matrix still passes with the larger text.
+- Flutter 424/424.
