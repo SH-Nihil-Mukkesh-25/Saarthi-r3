@@ -7,6 +7,7 @@ import '../../core/app_language.dart';
 import '../../core/app_theme.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
+import '../listening/listening_view.dart';
 
 /// Turns a raw step caption ("⋮ → More options", "Settings") into a friendly instruction
 /// ("Tap the three dots at the top right", "Tap Settings"). Display only.
@@ -329,6 +330,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           pickLang(lang, en: 'Send a photo on WhatsApp', ta: 'WhatsApp-ல் புகைப்படம் அனுப்பு', hi: 'WhatsApp पर फोटो भेजें'),
         ];
 
+        if (_listening) {
+          // U5: full Listening screen while recording or understanding.
+          return Scaffold(
+            body: ListeningView(
+              lang: lang,
+              level: SaarthiBridge.voiceLevel,
+              transcribing: _transcribing,
+              onDone: SaarthiBridge.stopVoiceInput,
+              onCancel: () {
+                setState(() {
+                  _listening = false;
+                  _voiceMode = false;
+                });
+                SaarthiBridge.stopVoiceInput();
+              },
+            ),
+          );
+        }
         return Scaffold(
           appBar: AppBar(
             title: Row(
@@ -371,57 +390,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             hi: 'क्विक गाइड मोड (AI अभी उपलब्ध नहीं है)',
                           ),
                     style: const TextStyle(fontSize: 15, color: SaarthiColors.inkDark),
-                  ),
-                ),
-              if (_listening)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: SaarthiColors.cardWarm,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: SaarthiColors.peachBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.graphic_eq, color: SaarthiColors.amberGlow, size: 28),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _transcribing ? pickLang(lang, en: 'Understanding…', ta: 'புரிந்துகொள்கிறேன்…', hi: 'समझ रहा हूँ…') : pickLang(lang, en: 'Listening… or type below', ta: 'கேட்கிறேன்… அல்லது கீழே தட்டச்சு செய்யவும்', hi: 'सुन रहा हूँ… या नीचे लिखें'),
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                      ),
-                      FilledButton(
-                        key: const Key('voice_done_button'),
-                        onPressed: () async {
-                          // Finish speaking now: the clip is still transcribed.
-                          await SaarthiBridge.stopVoiceInput();
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: SaarthiColors.amberGlow,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(72, 48),
-                        ),
-                        child: Text(
-                          pickLang(lang, en: 'Done', ta: 'முடிந்தது', hi: 'हो गया'),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      IconButton(
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                        tooltip: pickLang(lang, en: 'Close', ta: 'மூடு', hi: 'बंद करें'),
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          setState(() {
-                            _listening = false;
-                            _voiceMode = false;
-                          });
-                          SaarthiBridge.stopVoiceInput();
-                        },
-                      ),
-                    ],
                   ),
                 ),
               if (_isOffline)

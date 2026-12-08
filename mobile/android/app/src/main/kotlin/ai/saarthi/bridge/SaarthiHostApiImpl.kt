@@ -45,8 +45,21 @@ class SaarthiHostApiImpl(
     @Volatile
     private var activeRecorder: VoiceClipRecorder? = null
 
+    private var channel: MethodChannel? = null
+    private var lastLevelSentAt = 0L
+
+    /** Forwards the recorder's mic level to Flutter (Listening waveform), at most ~20 Hz. */
+    private fun sendVoiceLevel(level: Float) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastLevelSentAt < 50L) return
+        lastLevelSentAt = now
+        mainHandler.post { channel?.invokeMethod("onVoiceLevel", level.toDouble()) }
+    }
+
     fun register(engine: FlutterEngine) {
-        MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        val ch = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
+        channel = ch
+        ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "startGuidance" -> {
                     val rawSteps = call.argument<List<Map<String, Any?>>>("steps") ?: emptyList()
@@ -389,13 +402,14 @@ class SaarthiHostApiImpl(
                     // Records one utterance (auto-stops on silence) and returns WAV bytes or null.
                     ttsSpeaker.stop()
                     activeRecorder?.requestStop()
-                    val recorder = VoiceClipRecorder()
+                    val recorder = VoiceClipRecorder(onLevel = ::sendVoiceLevel)
                     activeRecorder = recorder
                     SaarthiAccessibilityService.instance?.setVoiceUiState(AssistantUiState.LISTENING)
                     Thread {
                         val wav = runCatching { recorder.recordUtterance() }.getOrNull()
                         mainHandler.post {
                             if (activeRecorder === recorder) activeRecorder = null
+                            channel?.invokeMethod("onVoiceLevel", 0.0)
                             SaarthiAccessibilityService.instance?.setVoiceUiState(AssistantUiState.COLLAPSED)
                             result.success(wav)
                         }

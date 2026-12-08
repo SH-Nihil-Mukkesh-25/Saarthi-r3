@@ -11,6 +11,7 @@ import 'features/onboarding/onboarding_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   appLanguage.loadSaved();
+  SaarthiBridge.ensureIncomingHandler();
   runApp(const SaarthiApp());
 }
 

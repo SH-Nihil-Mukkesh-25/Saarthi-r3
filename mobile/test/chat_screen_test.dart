@@ -197,7 +197,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The Listening screen (U5) pulses continuously, so pump a fixed time instead of settling.
+    await tester.pump(const Duration(milliseconds: 300));
 
     final doneBtn = find.byKey(const Key('voice_done_button'));
     expect(doneBtn, findsOneWidget);

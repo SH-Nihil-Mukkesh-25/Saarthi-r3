@@ -1,0 +1,234 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/app_language.dart';
+import '../../core/design_tokens.dart';
+
+/// Listening screen (U5): large mic orb with pulsing rings, a live waveform from the phone's mic
+/// level, "Listening…", a hint, and Cancel. Wording is provider-neutral.
+class ListeningView extends StatefulWidget {
+  const ListeningView({
+    super.key,
+    required this.lang,
+    required this.level,
+    required this.transcribing,
+    required this.onCancel,
+    required this.onDone,
+  });
+
+  final AppLanguage lang;
+  final ValueListenable<double> level;
+  final bool transcribing;
+  final VoidCallback onCancel;
+
+  /// Finish speaking now (the clip is still understood). Hidden while transcribing.
+  final VoidCallback onDone;
+
+  @override
+  State<ListeningView> createState() => _ListeningViewState();
+}
+
+class _ListeningViewState extends State<ListeningView> with SingleTickerProviderStateMixin {
+  static const _bars = 28;
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: SaarthiMotion.pulse);
+  final List<double> _levels = List<double>.filled(_bars, 0, growable: true);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.level.addListener(_onLevel);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (SaarthiMotion.reduced(context)) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ListeningView old) {
+    super.didUpdateWidget(old);
+    if (old.level != widget.level) {
+      old.level.removeListener(_onLevel);
+      widget.level.addListener(_onLevel);
+    }
+  }
+
+  void _onLevel() {
+    setState(() {
+      _levels.add(widget.level.value.clamp(0.0, 1.0));
+      if (_levels.length > _bars) _levels.removeAt(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.level.removeListener(_onLevel);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SaarthiPalette.of(context);
+    final lang = widget.lang;
+    final reduced = SaarthiMotion.reduced(context);
+    final title = widget.transcribing
+        ? pickLang(lang, en: 'Understanding…', ta: 'புரிந்துகொள்கிறேன்…', hi: 'समझ रहा हूँ…')
+        : pickLang(lang, en: 'Listening…', ta: 'கேட்கிறேன்…', hi: 'सुन रहा हूँ…');
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(SaarthiSpace.xl),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(height: SaarthiSpace.xxl),
+                  Semantics(
+                    label: title,
+                    liveRegion: true,
+                    child: SizedBox(
+                      key: const Key('listening_orb'),
+                      width: 240,
+                      height: 240,
+                      child: AnimatedBuilder(
+                        animation: _pulse,
+                        builder: (context, _) => CustomPaint(
+                          painter: _OrbRingsPainter(
+                            t: reduced ? 0.0 : _pulse.value,
+                            level: _levels.last,
+                            ring: p.accent,
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: 128,
+                              height: 128,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: p.primary,
+                                boxShadow: [BoxShadow(color: p.accent.withValues(alpha: 0.45), blurRadius: 32)],
+                              ),
+                              child: Icon(Icons.mic_rounded, size: 64, color: p.onPrimary),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: SaarthiSpace.xl),
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      height: 56,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        key: const Key('listening_waveform'),
+                        painter: WaveformPainter(levels: List.unmodifiable(_levels), color: p.primary),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: SaarthiSpace.lg),
+                  Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: SaarthiSpace.sm),
+                  Text(
+                    pickLang(lang,
+                        en: 'Say it in your language…',
+                        ta: 'உங்கள் மொழியில் சொல்லுங்கள்…',
+                        hi: 'अपनी भाषा में बोलिए…'),
+                    style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: SaarthiSpace.xxl),
+                  if (!widget.transcribing)
+                    TextButton(
+                      key: const Key('voice_done_button'),
+                      onPressed: widget.onDone,
+                      child: Text(pickLang(lang, en: "I'm done speaking", ta: 'பேசி முடித்தேன்', hi: 'बोल चुका')),
+                    ),
+                  const SizedBox(height: SaarthiSpace.sm),
+                  OutlinedButton.icon(
+                    key: const Key('listening_cancel'),
+                    onPressed: widget.onCancel,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(200, SaarthiSize.primaryButton),
+                      side: BorderSide(color: p.outline, width: 1.5),
+                    ),
+                    icon: const Icon(Icons.close_rounded),
+                    label: Text(pickLang(lang, en: 'Cancel', ta: 'ரத்து', hi: 'रद्द करें')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Three expanding amber rings; their reach grows with the live level.
+class _OrbRingsPainter extends CustomPainter {
+  _OrbRingsPainter({required this.t, required this.level, required this.ring});
+
+  final double t;
+  final double level;
+  final Color ring;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    const inner = 64.0;
+    final reach = (size.shortestSide / 2 - inner) * (0.55 + 0.45 * level);
+    for (var i = 0; i < 3; i++) {
+      final phase = (t + i / 3) % 1.0;
+      final r = inner + reach * (t == 0 ? (i + 1) / 3 : phase);
+      final alpha = t == 0 ? 0.25 / (i + 1) : (1 - phase) * 0.45;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..color = ring.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OrbRingsPainter old) => old.t != t || old.level != level || old.ring != ring;
+}
+
+/// Bars for the most recent mic levels, newest on the right.
+class WaveformPainter extends CustomPainter {
+  WaveformPainter({required this.levels, required this.color});
+
+  final List<double> levels;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (levels.isEmpty) return;
+    final step = size.width / levels.length;
+    final paint = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(3, step * 0.5);
+    for (var i = 0; i < levels.length; i++) {
+      final h = math.max(4.0, levels[i] * size.height);
+      final x = step * (i + 0.5);
+      canvas.drawLine(Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(WaveformPainter old) => old.levels != levels || old.color != color;
+}

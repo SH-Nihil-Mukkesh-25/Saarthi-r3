@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'app_language.dart';
@@ -5,6 +6,25 @@ import 'app_language.dart';
 /// Typed Dart wrapper over MethodChannel('ai.saarthi/host').
 class SaarthiBridge {
   static const MethodChannel _channel = MethodChannel('ai.saarthi/host');
+
+  /// Live microphone level 0..1 while recording (native `onVoiceLevel`, ~20 Hz). Drives the
+  /// Listening waveform. Provider-neutral: it is the phone's own mic level.
+  static final ValueNotifier<double> voiceLevel = ValueNotifier<double>(0);
+
+  static bool _incomingReady = false;
+
+  /// Registers the handler for native → Dart messages. Safe to call more than once.
+  static void ensureIncomingHandler() {
+    if (_incomingReady) return;
+    _incomingReady = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onVoiceLevel') {
+        final v = (call.arguments as num?)?.toDouble() ?? 0;
+        voiceLevel.value = v.clamp(0.0, 1.0);
+      }
+      return null;
+    });
+  }
 
   static Future<bool> startGuidance({
     required List<Map<String, dynamic>> steps,

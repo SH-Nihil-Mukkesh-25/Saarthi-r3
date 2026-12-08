@@ -644,3 +644,11 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Date:** 2026-12-08
 - **Summary:** `features/shell/app_shell.dart`: `NavigationBar` with Home, Learn (starter curriculum), History, Settings; labels always shown (icon + label, never colour only); `/home` now routes to `AppShell`.
 - **Verification:** `test/app_shell_test.dart`: the four destinations exist; History and Learn tabs switch; no overflow at 2.0 text scale on a 360×640 screen. `flutter test` green except B-23.
+
+---
+
+## U5 — Listening screen with live waveform — `DONE` (live mic waveform on phone DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Summary:** `features/listening/listening_view.dart`: large mic orb with three pulsing amber rings whose reach follows the mic level, a live bar waveform, "Listening…" / "Understanding…", the hint "Say it in your language…", "I'm done speaking" and Cancel (56dp). Provider-neutral wording. Reduce motion gives static rings. ChatScreen shows it full-screen while recording or transcribing (replaces the inline banner). Live level: the existing `VoiceClipRecorder.onLevel` is now forwarded native → Dart as `onVoiceLevel` (≤ 20 Hz, additive message on the existing `ai.saarthi/host` channel; reset to 0 when recording ends) into `SaarthiBridge.voiceLevel`. The STT path is unchanged (VoiceClipRecorder → /v1/voice/transcribe).
+- **Verification:** `test/listening_view_test.dart` (written first, 5 tests): elements present, no Wispr/Groq/Whisper text, waveform follows levels, Tamil + transcribing state, reduce-motion settles, `onVoiceLevel` updates the notifier. The chat Done test now pumps a fixed time (the screen animates). Flutter green except B-23; Kotlin green.
+- **DONE-UNVERIFIED (phone):** tap Ask Saarthi and speak; bars should move with your voice and go flat when you stop; Cancel returns to chat without sending.
