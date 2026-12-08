@@ -994,3 +994,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Chat text sizes 15–17 sp are raised to 18 sp body (B-16, Chat part).
 - All 6 Chat dark-mode TalkBack cases are now checked and pass. The layout matrix still passes with the larger text.
 - Flutter 424/424.
+
+---
+
+## U19c — Overlay TalkBack: where the target is; translated labels (DONE-UNVERIFIED with TalkBack)
+- The spotlight window is hidden from TalkBack (NO_HIDE_DESCENDANTS), so TalkBack users never learned where the target was. Each step's announcement now adds the location in the user's language, e.g. "Step 2 of 4. Tap Chats. at the bottom right of the screen". The location comes from the phone's own bounds for the matched element through `HighlightGate.positionCue`, never from model coordinates. Hold and completion cards add no location.
+- The card's "Move card" button was English-only; it is now translated (`GuidedStrings.moveCardButton`). The guide control buttons (U8) and the orb (U17b) already had translated labels.
+- TalkBackCueTest (4) was written first; it failed to compile until the helper existed. Kotlin 351/351; guide-only OK.
+- Verify on phone with TalkBack on:
+  1. Start the "Bigger phone text" guide.
+  2. When the step card appears, TalkBack reads the step, the instruction and where to tap.
+  3. Swipe to each control (Pause, Repeat, Slower, Help, Stop): each is read in the chosen language.

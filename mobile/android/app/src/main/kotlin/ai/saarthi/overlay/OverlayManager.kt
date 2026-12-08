@@ -581,6 +581,12 @@ class OverlayManager(private val context: Context) {
                     isHold = isHold,
                     isCompletion = isCompletion,
                     whyText = whyText,
+                    targetNorm = targetBoundsPx?.takeIf { !isHold && !isCompletion }?.let { b ->
+                        val d = readDisplayBoundsAndInsets()
+                        val w = d.screenWidth.coerceAtLeast(1f)
+                        val h = d.screenHeight.coerceAtLeast(1f)
+                        listOf(b.left / w, b.top / h, b.right / w, b.bottom / h)
+                    },
                 )
                 if (!isCompletion || onTryYourself == null) {
                     card.bindOptions(options, onOptionSelected)

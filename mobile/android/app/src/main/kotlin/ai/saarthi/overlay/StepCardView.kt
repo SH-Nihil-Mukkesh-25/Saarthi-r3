@@ -67,6 +67,12 @@ object GuidedStrings {
         else -> "🔊 Repeat"
     }
 
+    fun moveCardButton(lang: String): String = when (normalizeLang(lang)) {
+        "ta" -> "அட்டையை நகர்த்து"
+        "hi" -> "कार्ड खिसकाएँ"
+        else -> "Move card"
+    }
+
     fun backButton(lang: String): String = when (normalizeLang(lang)) {
         "ta" -> "↩ பின்னால்"
         "hi" -> "↩ वापस"
@@ -811,8 +817,10 @@ class StepCardView(
         isHold: Boolean = false,
         isCompletion: Boolean = false,
         whyText: String? = null,
+        targetNorm: List<Float>? = null,
     ) {
         activeLanguage = GuidedStrings.normalizeLang(language)
+        moveCardButton.contentDescription = GuidedStrings.moveCardButton(activeLanguage)
         currentStepIdx = stepIndex.coerceAtLeast(1)
         currentStepTotal = stepTotal.coerceAtLeast(1)
         isHoldState = isHold
@@ -904,9 +912,9 @@ class StepCardView(
 
         refreshFooterStatus()
 
-        val speakable = if (!noticeText.isNullOrBlank()) "$captionText. $noticeText" else captionText
         val stepPrefix = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
-        announceIfTalkBackChanged("$stepPrefix. $speakable")
+        // U19c: TalkBack also hears where the target is (the spotlight is hidden from TalkBack).
+        announceIfTalkBackChanged(TalkBackCue.stepAnnouncement(stepPrefix, captionText, noticeText, targetNorm, activeLanguage))
     }
 
     private fun refreshFooterStatus() {
