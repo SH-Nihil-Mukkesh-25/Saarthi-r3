@@ -592,3 +592,10 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - **Summary:** Inspection only, no UI code changed. Added `docs/UI_REBUILD_BASELINE.md` (screens, overlay windows with types/flags, live voice path = Groq Whisper via `/v1/voice/transcribe` and not Wispr, engine reuse map, tests), `docs/UI_AUDIT.md`, `docs/BUGS.md` (B-01..B-23) and `docs/ui_audit/baseline/*.png`.
 - **Verification:** `flutter test` 44/45 (the 1 failure is caused by the uncommitted preferences edit; it passes at HEAD); `:app:testDebugUnitTest` 238/238; `scripts/check_guide_only.sh` OK. Orb-overlap bug B-03 reproduced on the emulator.
 - **Skipped:** full language/font/display/dark matrix (owner asked to defer device testing to the end) â†’ U18.
+
+---
+
+## U1 â€” Design system, guidance cycle and overlay architecture contracts â€” `DONE`
+- **Date:** 2026-12-08
+- **Summary:** Added `docs/DESIGN_SYSTEM.md` (light/dark tokens, contrast contract, type scale, 8-pt spacing, overlay tokens), `docs/GUIDANCE_CYCLE.md` (10 named cycle states layered additively over the existing GuidanceStateMachine; idle, help and completion-evidence rules) and `docs/OVERLAY_ARCHITECTURE.md` (separate spotlight/callout/controls/orb windows, Android 12 untrusted-touch notes, geometry validation, device checks V1â€“V7). Added the target reference `docs/design/target_ui.png`.
+- **Verification:** documentation only. The Android 12 touch rules and ML Kit script support are cited for re-check on devices (DONE-UNVERIFIED).
