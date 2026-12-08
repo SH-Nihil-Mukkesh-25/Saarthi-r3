@@ -862,9 +862,19 @@ class OverlayManager(private val context: Context) {
             strokeWidth = 1.6f * density
         }
 
+        /** Faint wash used only with an off-screen arrow (no target to spotlight). */
         private val scrimPaint = Paint().apply {
             style = Paint.Style.FILL
             color = Color.argb(24, 43, 27, 16)
+        }
+
+        /** U8 spotlight scrim: configurable opacity (default 45%, clamped <= 60%) with a clear cut-out. */
+        private val spotlightScrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val spotlightPath = Path().apply { fillType = Path.FillType.EVEN_ODD }
+
+        init {
+            // The scrim is decoration only: TalkBack must keep exploring the app underneath (V7).
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
         private val glowOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -1175,6 +1185,17 @@ class OverlayManager(private val context: Context) {
                 (cy + pulsedHalfH).coerceAtMost((viewH - edgeMargin).coerceAtLeast(edgeMargin + 1f)),
             )
             val radius = 14f * density
+
+            // 0. Scrim with a fully transparent cut-out around the target (fixes B-02).
+            SpotlightGeometry.compute(mapped, viewW, viewH, density)?.let { spot ->
+                spotlightPath.reset()
+                spotlightPath.addRect(0f, 0f, viewW, viewH, Path.Direction.CW)
+                val c = spot.cutout
+                spotlightPath.addRoundRect(c.left, c.top, c.right, c.bottom, spot.cornerRadiusPx, spot.cornerRadiusPx, Path.Direction.CW)
+                spotlightScrimPaint.color = SpotlightGeometry.scrimColor()
+                canvas.drawPath(spotlightPath, spotlightScrimPaint)
+                goldStrokePaint.strokeWidth = spot.ringStrokePx
+            }
 
             // 1. Warm gold highlight fill + dual-contrast espresso/amber glowing border
             val confidenceAlpha = if (softRing) ai.saarthi.resolve.GuidanceConfig.LOW_CONFIDENCE_RING_ALPHA else 1f
