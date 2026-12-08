@@ -7,6 +7,7 @@ import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/design_tokens.dart';
 import '../../core/saarthi_bridge.dart';
+import '../../core/settings_store.dart';
 import '../conversation/chat_screen.dart';
 import '../history/history_screen.dart';
 import '../language/language_picker.dart';
@@ -168,6 +169,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       _LanguageChip(lang: lang, onTap: () => showLanguagePicker(context)),
                       _StatusChip(lang: lang, ready: !needsSetup),
+                      // U16c: Smart sight is never on silently.
+                      ValueListenableBuilder<SaarthiSettings>(
+                        valueListenable: SettingsStore.current,
+                        builder: (context, s, _) => s.smartSight
+                            ? _SmartSightChip(
+                                lang: lang,
+                                onTap: () => _openTabOrPush(3, const PreferencesScreen()),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ],
                   ),
                   if (needsSetup) ...[
@@ -325,6 +336,51 @@ class _StatusChip extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown on Home while Smart sight is on. Tap opens Settings to turn it off.
+class _SmartSightChip extends StatelessWidget {
+  const _SmartSightChip({required this.lang, required this.onTap});
+
+  final AppLanguage lang;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SaarthiPalette.of(context);
+    return Semantics(
+      button: true,
+      hint: pickLang(lang, en: 'Opens Settings', ta: 'அமைப்புகளைத் திறக்கும்', hi: 'सेटिंग्स खोलता है'),
+      child: Material(
+        color: p.card,
+        shape: StadiumBorder(side: BorderSide(color: p.accentInk.withValues(alpha: 0.4))),
+        child: InkWell(
+          key: const Key('home_smart_sight_chip'),
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: SaarthiSize.minTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SaarthiSpace.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.visibility_outlined, size: 20, color: p.accentInk),
+                  const SizedBox(width: SaarthiSpace.sm),
+                  Flexible(
+                    child: Text(
+                      pickLang(lang, en: 'Smart sight on', ta: 'ஸ்மார்ட் பார்வை இயக்கத்தில்', hi: 'स्मार्ट दृष्टि चालू'),
+                      style: TextStyle(fontSize: SaarthiType.label, fontWeight: SaarthiType.bold, color: p.accentInk),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

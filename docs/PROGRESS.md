@@ -885,3 +885,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   1. Open Settings, turn Smart sight on: a dialog appears. Tap "Not now": the switch stays off.
   2. Turn it on and tap "Turn on". Kill and reopen the app: it is still on.
   3. Server fields are hidden until you tap "Advanced".
+
+---
+
+## U16c — Smart sight indicator; "Always check with me" reaches the confirm step (DONE-UNVERIFIED)
+- Home shows a "Smart sight on" chip (eye icon) while Smart sight is on. Tapping it opens Settings. The chip is hidden while Smart sight is off, and it follows `SettingsStore.current` live.
+- ChatScreen: when the saved "Always check with me before guiding" setting is on, every plan gets the U6 Confirm step.
+- Tests were written first: smart_sight_indicator_test (2) and one new Chat gate test in confirm_test. Flutter 109/109.
+- Note on U16b's size: its commit changed about 595 lines (436 added, 159 removed), over the ~400 guideline. Most of that is the Settings screen being rewritten in place, with the server card moved into Advanced unchanged.
+- Known limitation: the indicator is only on Home and Settings. The guidance overlay itself shows no Smart sight badge.
+- Verify on phone:
+  1. Turn Smart sight on in Settings, then go Home: the "Smart sight on" chip is visible. Tap it: Settings opens.
+  2. Turn on "Always check with me", then ask "open WhatsApp": the "I understood this" screen appears before guidance starts.

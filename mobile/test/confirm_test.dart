@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saarthi/core/app_language.dart';
 import 'package:saarthi/core/app_theme.dart';
 import 'package:saarthi/core/backend_api.dart';
+import 'package:saarthi/core/settings_store.dart';
 import 'package:saarthi/features/confirm/confirm_screen.dart';
 import 'package:saarthi/features/conversation/chat_screen.dart';
 
@@ -130,6 +131,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ConfirmScreen), findsNothing);
       expect(calls, contains('startGuidance'));
+    });
+
+    testWidgets('saved "Always check with me" setting asks even for a clear plan (U16c)', (tester) async {
+      SettingsStore.current.value = const SaarthiSettings(alwaysConfirm: true);
+      addTearDown(() => SettingsStore.current.value = const SaarthiSettings());
+      await tester.pumpWidget(MaterialApp(
+        theme: SaarthiTheme.light,
+        home: ChatScreen(backendApi: _FakeApi(plan())),
+      ));
+      await tester.enterText(find.byType(TextField), 'send a whatsapp message');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfirmScreen), findsOneWidget);
+      expect(calls, isNot(contains('startGuidance')));
     });
   });
 }

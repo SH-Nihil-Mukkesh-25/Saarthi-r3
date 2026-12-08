@@ -7,6 +7,7 @@ import '../../core/app_language.dart';
 import '../../core/app_theme.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
+import '../../core/settings_store.dart';
 import '../confirm/confirm_policy.dart';
 import '../confirm/confirm_screen.dart';
 import '../listening/listening_view.dart';
@@ -272,7 +273,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       _voiceMode = false;
     }
-    final decision = widget.confirmPolicy.decide(plan, utterance: text);
+    // U16c: the saved "Always check with me" setting turns the check on for every plan.
+    final policy = SettingsStore.current.value.alwaysConfirm && !widget.confirmPolicy.alwaysConfirm
+        ? ConfirmPolicy(minConfidence: widget.confirmPolicy.minConfidence, alwaysConfirm: true)
+        : widget.confirmPolicy;
+    final decision = policy.decide(plan, utterance: text);
     if (!decision.confirm) {
       await _launchPlanGuidance(plan);
       return;
