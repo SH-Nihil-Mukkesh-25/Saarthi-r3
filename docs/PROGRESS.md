@@ -806,3 +806,21 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Already present, unchanged:** Pause/Resume and Slower (U11c), Show me again (existing replay), recovery screens (EscalationLadder / BackNavigation).
 - **Verification:** `HelpPolicyTest` (written first, red, then green; 7 tests): the repeat cap, reset per step, help always rephrases, wording in 3 languages, fallback, no digits in help text, reassurance strings. Kotlin 321/321. Guide-only OK.
 - **DONE-UNVERIFIED (phone):** during "Turn on Wi-Fi", tap Repeat three times. The third time you hear "Look for “Network & internet” at the … of the screen", and the box flies again. Tap Help: the same landmark wording. Open a different Settings page: you hear "This screen is different. That's okay. …"
+
+---
+
+## U13 — Verified-only success and gesture hints — `DONE` (device behaviour DONE-UNVERIFIED)
+- **Date:** 2026-12-08
+- **Audit of completion paths:** v2 `Effect.Complete` comes from PathVerifier's goal-post verdict on a settled snapshot. The legacy navigator completes on the final step's postcondition or the expected foreground package. Both are phone evidence and are unchanged. Two paths celebrated without evidence:
+  - a server `COMPLETE` directive;
+  - the green tick drawn on every tap attributed to the target, before any check.
+- **Summary:** `session/CompletionGate.kt` (pure):
+  - **Server `COMPLETE`:** accepted only if the session's goal post also holds on the latest settled snapshot (`PostSpecEvaluator`). Otherwise the guide ends honestly: "I can't confirm it's finished. Please check the screen." (EN/TA/HI), with no praise and no tick. It is shown as a plain card with Stop and auto-dismisses like completion; it is counted as `completed_unverified`.
+  - **Tap tick:** no longer shown on a bare tap. The tick still appears on a verified step advance.
+  - **Gesture hints:** long-press and swipe steps get a plain hint line under the instruction ("Press and hold until something changes." / "Put your finger on the marked area and swipe.", EN/TA/HI) when no recovery or teaching notice is showing.
+  - **Arrows:** the existing scroll-direction arrows and the swipe-back hint are unchanged. No new arrow is drawn for swipe steps, so the hint does not claim one.
+- **Verification:** `CompletionGateTest` (written first, red, then green; 5 tests): verified sources, the server-complete rule (true / false / no goal), no tap tick, honest wording without praise, gesture hints per action. Kotlin 326/326. Guide-only OK.
+- **DONE-UNVERIFIED (phone):**
+  - (1) Tap the highlighted row: no green tick until the next screen is confirmed.
+  - (2) Live task in an uncrawled app: when the backend says done but the goal is not on screen, you see and hear "I can't confirm it's finished…" and no "You did it!".
+  - (3) A long-press recipe step shows "Press and hold…".

@@ -1327,7 +1327,10 @@ class SaarthiAccessibilityService : AccessibilityService() {
             }
             lastClickRecord = ClickAttributor.ClickRecord(attribution, nowMs, settled?.snapshotId ?: 0L)
             count("click:${attribution::class.simpleName}")
-            if (attribution == ClickAttributor.Attribution.TapTarget && highlighted != null) {
+            // U13: a tap on the target is not success; the tick follows a verified advance.
+            if (ai.saarthi.session.CompletionGate.showTickOnTap &&
+                attribution == ClickAttributor.Attribution.TapTarget && highlighted != null
+            ) {
                 overlayManager.showSuccessTick()
             }
         } finally {
@@ -1752,6 +1755,27 @@ class SaarthiAccessibilityService : AccessibilityService() {
             onTryYourself = if (allowPractice) ({ startTryYourselfShadowMode() }) else null,
         )
         speakInLanguage(summary)
+        mainHandler.removeCallbacks(completionDismissRunnable)
+        mainHandler.postDelayed(completionDismissRunnable, COMPLETION_DISMISS_MS)
+    }
+
+    /** U13: the guide ended without proof of the goal: say so plainly, no praise and no tick. */
+    private fun showUnverifiedEnd() {
+        cancelStepTimers()
+        count("completed_unverified")
+        val text = ai.saarthi.session.CompletionGate.unverifiedText(language)
+        overlayManager.showStep(
+            stepIndex = (currentStep + 1).coerceAtMost(steps.size.coerceAtLeast(1)),
+            stepTotal = steps.size.coerceAtLeast(1),
+            captionText = text,
+            targetBoundsPx = null,
+            language = language,
+            isHold = true,
+            onRepeat = { speakInLanguage(text) },
+            onBack = {},
+            onStop = { stopGuidance() },
+        )
+        speakInLanguage(text)
         mainHandler.removeCallbacks(completionDismissRunnable)
         mainHandler.postDelayed(completionDismissRunnable, COMPLETION_DISMISS_MS)
     }
@@ -2531,7 +2555,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val (kbVisible, kbTopPx) = detectKeyboardBounds()
 
         if (cardVisible) {
-            val activeNotice = recoveryNotice ?: TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
+            val activeNotice = recoveryNotice
+                ?: TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
+                ?: ai.saarthi.session.CompletionGate.gestureHint(currentStepSpec.action, language)
             overlayManager.showStep(
                 stepIndex = idx + 1,
                 stepTotal = steps.size,
@@ -2670,7 +2696,23 @@ class SaarthiAccessibilityService : AccessibilityService() {
             }
             is DirectiveDto.Complete -> {
                 completionText = directive.captionText.ifBlank { completionText }
-                showCompletionAndScheduleDismiss()
+                // U13: the server's "complete" counts only if the goal also holds on the phone.
+                val goal = PostSpec.fromJsonString(goalPostJson)
+                val snap = latestSettledSnap
+                val localGoalHolds = if (goal != null && snap != null) {
+                    ai.saarthi.resolve.PostSpecEvaluator.holds(goal, snap)
+                } else {
+                    null
+                }
+                val outcome = ai.saarthi.session.CompletionGate.decide(
+                    ai.saarthi.session.CompletionGate.Source.SERVER_DIRECTIVE,
+                    localGoalHolds,
+                )
+                if (outcome == ai.saarthi.session.CompletionGate.Outcome.VERIFIED) {
+                    showCompletionAndScheduleDismiss()
+                } else {
+                    showUnverifiedEnd()
+                }
             }
             is DirectiveDto.Hold -> {
                 coordinator.onSensitiveHold(true)
