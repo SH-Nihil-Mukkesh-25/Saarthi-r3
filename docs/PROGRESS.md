@@ -749,3 +749,18 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - **Pause:** lives in the controls window (U8c) and appears once U11 provides the handler.
 - **Verification:** `CalloutTextTest` (written first, 6 tests): pill wording in 3 languages, known vs unknown total, the clamp, dots, word cut at a boundary, other scripts untouched, the token-driven limit. Kotlin 271/271. Guide-only OK.
 - **DONE-UNVERIFIED (phone):** a recipe task (e.g. "Turn on Wi-Fi") shows "Step 1 of 3" and three dots. A live task in an uncrawled app (e.g. Clock "set an alarm") shows "Step 1" and no dots. A long instruction is cut with "…", but the full sentence is spoken.
+
+---
+
+## U11a — Guidance cycle and idle policy (pure) — `DONE`
+- **Date:** 2026-12-08
+- **Summary:** `session/GuidanceCycle.kt`: the 10 user-facing states LISTEN → UNDERSTAND → CONFIRM → OPEN → ANALYSE → GUIDE → WAIT → REANALYSE → CONTINUE → COMPLETE, plus IDLE, PAUSED, HELP and STOPPED. It is an additive layer over the existing engine (`GuidanceStateMachine` is unchanged). Disallowed events are refused and leave the state unchanged:
+  - no advance or completion from WAIT without a REANALYSE;
+  - no completion from GUIDE;
+  - nothing happens before confirmation;
+  - PAUSED ignores screen events until Resume, which always re-analyses;
+  - an unverified goal ends STOPPED with `endedUnverified` set (no success animation).
+
+  `IdlePolicy(offerMs)`: one help offer after `idleOfferMs` (15 s) with no relevant activity; then silence until the user acts (which re-arms one offer); nothing while paused. Its only actions are NONE and OFFER_HELP, so it cannot advance or stop.
+- **Process note:** in this task the classes were written just before their tests, not test-first.
+- **Verification:** `GuidanceCycleTest` (37 tests): one per allowed transition, Pause/Help from every active state, Stop from every running state, six forbidden transitions, the unverified ending, and four idle-policy tests. Kotlin green.
