@@ -1,0 +1,21 @@
+12-10 00:27:41.950 13534 13534 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-10 00:27:41.950 13534 13534 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-10 00:27:43.303 13534 13534 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 00:27:43.518 13534 13534 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=1 top=[(1, 1.0), (2, 0.23076923), (3, 0.23076923)] click=None
+12-10 00:27:43.967 13534 13534 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 00:27:44.621 13534 13534 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 00:27:44.831 13534 13534 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=1 top=[(1, 1.0), (2, 0.23076923), (3, 0.23076923)] click=None
+12-10 00:28:47.756 13534 13534 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 00:28:48.428 13534 13534 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 00:28:48.470 13534 13534 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=advance step=2 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=TapTarget
+12-10 00:28:48.562 13534 13534 D SaarthiGuidanceV2: GUIDING->NOT_FOUND reason=target_missing step=2 top=[] click=NONE
+12-10 00:28:48.563 13534 13534 D SaarthiGuidanceV2: NOT_FOUND->ESCALATING reason=ladder:RESETTLE step=2 top=[] click=NONE
+12-10 00:28:49.314 13534 13534 D SaarthiGuidanceV2: ESCALATING->VERIFYING reason=settled step=2 top=[] click=NONE
+12-10 00:28:49.408 13534 13534 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=skip_ahead step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 00:28:49.706 13534 13534 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=3 top=[] click=NONE
+12-10 00:28:50.281 13534 13534 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=3 top=[] click=NONE
+12-10 00:28:50.325 13534 13534 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 00:29:02.596 13534 13534 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=3 top=[] click=NONE
+12-10 00:29:03.646 13534 13534 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=3 top=[] click=NONE
+12-10 00:29:03.708 13534 13534 D SaarthiGuidanceV2: VERIFYING->COMPLETED reason=goal_post step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 00:29:03.709 13534 13534 D SaarthiGuidanceV2: completed pkg=com.android.settings goal={"element_state":{"role":"switch","checked":true,"label_any":["Use Wi-Fi","Wi-Fi","WLAN"]},"package":"com.android.settings"} toggles=[checkbox:=true]

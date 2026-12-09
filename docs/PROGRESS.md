@@ -1612,3 +1612,13 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Build fix (local only): Gradle's JVM download of the NCNN prebuilt timed out (`ConnectException`); the zip was fetched with curl into `~/.gradle/saarthi-cache/` and matched the pinned SHA-256 `62a9edb4…25fc`.
 - Owner decisions recorded: `docs/decisions.md` D12 (Sarvam STT, Sarvam TTS, ElevenLabs TTS, ElevenLabs Scribe STT fallback); roadmap D14 closed.
 - Baseline: [docs/evals/device_runs/baseline_2026-12-09.md](evals/device_runs/baseline_2026-12-09.md). 0 / 6 journeys completed; eight root causes listed there (J1 device shortcut pre-empts the Wi-Fi recipe, English shortcut text, MIUI "WLAN" label, correct tap treated as unknown screen, selected-tab step never verifies, Tamil live text in English, truncated Tamil controls, card covering the target).
+
+---
+
+## Device activation A1.1 — J1 "Turn on Wi-Fi" fixed on the Redmi (English COMPLETE; ta / hi need clean re-runs)
+- Date: 2026-12-10. Branch `voice-upgrade`.
+- Commits: `ad516d6` (Settings on/off requests use the local recipe; shortcut localized; MIUI "WLAN"), `6c5e54e` (Preparing banner hidden before Confirm), `d644a11` (method-channel maps converted recursively: authored steps had been running without `pre` / `post` on the phone, and goals fell back to package-only), `6d24fc3` (Settings `FallbackHome` is not a launcher), `d82ebe6` (checkbox-style switches count as switches).
+- Trust the code over the plan: the baseline's "correct tap treated as unknown screen" (root cause 4) was the bridge bug in `d644a11`, not the verifier.
+- Device result: [docs/evals/device_runs/j1_2026-12-10.md](evals/device_runs/j1_2026-12-10.md). J1-en COMPLETE (goal verified on the phone, `wifi_on=1`). J1-ta and J1-hi reached COMPLETED but are not counted: the input log shows touches the tester did not send.
+- Tests: new `test_plan_state_change.py` (4), `BridgeJsonTest` (2), `LauncherPackagesTest` (1), `MiuiWifiReplayTest` (2). Android `:app:testDebugUnitTest` 518 tests, 0 failures, 1 skipped. `confirm_test.dart` + `chat_screen_test.dart` 25 passed. Full backend `pytest` re-run still to do.
+- Guards: `check_guide_only.sh` OK, `check_secrets.sh` OK.
