@@ -106,17 +106,22 @@ class FusionAndConfidenceTest {
     private fun resolve(label: String, f: EvidenceFuser.Fused) = ConfidenceEvaluator.evaluate(TargetSpecDto(labels = listOf(label)), f)
 
     @Test
-    fun resolvesNodeLessTextInTamilHindiAndEnglish() {
+    fun resolvesVisualControlsLabelledByTamilHindiAndEnglishOcr() {
+        // P4: OCR text alone never authorises a highlight, so each label sits on a visual region.
         val f = EvidenceFuser.fuse(
             o,
             emptyList(),
             listOf(ocr("அமைப்புகள்", 100, 300, 500, 360), ocr("सेटिंग्स", 100, 600, 500, 660), ocr("Display", 100, 900, 500, 960)),
-            emptyList(),
+            listOf(
+                region(80, 290, 520, 370, kind = VisualRegion.Kind.BUTTON),
+                region(80, 590, 520, 670, kind = VisualRegion.Kind.BUTTON),
+                region(80, 890, 520, 970, kind = VisualRegion.Kind.BUTTON),
+            ),
         )
         for ((label, top) in listOf("அமைப்புகள்" to 300f, "सेटिंग्स" to 600f, "display" to 900f)) {
             val r = resolve(label, f)
             assertEquals(label, PerceptionResolution.Status.RESOLVED, r.status)
-            assertEquals(top, r.target!!.boundsPx!!.top)
+            assertEquals(top - 10f, r.target!!.boundsPx!!.top)
             assertEquals(PerceptionResolution.Level.LOCAL_VISUAL, r.level)
             assertTrue(r.target!!.localConfidence >= ConfidenceEvaluator.RESOLVE_MIN)
         }
@@ -136,22 +141,27 @@ class FusionAndConfidenceTest {
     }
 
     @Test
-    fun labelledVisualControlBeatsPlainText() {
+    fun targetTextAlsoVisibleAsPlainTextAbstains() {
         val f = EvidenceFuser.fuse(
             o,
             emptyList(),
             listOf(ocr("Book", 220, 1510, 400, 1570), ocr("Book", 100, 300, 300, 360)),
             listOf(region(200, 1500, 600, 1580, kind = VisualRegion.Kind.BUTTON)),
         )
-        // Both match; button (0.9 weight) vs text-only (0.7): gap ≥ margin → resolves to the button.
+        // P4: the same target text also sits on no candidate → unclear which is meant → abstain.
         val r = resolve("Book", f)
-        assertEquals(PerceptionResolution.Status.RESOLVED, r.status)
-        assertEquals(Interactivity.VISUAL_CONTROL, r.target!!.interactivity)
+        assertEquals(PerceptionResolution.Status.NOT_FOUND, r.status)
+        assertEquals("abstain:uncovered_text", r.reason)
     }
 
     @Test
     fun twoEqualMatchesAreAmbiguousNotGuessed() {
-        val f = EvidenceFuser.fuse(o, emptyList(), listOf(ocr("Share", 100, 300, 400, 360), ocr("Share", 100, 1300, 400, 1360)), emptyList())
+        val f = EvidenceFuser.fuse(
+            o,
+            emptyList(),
+            listOf(ocr("Share", 100, 300, 400, 360), ocr("Share", 100, 1300, 400, 1360)),
+            listOf(region(80, 290, 420, 370, kind = VisualRegion.Kind.BUTTON), region(80, 1290, 420, 1370, kind = VisualRegion.Kind.BUTTON)),
+        )
         val r = resolve("Share", f)
         assertEquals(PerceptionResolution.Status.AMBIGUOUS, r.status)
         assertNull(r.target)
@@ -168,7 +178,12 @@ class FusionAndConfidenceTest {
 
     @Test
     fun lowOcrConfidenceAbstains() {
-        val f = EvidenceFuser.fuse(o, emptyList(), listOf(ocr("Settings", 100, 300, 400, 360, conf = 0.4f)), emptyList())
+        val f = EvidenceFuser.fuse(
+            o,
+            emptyList(),
+            listOf(ocr("Settings", 100, 300, 400, 360, conf = 0.4f)),
+            listOf(region(80, 290, 420, 370, kind = VisualRegion.Kind.BUTTON)),
+        )
         assertEquals("abstain:below_threshold", resolve("Settings", f).reason)
     }
 
@@ -181,10 +196,10 @@ class FusionAndConfidenceTest {
     @Test
     fun accessibilityAndOcrAgreementRaisesConfidence() {
         val agree = EvidenceFuser.fuse(o, listOf(a11y("e0", "Settings", 0.1f, 0.1f, 0.5f, 0.15f)), listOf(ocr("Settings", 150, 250, 500, 350)), emptyList())
-        val ocrOnly = EvidenceFuser.fuse(o, emptyList(), listOf(ocr("Settings", 150, 250, 500, 350)), emptyList())
+        val visualOnly = EvidenceFuser.fuse(o, emptyList(), listOf(ocr("Settings", 150, 250, 500, 350)), listOf(region(120, 230, 520, 370, kind = VisualRegion.Kind.BUTTON)))
         val a = resolve("Settings", agree).target!!.localConfidence
-        val b = resolve("Settings", ocrOnly).target!!.localConfidence
-        assertTrue("agree=$a ocrOnly=$b", a > b)
+        val b = resolve("Settings", visualOnly).target!!.localConfidence
+        assertTrue("agree=$a visualOnly=$b", a > b)
     }
 
     @Test

@@ -8,20 +8,23 @@ import ai.saarthi.overlay.CardPlacement
  *
  * Rules (geometry always device-owned):
  * 1. Accessibility candidates are the base.
- * 2. An OCR line mostly inside an accessibility candidate is attached to it (LOCAL_OCR evidence).
- *    Otherwise, if it sits inside a visual region, it labels that region. Otherwise it becomes a
- *    node-less text candidate.
+ * 2. An OCR line attaches to an accessibility candidate when IoU ≥ [PerceptionThresholds.ocrAttachIou]
+ *    or the line's centre lies inside it (innermost wins) → LOCAL_OCR evidence. Otherwise, the same
+ *    rule against a free visual region labels that region. Otherwise it becomes a TEXT_ONLY
+ *    candidate that is never highlightable ([PerceptionCandidate.isHighlightable]): it is kept only
+ *    so [ConfidenceEvaluator] can abstain when the target text is visible but on no candidate.
  * 3. A visual region overlapping an accessibility candidate: IoU ≥ [ATTACH_IOU] → attached as
  *    LOCAL_VISION evidence; IoU in (DROP_IOU, ATTACH_IOU) → dropped (unclear which control it is);
  *    IoU ≤ [DROP_IOU] → node-less visual candidate (UFO2-style dedup against the structured source).
  * 4. Visual regions are de-duplicated among themselves (keep the higher score at IoU > [NMS_IOU]).
  * 5. Invalid or off-screen boxes are discarded and counted.
+ * Thresholds come from [PerceptionThresholds] (defaults equal the earlier constants).
+ * Provenance per source (accessibility, heuristic visual, OCR, learned detector) is preserved.
  */
 object EvidenceFuser {
-    const val OCR_INSIDE = 0.6f
-    const val ATTACH_IOU = 0.5f
-    const val DROP_IOU = 0.1f
-    const val NMS_IOU = 0.5f
+    val ATTACH_IOU: Float get() = PerceptionThresholds.DEFAULT.visualAttachIou
+    val DROP_IOU: Float get() = PerceptionThresholds.DEFAULT.visualDropIou
+    val NMS_IOU: Float get() = PerceptionThresholds.DEFAULT.nmsIou
 
     data class Stats(
         val ocrAttachedToA11y: Int = 0,
@@ -41,6 +44,7 @@ object EvidenceFuser {
         a11y: List<PerceptionCandidate>,
         ocr: List<OcrLine>,
         visual: List<VisualRegion>,
+        thresholds: PerceptionThresholds = PerceptionThresholds.DEFAULT,
     ): Fused {
         val w = observation.displayWidthPx
         val h = observation.displayHeightPx
@@ -60,7 +64,7 @@ object EvidenceFuser {
         val regions = ArrayList<VisualRegion>()
         var dupes = 0
         for (r in regionsIn.sortedByDescending { it.score }) {
-            if (regions.any { BoxMath.iou(it.boxPx, r.boxPx) > NMS_IOU }) dupes++ else regions += r
+            if (regions.any { BoxMath.iou(it.boxPx, r.boxPx) > thresholds.nmsIou }) dupes++ else regions += r
         }
 
         // 3. Visual vs accessibility.
@@ -70,11 +74,11 @@ object EvidenceFuser {
         for (r in regions) {
             val (idx, best) = bestOverlap(base, r.boxPx)
             when {
-                idx >= 0 && best >= ATTACH_IOU -> {
-                    base[idx] = base[idx].withEvidence(Evidence(EvidenceSource.LOCAL_VISION, r.score, boxPx = r.boxPx))
+                idx >= 0 && best >= thresholds.visualAttachIou -> {
+                    base[idx] = base[idx].withEvidence(Evidence(r.source, r.score, boxPx = r.boxPx))
                     vAttached++
                 }
-                idx >= 0 && best > DROP_IOU -> vDropped++
+                idx >= 0 && best > thresholds.visualDropIou -> vDropped++
                 else -> freeRegions += r
             }
         }
@@ -86,7 +90,7 @@ object EvidenceFuser {
         val ocrOnly = ArrayList<OcrLine>()
         for (line in lines) {
             val host = base.indices
-                .filter { base[it].boundsPx != null && BoxMath.containment(line.boxPx, base[it].boundsPx!!) >= OCR_INSIDE }
+                .filter { base[it].boundsPx != null && ocrAttaches(line.boxPx, base[it].boundsPx!!, thresholds) }
                 .minByOrNull { BoxMath.area(base[it].boundsPx!!) } // innermost
             if (host != null) {
                 base[host] = base[host].withOcr(line)
@@ -94,7 +98,7 @@ object EvidenceFuser {
                 continue
             }
             val region = freeRegions.indices
-                .filter { BoxMath.containment(line.boxPx, freeRegions[it].boxPx) >= OCR_INSIDE }
+                .filter { ocrAttaches(line.boxPx, freeRegions[it].boxPx, thresholds) }
                 .minByOrNull { BoxMath.area(freeRegions[it].boxPx) }
             if (region != null) {
                 regionText.getOrPut(region) { mutableListOf() } += line
@@ -109,13 +113,13 @@ object EvidenceFuser {
             val text = regionText[i]?.sortedBy { it.boxPx.left }
             val label = text?.joinToString(" ") { it.text.trim() }?.takeIf { it.isNotBlank() }
             val prov = buildList {
-                add(Evidence(EvidenceSource.LOCAL_VISION, r.score, boxPx = r.boxPx))
+                add(Evidence(r.source, r.score, boxPx = r.boxPx))
                 text?.forEach { add(Evidence(EvidenceSource.LOCAL_OCR, it.confidence.coerceIn(0f, 1f), text = it.text, boxPx = it.boxPx)) }
             }
             out += PerceptionCandidate(
                 id = "c${observation.frameSeq}-v$i",
                 label = label,
-                sources = if (text.isNullOrEmpty()) setOf(EvidenceSource.LOCAL_VISION) else setOf(EvidenceSource.LOCAL_VISION, EvidenceSource.LOCAL_OCR),
+                sources = if (text.isNullOrEmpty()) setOf(r.source) else setOf(r.source, EvidenceSource.LOCAL_OCR),
                 boundsPx = r.boxPx,
                 ocrText = label,
                 localConfidence = r.score.coerceIn(0f, 1f),
@@ -142,6 +146,14 @@ object EvidenceFuser {
             out,
             Stats(oA11y, oVisual, ocrOnly.size, vAttached, vDropped, dupes, freeRegions.size, invalid),
         )
+    }
+
+    /** OCR text belongs to a box when IoU ≥ threshold or the text centre lies inside the box. */
+    fun ocrAttaches(text: CardPlacement.RectF, box: CardPlacement.RectF, thresholds: PerceptionThresholds): Boolean {
+        val cx = (text.left + text.right) / 2f
+        val cy = (text.top + text.bottom) / 2f
+        val centreInside = cx >= box.left && cx <= box.right && cy >= box.top && cy <= box.bottom
+        return centreInside || BoxMath.iou(text, box) >= thresholds.ocrAttachIou
     }
 
     private fun bestOverlap(cands: List<PerceptionCandidate>, box: CardPlacement.RectF): Pair<Int, Float> {

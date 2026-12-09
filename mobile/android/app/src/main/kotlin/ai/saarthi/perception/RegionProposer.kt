@@ -15,7 +15,15 @@ data class VisualRegion(
     val kind: Kind,
     /** Heuristic prior in 0..0.5; not a probability. */
     val score: Float,
+    /** Which on-device proposer produced the box (heuristic or learned detector); kept as provenance. */
+    val source: EvidenceSource = EvidenceSource.LOCAL_VISION,
 ) {
+    init {
+        require(source == EvidenceSource.LOCAL_VISION || source == EvidenceSource.LOCAL_LEARNED_DETECTOR) {
+            "visual regions come only from on-device proposers"
+        }
+    }
+
     enum class Kind { ICON, BUTTON }
 }
 

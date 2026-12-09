@@ -10,7 +10,11 @@ import ai.saarthi.overlay.CardPlacement
  * on-device detector boxes). Cloud vision may raise [modelSelectionConfidence] on a candidate it was
  * shown, but it can never create a candidate or supply its geometry. The constructor enforces this.
  */
-enum class EvidenceSource { ACCESSIBILITY, LOCAL_OCR, LOCAL_VISION, CLOUD_VISION }
+/**
+ * Provenance of a piece of evidence. LOCAL_VISION = heuristic visual proposer;
+ * LOCAL_LEARNED_DETECTOR = on-device learned UI detector (feature-flagged off by default).
+ */
+enum class EvidenceSource { ACCESSIBILITY, LOCAL_OCR, LOCAL_VISION, LOCAL_LEARNED_DETECTOR, CLOUD_VISION }
 
 /** Why we think the user can interact with this region. */
 enum class Interactivity {
@@ -76,6 +80,15 @@ data class PerceptionCandidate(
             "candidate $id: modelSelectionConfidence out of range"
         }
     }
+
+    /**
+     * OCR alone never authorises a highlight: a candidate is highlightable only when an accessibility
+     * node or an on-device visual proposer backs its geometry.
+     */
+    val isHighlightable: Boolean
+        get() = sources.any {
+            it == EvidenceSource.ACCESSIBILITY || it == EvidenceSource.LOCAL_VISION || it == EvidenceSource.LOCAL_LEARNED_DETECTOR
+        }
 
     /** True when the geometry comes from a device-side source (always the case when [boundsPx] is set). */
     val hasDeviceGeometry: Boolean get() = boundsPx != null

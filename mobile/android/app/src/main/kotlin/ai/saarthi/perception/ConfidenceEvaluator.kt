@@ -13,37 +13,58 @@ import ai.saarthi.resolve.StepResolver
  *   Such regions are only offered to a later, consented selection step (Phase 3).
  * - The winner must carry on-device pixel evidence (OCR or visual); accessibility-only matches stay
  *   StepResolver's decision.
- * - Resolve only when the best score ≥ [RESOLVE_MIN] and no non-overlapping rival is within
- *   [AMBIGUITY_MARGIN]; otherwise AMBIGUOUS (with rivals) or NOT_FOUND (abstain).
+ * - Only highlightable candidates compete ([PerceptionCandidate.isHighlightable]): OCR alone never
+ *   authorises a highlight.
+ * - Uncovered text: when the target text is visible (OCR) but on no highlightable candidate, the
+ *   evaluator abstains instead of picking some other candidate.
+ * - Resolve only when the best score ≥ resolveMin and no non-overlapping rival is within the rival
+ *   margin; otherwise AMBIGUOUS (with rivals) or NOT_FOUND (abstain).
+ * - Text comparison is script-aware ([LabelNormalizer]).
  *
- * The thresholds mirror StepResolver's (0.55 / 0.15) and are UNCALIBRATED placeholders until the
- * genuine-screenshot benchmark exists; they are not accuracy claims.
+ * Thresholds come from [PerceptionThresholds]; the defaults mirror StepResolver's (0.55 / 0.15) and
+ * are UNCALIBRATED placeholders until the genuine-screenshot benchmark exists.
  */
 object ConfidenceEvaluator {
+    /** Compile-time copy of [PerceptionThresholds.resolveMin]'s default (used in const contexts). */
     const val RESOLVE_MIN = 0.55f
-    const val AMBIGUITY_MARGIN = 0.15f
-    const val SAME_TARGET_IOU = 0.3f
-    const val AGREEMENT_BONUS = 0.1f
+    val AMBIGUITY_MARGIN: Float get() = PerceptionThresholds.DEFAULT.rivalMargin
 
     data class Scored(val candidate: PerceptionCandidate, val score: Float)
 
-    fun evaluate(spec: TargetSpecDto, fused: EvidenceFuser.Fused): PerceptionResolution {
+    fun evaluate(
+        spec: TargetSpecDto,
+        fused: EvidenceFuser.Fused,
+        thresholds: PerceptionThresholds = PerceptionThresholds.DEFAULT,
+    ): PerceptionResolution {
         val wanted = (spec.labels + spec.textAny + spec.descAny)
-            .map { StepResolver.normalizeForLocaleMatch(it) }
+            .map { LabelNormalizer.normalize(it) }
             .filter { it.isNotEmpty() }
             .distinct()
         if (wanted.isEmpty()) return abstain("no_target_text")
 
-        val scored = fused.candidates
+        val inScope = fused.candidates
             .filter { it.visible && BoxMath.isValid(it.boundsPx) }
             .filter { spec.packageName == null || it.observation.packageName == spec.packageName }
-            .map { Scored(it, score(it, wanted)) }
+        val scored = inScope
+            .filter { it.isHighlightable }
+            .map { Scored(it, score(it, wanted, thresholds)) }
             .filter { it.score > 0f }
             .sortedByDescending { it.score }
 
+        // Target text visible on screen but on no highlightable candidate: we cannot tell which
+        // control it belongs to, so abstain rather than highlight something else.
+        val uncovered = inScope.any { c ->
+            !c.isHighlightable && c.provenance.any { e ->
+                e.source == EvidenceSource.LOCAL_OCR && !e.text.isNullOrBlank() &&
+                    e.score >= thresholds.ocrMinConfidence &&
+                    textMatch(e.text, wanted) >= thresholds.uncoveredTextMin
+            }
+        }
+        if (uncovered) return abstain("uncovered_text")
+
         if (scored.isEmpty()) return abstain("no_text_match")
         val best = scored[0]
-        if (best.score < RESOLVE_MIN) return abstain("below_threshold")
+        if (best.score < thresholds.resolveMin) return abstain("below_threshold")
         // Level 1 (StepResolver) already judged accessibility-only evidence; Level 2 never overrides it
         // without on-device pixel evidence of its own.
         if (best.candidate.sources.none { it == EvidenceSource.LOCAL_OCR || it == EvidenceSource.LOCAL_VISION }) {
@@ -51,8 +72,8 @@ object ConfidenceEvaluator {
         }
 
         val rivals = scored.drop(1).filter {
-            best.score - it.score < AMBIGUITY_MARGIN &&
-                BoxMath.iou(best.candidate.boundsPx!!, it.candidate.boundsPx!!) < SAME_TARGET_IOU
+            best.score - it.score < thresholds.rivalMargin &&
+                BoxMath.iou(best.candidate.boundsPx!!, it.candidate.boundsPx!!) < thresholds.sameTargetIou
         }
         val runnerUp = scored.drop(1).firstOrNull()?.score ?: 0f
         val margin = best.score - runnerUp
@@ -73,7 +94,11 @@ object ConfidenceEvaluator {
         )
     }
 
-    fun score(c: PerceptionCandidate, wanted: List<String>): Float {
+    fun score(
+        c: PerceptionCandidate,
+        wanted: List<String>,
+        thresholds: PerceptionThresholds = PerceptionThresholds.DEFAULT,
+    ): Float {
         val a11yText = c.provenance.filter { it.source == EvidenceSource.ACCESSIBILITY }.mapNotNull { it.text }
         val ocr = c.provenance.filter { it.source == EvidenceSource.LOCAL_OCR && !it.text.isNullOrBlank() }
 
@@ -82,7 +107,7 @@ object ConfidenceEvaluator {
 
         val textScore = maxOf(a11yMatch * A11Y_WEIGHT, ocrMatch * OCR_WEIGHT)
         if (textScore <= 0f) return 0f
-        val agree = if (a11yMatch > 0f && ocrMatch > 0f) AGREEMENT_BONUS else 0f
+        val agree = if (a11yMatch > 0f && ocrMatch > 0f) thresholds.agreementBonus else 0f
         return ((textScore * interactivityWeight(c.interactivity)) + agree).coerceIn(0f, 1f)
     }
 
@@ -96,7 +121,7 @@ object ConfidenceEvaluator {
 
     /** 1 exact, 0.85 whole-word inside, 0.75 near-exact spelling, else 0. Script-aware word edges. */
     fun textMatch(raw: String, wanted: List<String>): Float {
-        val t = StepResolver.normalizeForLocaleMatch(raw)
+        val t = LabelNormalizer.normalize(raw)
         if (t.isEmpty()) return 0f
         var best = 0f
         for (w in wanted) {

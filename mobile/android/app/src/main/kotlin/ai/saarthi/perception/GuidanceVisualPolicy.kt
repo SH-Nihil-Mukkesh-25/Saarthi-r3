@@ -18,6 +18,9 @@ object GuidanceVisualPolicy {
     enum class Rejection {
         NOT_RESOLVED, ACCESSIBILITY_LEVEL, NO_TARGET, NO_DEVICE_GEOMETRY, AMBIGUOUS, LOW_CONFIDENCE,
         LOW_CLOUD_CONFIDENCE, CLOUD_WITHOUT_LOCAL_EVIDENCE,
+
+        /** P4: OCR text alone never authorises a highlight. */
+        OCR_ONLY,
     }
 
     sealed interface Decision {
@@ -30,6 +33,7 @@ object GuidanceVisualPolicy {
         if (res.level == PerceptionResolution.Level.ACCESSIBILITY) return Decision.Reject(Rejection.ACCESSIBILITY_LEVEL)
         val t = res.target ?: return Decision.Reject(Rejection.NO_TARGET)
         if (!BoxMath.isValid(t.boundsPx)) return Decision.Reject(Rejection.NO_DEVICE_GEOMETRY)
+        if (!t.isHighlightable) return Decision.Reject(Rejection.OCR_ONLY)
         // ConfidenceEvaluator already reports non-overlapping close rivals as AMBIGUOUS (status check above);
         // overlapping duplicates (a label inside its own button) are one target, not ambiguity.
         if (res.alternatives.isNotEmpty()) return Decision.Reject(Rejection.AMBIGUOUS)

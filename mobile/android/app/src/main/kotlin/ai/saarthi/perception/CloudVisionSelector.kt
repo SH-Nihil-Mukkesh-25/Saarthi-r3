@@ -91,14 +91,14 @@ class CloudVisionSelector(
                     it.interactivity == Interactivity.A11Y_ANCESTOR
             }
         }
-        return src.filter { it.visible && BoxMath.isValid(it.boundsPx) && it.observation == fused.observation }
+        return src.filter { it.visible && it.isHighlightable && BoxMath.isValid(it.boundsPx) && it.observation == fused.observation }
             .sortedByDescending { it.localConfidence }
             .take(maxCandidates)
     }
 
     private fun kindOf(c: PerceptionCandidate): String = when {
         EvidenceSource.ACCESSIBILITY in c.sources -> "accessibility"
-        EvidenceSource.LOCAL_VISION in c.sources -> "visual"
+        EvidenceSource.LOCAL_VISION in c.sources || EvidenceSource.LOCAL_LEARNED_DETECTOR in c.sources -> "visual"
         else -> "ocr"
     }
 

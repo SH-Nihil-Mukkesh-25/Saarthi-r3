@@ -27,9 +27,9 @@ enum class StaleReason {
 
 object FreshnessPolicy {
     /** Default maximum age of an observation before its candidates must be re-perceived. */
-    const val DEFAULT_MAX_AGE_MS = 10_000L
+    val DEFAULT_MAX_AGE_MS: Long get() = PerceptionThresholds.DEFAULT.freshnessMaxAgeMs
 
-    private val PIXEL_SOURCES = setOf(EvidenceSource.LOCAL_OCR, EvidenceSource.LOCAL_VISION)
+    private val PIXEL_SOURCES = setOf(EvidenceSource.LOCAL_OCR, EvidenceSource.LOCAL_VISION, EvidenceSource.LOCAL_LEARNED_DETECTOR)
 
     fun check(
         candidate: PerceptionCandidate,

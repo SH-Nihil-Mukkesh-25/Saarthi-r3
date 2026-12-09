@@ -1458,3 +1458,20 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
     - armeabi-v7a APK 20,684,393 B (no baseline measured for this ABI); `libsaarthi_ocr.so` 2,671,312 B.
     - No model files inside either APK.
 - NOT MEASURED: FP32/FP16/INT8 model sizes, latency and CER. They need the converted models (run the converter on a developer machine) and a reviewed eval set. Size target +3 MB arm64 still missed (ceiling +15 MB met); a layer-whitelisted NCNN build is the remaining lever and needs the converted models' layer list.
+
+---
+
+## Visual intelligence P4 — Fusion with OCR (DONE; thresholds uncalibrated)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `2b9b6e7`.
+- Summary:
+  - `PerceptionThresholds` (new): one data class for every perception threshold (resolve min, rival margin, same-target IoU, agreement bonus, uncovered-text match, OCR attach IoU, visual attach/drop IoU, NMS IoU, OCR min confidence, freshness max age). Defaults equal the former constants; range-validated. `EvidenceFuser.fuse` and `ConfidenceEvaluator.evaluate` take it as a parameter. JSON loading and calibration follow in P6.
+  - `EvidenceFuser`: an OCR line attaches to an accessibility candidate, else to a free visual region, when IoU ≥ 0.3 or its centre lies inside (innermost wins); before, containment ≥ 0.6. Unattached lines stay as `TEXT_ONLY` candidates, used only for the uncovered-text check. `VisualRegion.source` carries `LOCAL_VISION` (heuristic) or the new `LOCAL_LEARNED_DETECTOR` into provenance; any other source is rejected.
+  - `PerceptionCandidate.isHighlightable`: true only with accessibility, heuristic-visual or learned-detector evidence. OCR alone never authorises a highlight: `ConfidenceEvaluator` only ranks highlightable candidates, `CloudVisionSelector` only submits highlightable ones, and `GuidanceVisualPolicy` rejects a non-highlightable target with `OCR_ONLY` at every level.
+  - `ConfidenceEvaluator`: new uncovered-text abstain (`abstain:uncovered_text`) when an OCR line with confidence ≥ OCR min confidence matches the target (≥ 0.75) but sits on no highlightable candidate. Close-rival margin and the other thresholds now come from `PerceptionThresholds`.
+  - `LabelNormalizer` (new): script-aware comparison on top of `StepResolver.normalizeForLocaleMatch` (zero-width strip, NFKC→NFC, Latin case-fold). Tamil and Devanagari digits unified to ASCII; Devanagari nukta dropped and chandrabindu folded to anusvara; Tamil ஶ folded to ஸ; final NFC so split Tamil vowel signs equal precomposed ones.
+  - `FreshnessPolicy` treats learned-detector evidence as pixel evidence (overlay contamination check).
+- Behaviour change (required by P4): text found only by OCR no longer resolves a target. Five existing `FusionAndConfidenceTest` cases were updated to the new contract (labels now sit on visual regions; "button vs same text elsewhere" now abstains with `uncovered_text`).
+- Verification:
+  - Android `testDebugUnitTest` 496 tests, 0 failures, 1 skipped (pre-existing). New `OcrFusionTest` 16 cases: agreement, conflict, OCR-only, a11y-only, uncovered text, rival tie, IoU/centre attach, learned-detector provenance, invalid region source, thresholds from config, default thresholds equal former constants, range check, Tamil and Hindi normalisation, Latin case-fold and mixed script, draw policy rejects OCR-only (local and cloud).
+  - `lintDebug` 0 errors; `verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+- NOT MEASURED: effect on recall and false-highlight rate (needs the reviewed dataset; P6/P7).
