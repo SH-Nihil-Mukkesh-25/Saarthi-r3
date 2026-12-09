@@ -1642,3 +1642,23 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - A1 coverage measurement (`overlay_budget_<date>.md`): NOT MEASURED. The phone was in use by someone else, so no device capture was taken.
   - A9 spotlight and D-03 large-font checks on the device.
   - Part B (already-done detection, celebration) and Part C device runs.
+
+## Phase 1b Part B: celebration (code DONE-UNVERIFIED on device)
+- Date: 2026-12-10. Commit `47546d3`.
+- B2:
+  - Confetti in a full-screen non-touchable window, with a small touchable panel: smile, one line, "Show me how again" and Done.
+  - Auto-dismiss after 8 s. Reduced motion shows static confetti. Light and dark themes are supported. TalkBack announces the line once.
+  - Not shown on a sensitive app.
+- Text: 3 lines per language for already-done and for you-did-it (ta/hi NEEDS NATIVE REVIEW). The backend warms the same lines at startup (`startup_lines`), and `test_celebration_lines.py` keeps the backend and phone text in step.
+- B1 (partial):
+  - A completion with no step advanced is recorded as `ALREADY_DONE`. It is a success, not practice, and not counted by the teaching counter.
+  - Mid-guide completion uses the existing per-snapshot goal check.
+  - Still to do: permission-free state probes before the guide starts (Wi-Fi, airplane mode, font scale, brightness), the `already_satisfied` PostSpec and its bridge contract test, verifying "I did it" / "ho gaya", and the live-agent fresh-snapshot check.
+- B3: the single completion path is unchanged (`showCompletionAndScheduleDismiss`).
+- Tests:
+  - `CelebrationTextTest` (7).
+  - `history_screen_test` (+1).
+  - Backend `test_celebration_lines.py` (3), `test_tts_service.py` passing.
+  - Android 539 tests, 0 failures.
+- Guards OK.
+- Device runs (Part C), `gfxinfo`, the TalkBack pass and the A1 coverage table: NOT MEASURED. The phone was in use by someone else.
