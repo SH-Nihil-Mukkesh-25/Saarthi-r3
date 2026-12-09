@@ -653,17 +653,7 @@ class SaarthiHostApiImpl(
         }
     }
 
-    private fun mapToJson(map: Map<String, Any?>): JSONObject {
-        val obj = JSONObject()
-        for ((k, v) in map) {
-            when (v) {
-                null -> obj.put(k, JSONObject.NULL)
-                is List<*> -> obj.put(k, JSONArray(v))
-                else -> obj.put(k, v)
-            }
-        }
-        return obj
-    }
+    private fun mapToJson(map: Map<String, Any?>): JSONObject = BridgeJson.toJson(map)
 
     private fun resolveSettingsIntent(action: String): Intent? {
         SafeIntentShortcuts.resolve(action)?.let { shortcut ->
