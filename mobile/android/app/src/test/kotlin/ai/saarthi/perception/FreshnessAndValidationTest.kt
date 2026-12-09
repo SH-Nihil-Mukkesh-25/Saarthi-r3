@@ -3,8 +3,11 @@ package ai.saarthi.perception
 import ai.saarthi.overlay.CardPlacement
 import ai.saarthi.overlay.TargetGeometryValidator
 import ai.saarthi.perception.PerceptionFixtures.candidate
+import ai.saarthi.perception.PerceptionFixtures.el
 import ai.saarthi.perception.PerceptionFixtures.obs
+import ai.saarthi.perception.SyntheticFrames.box
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -96,5 +99,30 @@ class FreshnessAndValidationTest {
             CardPlacement.RectF(100f, 900f, 500f, 1100f), 1080f, 2400f, CardPlacement.Insets(), snapshotIsCurrent = false,
         )
         assertEquals(TargetGeometryValidator.Result.Invalid(TargetGeometryValidator.Reason.STALE), r)
+    }
+
+    @Test
+    fun staleOcrEvidenceFailsFreshnessCheckAndNeverUpgradesCandidate() {
+        val olderObs = obs(signature = "old_sig", frameSeq = 1L, at = 1_000L)
+        val currentObs = obs(signature = "new_sig", frameSeq = 2L, at = 2_000L)
+        // Candidate has fresh observation, but carries OCR evidence stamped with an older observation.
+        val c = candidate(
+            observation = currentObs,
+            sources = setOf(EvidenceSource.ACCESSIBILITY, EvidenceSource.LOCAL_OCR),
+        ).copy(
+            provenance = listOf(
+                Evidence(EvidenceSource.ACCESSIBILITY, 1f, a11yNodeId = "e0"),
+                Evidence(EvidenceSource.LOCAL_OCR, 0.95f, text = "Old Label", observation = olderObs),
+            ),
+        )
+        assertEquals(Freshness.Stale(StaleReason.SCREEN_CHANGED), FreshnessPolicy.check(c, currentObs, 2_100L))
+
+        // EvidenceFuser drops any OCR line whose observationId belongs to an older frame, so it cannot upgrade an unlabelled node.
+        val a11yNode = AccessibilityCandidates.fromElement(el("e0", text = null, bounds = listOf(0.1f, 0.4f, 0.9f, 0.5f)), currentObs)
+        val staleOcr = OcrLine("Next", box(150, 1000, 400, 1100), 0.96f, observationId = olderObs)
+        val fused = EvidenceFuser.fuse(currentObs, listOf(a11yNode), listOf(staleOcr), emptyList())
+        val fusedCand = fused.candidates.single()
+        assertNull("stale OCR line must never upgrade candidate label", fusedCand.label)
+        assertEquals(setOf(EvidenceSource.ACCESSIBILITY), fusedCand.sources)
     }
 }

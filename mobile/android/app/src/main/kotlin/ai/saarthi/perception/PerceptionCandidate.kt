@@ -45,6 +45,8 @@ data class Evidence(
     /** On-device text (accessibility label or OCR). Stays on the phone. */
     val text: String? = null,
     val boxPx: CardPlacement.RectF? = null,
+    /** Exact frame observation when this evidence came from pixel/OCR analysis. */
+    val observation: ObservationId? = null,
 )
 
 data class PerceptionCandidate(

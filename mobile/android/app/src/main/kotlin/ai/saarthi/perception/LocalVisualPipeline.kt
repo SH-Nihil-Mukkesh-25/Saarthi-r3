@@ -98,8 +98,9 @@ class LocalVisualPipeline(
         }
         // Pixel evidence inherits the frame's observation (incl. overlay contamination) so freshness can reject it.
         val obs = current.copy(overlayInFrame = frame.observation.overlayInFrame)
+        val linesForObs = lines.map { it.copy(observationId = obs) }
         val tf = clockNs()
-        val fused = EvidenceFuser.fuse(obs, a11y.map { it.copy(observation = obs) }, lines, regions, thresholds)
+        val fused = EvidenceFuser.fuse(obs, a11y.map { it.copy(observation = obs) }, linesForObs, regions, thresholds)
         val fusionNs = clockNs() - tf
         return Analysis(
             Availability.AVAILABLE,
@@ -124,7 +125,16 @@ class LocalVisualPipeline(
         if (scripts.isNotEmpty() && wanted.isEmpty()) return emptyList<OcrLine>() to OcrFailure.UNSUPPORTED_SCRIPT
         return try {
             when (val r = engine.recognize(frame, wanted)) {
-                is OcrResult.Success -> r.lines.filter { BoxMath.isValid(it.boxPx) } to null
+                is OcrResult.Success -> {
+                    if (r.observationId != null && r.observationId != frame.observation) {
+                        emptyList<OcrLine>() to OcrFailure.TIMEOUT
+                    } else {
+                        val validLines = r.lines.filter {
+                            BoxMath.isValid(it.boxPx) && (it.observationId == null || it.observationId == frame.observation)
+                        }
+                        validLines to null
+                    }
+                }
                 is OcrResult.Failure -> emptyList<OcrLine>() to r.reason
             }
         } catch (e: Exception) {

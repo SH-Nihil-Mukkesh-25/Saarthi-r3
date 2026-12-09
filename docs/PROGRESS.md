@@ -1533,3 +1533,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Backend: `ruff check app/vision tests/vision` clean; `mypy --strict app/vision` clean (6 source files); `pytest tests/vision -q` 20 passed (updated coordinate abstain expectations + new nested coord & prompt-injection tests).
   - Android `:app:testDebugUnitTest` 510 tests (88 classes), 0 failures, 1 skipped (pre-existing). New `OcrRedactionCoverageTest`: 3 tests (solid opaque fill over non-candidate boxes, fail closed on OCR timeout/stale observation/low confidence, `PpOcrV5Engine.verifiedForRedaction = false` + consent OFF -> zero upload).
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+
+---
+
+## Visual intelligence P9 — OCR observation freshness & postcondition check (DONE)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `0f0b001`.
+- Summary:
+  - Surgical edits only:
+    - `Evidence` (`PerceptionCandidate.kt`) now carries optional `observation: ObservationId?`; `EvidenceFuser` stamps every fused `LOCAL_OCR` evidence entry with its `OcrLine.observationId` and drops any `OcrLine` whose `observationId` does not match the fusion observation.
+    - `LocalVisualPipeline.runOcr`: drops all lines (or mismatched lines) when `OcrResult.Success.observationId` differs from `frame.observation`.
+    - `FreshnessPolicy.check`: validates every `LOCAL_OCR` evidence `observation` against `current` and `nowMs` (including overlay contamination), ensuring stale OCR evidence rejects the candidate.
+- Verification:
+  - Android `:app:testDebugUnitTest` 511 tests (88 classes), 0 failures, 1 skipped (pre-existing). `FreshnessAndValidationTest` 11 passed (added regression test: stale OCR evidence fails `FreshnessPolicy.check` and is dropped by `EvidenceFuser` so it never upgrades an unlabelled node); `PathVerifierTest` 11 passed; all postcondition tests in suite passed.
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.

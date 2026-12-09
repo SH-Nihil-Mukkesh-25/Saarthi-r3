@@ -52,8 +52,12 @@ object EvidenceFuser {
 
         val base = a11y.filter { it.observation == observation }.toMutableList()
 
-        // Clean inputs.
+        // Clean inputs (drop any OCR line belonging to a stale/different observation).
         val lines = ocr.mapNotNull { line ->
+            if (line.observationId != null && line.observationId != observation) {
+                invalid++
+                return@mapNotNull null
+            }
             BoxMath.clipToScreen(line.boxPx, w, h)?.let { line.copy(boxPx = it) } ?: run { invalid++; null }
         }
         val regionsIn = visual.mapNotNull { r ->
@@ -93,7 +97,7 @@ object EvidenceFuser {
                 .filter { base[it].boundsPx != null && ocrAttaches(line.boxPx, base[it].boundsPx!!, thresholds) }
                 .minByOrNull { BoxMath.area(base[it].boundsPx!!) } // innermost
             if (host != null) {
-                base[host] = base[host].withOcr(line)
+                base[host] = base[host].withOcr(line, observation)
                 oA11y++
                 continue
             }
@@ -114,7 +118,17 @@ object EvidenceFuser {
             val label = text?.joinToString(" ") { it.text.trim() }?.takeIf { it.isNotBlank() }
             val prov = buildList {
                 add(Evidence(r.source, r.score, boxPx = r.boxPx))
-                text?.forEach { add(Evidence(EvidenceSource.LOCAL_OCR, it.confidence.coerceIn(0f, 1f), text = it.text, boxPx = it.boxPx)) }
+                text?.forEach {
+                    add(
+                        Evidence(
+                            EvidenceSource.LOCAL_OCR,
+                            it.confidence.coerceIn(0f, 1f),
+                            text = it.text,
+                            boxPx = it.boxPx,
+                            observation = it.observationId ?: observation,
+                        ),
+                    )
+                }
             }
             out += PerceptionCandidate(
                 id = "c${observation.frameSeq}-v$i",
@@ -138,7 +152,15 @@ object EvidenceFuser {
                 localConfidence = line.confidence.coerceIn(0f, 1f),
                 interactivity = Interactivity.TEXT_ONLY,
                 observation = observation,
-                provenance = listOf(Evidence(EvidenceSource.LOCAL_OCR, line.confidence.coerceIn(0f, 1f), text = line.text, boxPx = line.boxPx)),
+                provenance = listOf(
+                    Evidence(
+                        EvidenceSource.LOCAL_OCR,
+                        line.confidence.coerceIn(0f, 1f),
+                        text = line.text,
+                        boxPx = line.boxPx,
+                        observation = line.observationId ?: observation,
+                    ),
+                ),
             )
         }
         return Fused(
@@ -173,11 +195,17 @@ object EvidenceFuser {
     private fun PerceptionCandidate.withEvidence(e: Evidence): PerceptionCandidate =
         copy(sources = sources + e.source, provenance = provenance + e)
 
-    private fun PerceptionCandidate.withOcr(line: OcrLine): PerceptionCandidate = copy(
+    private fun PerceptionCandidate.withOcr(line: OcrLine, observation: ObservationId): PerceptionCandidate = copy(
         sources = sources + EvidenceSource.LOCAL_OCR,
         ocrText = listOfNotNull(ocrText, line.text).joinToString(" "),
         // An accessibility node without text gets its label from OCR (device-side).
         label = label ?: line.text.trim().ifEmpty { null },
-        provenance = provenance + Evidence(EvidenceSource.LOCAL_OCR, line.confidence.coerceIn(0f, 1f), text = line.text, boxPx = line.boxPx),
+        provenance = provenance + Evidence(
+            EvidenceSource.LOCAL_OCR,
+            line.confidence.coerceIn(0f, 1f),
+            text = line.text,
+            boxPx = line.boxPx,
+            observation = line.observationId ?: observation,
+        ),
     )
 }

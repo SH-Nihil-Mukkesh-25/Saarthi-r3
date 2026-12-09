@@ -41,7 +41,16 @@ object FreshnessPolicy {
         if (candidate.sources.any { it in PIXEL_SOURCES } && seen.overlayInFrame) {
             return Freshness.Stale(StaleReason.OVERLAY_CONTAMINATED)
         }
-        return compare(seen, current, nowMs, maxAgeMs)
+        val baseFreshness = compare(seen, current, nowMs, maxAgeMs)
+        if (baseFreshness is Freshness.Stale) return baseFreshness
+        for (ev in candidate.provenance) {
+            if (ev.source == EvidenceSource.LOCAL_OCR && ev.observation != null) {
+                if (ev.observation.overlayInFrame) return Freshness.Stale(StaleReason.OVERLAY_CONTAMINATED)
+                val ocrFreshness = compare(ev.observation, current, nowMs, maxAgeMs)
+                if (ocrFreshness is Freshness.Stale) return ocrFreshness
+            }
+        }
+        return Freshness.Fresh
     }
 
     /** Compares two observations; exposed so callers can decide whether to re-perceive at all. */
