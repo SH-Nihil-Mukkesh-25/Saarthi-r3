@@ -74,7 +74,7 @@ Target phones: Redmi Note 9 Pro Max, Android 12 (API 31, overlay-free capture pa
 
 To reach the visual path, guide to a target whose accessibility node is missing or unlabelled, so the escalation ladder reaches its VISION rung.
 
-- [ ] **D-39 (4.5):** a VISION-rung screenshot contains no Saarthi pixels (no scrim, ring, card, controls or bubble). *Needs the Phase 5c debug capture tool, which is not approved yet. Until then: NOT MEASURED.*
+- [ ] **D-39 (4.5):** a VISION-rung screenshot contains no Saarthi pixels (no scrim, ring, card, controls or bubble). *Use the Phase 5c debug capture tool (`eval/perception/README.md` §2) on a debug build: capture several guided screens on Android 11–13 and inspect each PNG. NOT MEASURED until done.*
 - [ ] **D-40 (4.5):** record the screen (`adb shell screenrecord /sdcard/d40.mp4`) through a VISION rung. Count the frames in which Saarthi's overlay is invisible. Note the duration in ms and whether an older person would notice it.
 - [ ] **D-41 (4.5):** tap Saarthi's Pause and Repeat buttons repeatedly while a capture runs. Note how many taps were lost. A lost tap must never trigger anything in the target app.
 - [ ] **D-42 (4):** with Smart sight on, reach the VISION rung on a screen that blocks screenshots (a test-account banking login, or any `FLAG_SECURE` screen). Guidance halts with the sensitive-screen message.

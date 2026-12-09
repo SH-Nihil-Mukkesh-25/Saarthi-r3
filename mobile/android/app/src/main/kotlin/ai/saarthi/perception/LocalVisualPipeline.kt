@@ -13,12 +13,14 @@ import ai.saarthi.overlay.CardPlacement
  *   regions and accessibility still fuse, so the result degrades instead of failing.
  * - An unchanged frame (same screen identity and pixel hash) reuses the previous OCR/regions and is
  *   only re-fused against the current observation.
- * Not yet called by the accessibility service (guidance wiring is Phase 4).
+ * Called by the accessibility service at the VISION rung (Phase 4).
+ * Phase 5c: [Analysis] carries per-stage durations (numbers only) for the debug timing tool.
  */
 class LocalVisualPipeline(
     private val ocr: OcrEngine?,
     private val proposer: RegionProposer,
     private val sdkInt: Int,
+    private val clockNs: () -> Long = System::nanoTime,
 ) {
     enum class Availability { AVAILABLE, API_TOO_OLD, NO_FRAME, INVALID_FRAME, FRAME_STALE }
 
@@ -28,6 +30,10 @@ class LocalVisualPipeline(
         /** Null when OCR ran successfully (or was not attempted because the frame was unavailable). */
         val ocrFailure: OcrFailure? = null,
         val reusedPreviousFrame: Boolean = false,
+        /** Stage durations in nanoseconds; 0 when the stage did not run (e.g. a reused frame). */
+        val ocrNs: Long = 0L,
+        val detectorNs: Long = 0L,
+        val fusionNs: Long = 0L,
     )
 
     private data class CacheKey(
@@ -70,13 +76,19 @@ class LocalVisualPipeline(
         val lines: List<OcrLine>
         val regions: List<VisualRegion>
         val failure: OcrFailure?
+        var ocrNs = 0L
+        var detectorNs = 0L
         if (hit != null) {
             lines = hit.lines
             regions = hit.regions
             failure = hit.failure
         } else {
+            val t0 = clockNs()
             val (ocrLines, ocrFailure) = runOcr(frame, scripts)
+            val t1 = clockNs()
             val proposals = runCatching { proposer.propose(frame, ocrLines.map { it.boxPx }) }.getOrDefault(emptyList())
+            ocrNs = t1 - t0
+            detectorNs = clockNs() - t1
             lines = ocrLines.map { it.copy(boxPx = scale(it.boxPx, frame, current)) }
             regions = proposals.map { it.copy(boxPx = scale(it.boxPx, frame, current)) }
             failure = ocrFailure
@@ -85,8 +97,18 @@ class LocalVisualPipeline(
         }
         // Pixel evidence inherits the frame's observation (incl. overlay contamination) so freshness can reject it.
         val obs = current.copy(overlayInFrame = frame.observation.overlayInFrame)
+        val tf = clockNs()
         val fused = EvidenceFuser.fuse(obs, a11y.map { it.copy(observation = obs) }, lines, regions)
-        return Analysis(Availability.AVAILABLE, fused, failure, reusedPreviousFrame = hit != null)
+        val fusionNs = clockNs() - tf
+        return Analysis(
+            Availability.AVAILABLE,
+            fused,
+            failure,
+            reusedPreviousFrame = hit != null,
+            ocrNs = ocrNs,
+            detectorNs = detectorNs,
+            fusionNs = fusionNs,
+        )
     }
 
     /** Adapter for [PerceptionCoordinator]: resolves only when local evidence is sufficient, otherwise defers. */

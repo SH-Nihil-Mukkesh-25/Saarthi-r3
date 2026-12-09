@@ -26,6 +26,7 @@ class OverlayFreeCapture<T>(
     private val discard: (T) -> Unit,
     private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     private val commitTimeoutMs: Long = DEFAULT_COMMIT_TIMEOUT_MS,
+    private val clockNs: () -> Long = System::nanoTime,
 ) {
     /** One overlay window root. [key] identifies it across calls (identity of the view). */
     interface HideableRoot {
@@ -61,6 +62,14 @@ class OverlayFreeCapture<T>(
 
     val isActive: Boolean get() = active
 
+    /**
+     * Phase 5c: how long the last finished session kept at least one overlay root transparent, in ns
+     * (hide to restore). Null while a session runs, or when the last session hid nothing.
+     */
+    var lastTransparentNs: Long? = null
+        private set
+    private var hiddenAtNs = 0L
+
     fun start(onDone: (Outcome<T>) -> Unit) {
         if (active) {
             onDone(Outcome.Failed(FailReason.BUSY))
@@ -68,6 +77,7 @@ class OverlayFreeCapture<T>(
         }
         active = true
         finished = false
+        lastTransparentNs = null
         this.onDone = onDone
         cancelWatchdog = scheduler.postDelayed(timeoutMs) { finish(Outcome.Failed(FailReason.TIMEOUT)) }
 
@@ -78,6 +88,7 @@ class OverlayFreeCapture<T>(
             return
         }
         val saved = ArrayList<Pair<HideableRoot, Float>>(toHide.size)
+        hiddenAtNs = clockNs()
         try {
             for (r in toHide) {
                 saved += r to r.alpha
@@ -152,6 +163,7 @@ class OverlayFreeCapture<T>(
         for ((root, alpha) in hidden) {
             runCatching { root.alpha = alpha }
         }
+        if (hidden.isNotEmpty()) lastTransparentNs = clockNs() - hiddenAtNs
         hidden = emptyList()
         active = false
         val cb = onDone

@@ -16,7 +16,9 @@ import ai.saarthi.perception.ObservationId
 import ai.saarthi.perception.OverlayFreeCapture
 import ai.saarthi.overlay.AndroidCaptureScheduler
 import ai.saarthi.perception.PerceptionCoordinator
+import ai.saarthi.perception.PerceptionDiagnostics
 import ai.saarthi.perception.PerceptionResolution
+import ai.saarthi.perception.PerceptionStageTimings
 import ai.saarthi.perception.PixelFrame
 import ai.saarthi.perception.StaleReason
 import ai.saarthi.settings.NativeSettings
@@ -148,6 +150,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
         private const val LADDER_STEP_MIN_INTERVAL_MS = 1200L
         /** Android 11–13: overlay-free captures (brief overlay transparency) allowed per guidance step. */
         private const val MAX_HIDE_CAPTURES_PER_STEP = 3
+        private const val CAPTURE_ROUTE_WINDOW = "window"
+        private const val CAPTURE_ROUTE_OVERLAY_FREE = "overlay_free"
         const val MAX_SCAN_NODES = 600
 
         /**
@@ -3493,16 +3497,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val redacted = redactForBackend(snap) ?: return
         if (redacted.isSensitive) return
         val step = currentStep
-        // API 34+: screenshot of the app window only (our overlays excluded). Below 34 the display
-        // screenshot goes through OverlayFreeCapture (overlays made transparent, verified, restored);
-        // any uncertainty there yields no pixels at all.
-        val appWindowId = if (Build.VERSION.SDK_INT >= 34) {
-            windows.firstOrNull {
-                it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == snap.packageName
-            }?.id
-        } else {
-            null
-        }
+        val appWindowId = appWindowIdFor(snap)
         if (appWindowId == null) {
             if (hideCaptureStep != step) {
                 hideCaptureStep = step
@@ -3518,8 +3513,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
         visualPerceptionInFlight = true
         val gen = ++visualGen
         val obs = observationFor(snap, overlayInFrame = false)
+        // Phase 5c: stage timings only in debuggable builds with the debug tool's sink installed.
+        val timingSink = PerceptionDiagnostics.timingSink?.takeIf { isDebuggable() }
+        val route = if (appWindowId != null) CAPTURE_ROUTE_WINDOW else CAPTURE_ROUTE_OVERLAY_FREE
+        var transparentNs: Long? = null
+        val tRequest = System.nanoTime()
         val callback = object : TakeScreenshotCallback {
             override fun onSuccess(screenshot: ScreenshotResult) {
+                val tCaptured = System.nanoTime()
                 val hw = screenshot.hardwareBuffer
                 val bmp = Bitmap.wrapHardwareBuffer(hw, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
                 hw.close()
@@ -3528,16 +3529,43 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     return
                 }
                 serviceScope.launch(Dispatchers.Default) {
+                    var analysisRef: LocalVisualPipeline.Analysis? = null
+                    var tPixels = 0L
+                    var tAnalyzed = 0L
                     val res = runCatching {
+                        val tCopy = System.nanoTime()
                         val px = IntArray(bmp.width * bmp.height)
                         bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
                         val frame = PixelFrame(bmp.width, bmp.height, px, obs)
                         bmp.recycle()
+                        tPixels = System.nanoTime() - tCopy
                         val a11y = AccessibilityCandidates.fromSnapshot(redacted, obs)
                         val analysis = visualPipeline.analyze(frame, a11y, obs, now(), emptySet())
+                        analysisRef = analysis
+                        tAnalyzed = System.nanoTime()
                         val cloud = analysis.fused?.let { buildCloudStage(it, frame, step) }
                         PerceptionCoordinator(visualPipeline.stageFor(analysis), cloud).resolve(spec, redacted, obs, cachedOemFamily)
                     }.onFailure { if (!bmp.isRecycled) bmp.recycle() }.getOrNull()
+                    val analysis = analysisRef
+                    if (timingSink != null && res != null && analysis != null) {
+                        val tDone = System.nanoTime()
+                        runCatching {
+                            timingSink(
+                                PerceptionStageTimings(
+                                    captureRoute = route,
+                                    captureMs = PerceptionStageTimings.ms(tCaptured - tRequest),
+                                    transparentMs = transparentNs?.let(PerceptionStageTimings::ms),
+                                    pixelCopyMs = PerceptionStageTimings.ms(tPixels),
+                                    ocrMs = PerceptionStageTimings.ms(analysis.ocrNs),
+                                    detectorMs = PerceptionStageTimings.ms(analysis.detectorNs),
+                                    fusionMs = PerceptionStageTimings.ms(analysis.fusionNs),
+                                    resolveMs = PerceptionStageTimings.ms(tDone - tAnalyzed),
+                                    totalMs = PerceptionStageTimings.ms(tDone - tRequest),
+                                    reusedFrame = analysis.reusedPreviousFrame,
+                                ),
+                            )
+                        }
+                    }
                     withContext(Dispatchers.Main) {
                         visualPerceptionInFlight = false
                         if (gen != visualGen || step != currentStep || !sessionActive || res == null) return@withContext
@@ -3551,21 +3579,125 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) haltForSecureScreenshot() else count("visual:screenshot_failed")
             }
         }
+        captureCleanScreen(
+            appWindowId,
+            callback,
+            onTransparentNs = { transparentNs = it },
+            onDropped = { reason ->
+                visualPerceptionInFlight = false
+                count("visual:$reason")
+            },
+        )
+    }
+
+    /** API 34+: the app window holding [snap]'s package, captured without Saarthi's overlays. Null below 34. */
+    private fun appWindowIdFor(snap: ScreenSnapshot): Int? = if (Build.VERSION.SDK_INT >= 34) {
+        windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == snap.packageName
+        }?.id
+    } else {
+        null
+    }
+
+    /**
+     * The production capture path, shared by guidance and the Phase 5c debug tool.
+     * API 34+ with [appWindowId]: screenshot of the app window only (our overlays excluded). Otherwise the display
+     * screenshot goes through OverlayFreeCapture (overlays made transparent, verified, restored); any uncertainty
+     * there yields no pixels: [onDropped] gets a counter suffix and [callback] is not called.
+     * [onTransparentNs] reports how long the overlay was transparent, just before a clean result is delivered.
+     */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun captureCleanScreen(
+        appWindowId: Int?,
+        callback: TakeScreenshotCallback,
+        onTransparentNs: (Long?) -> Unit,
+        onDropped: (String) -> Unit,
+    ) {
         if (appWindowId != null && Build.VERSION.SDK_INT >= 34) {
             takeScreenshotOfWindow(appWindowId, mainExecutor, callback)
-        } else {
-            overlayFreeCapture().start { outcome ->
-                when (outcome) {
-                    is OverlayFreeCapture.Outcome.Clean -> callback.onSuccess(outcome.result)
-                    is OverlayFreeCapture.Outcome.Failed ->
-                        if (outcome.reason == OverlayFreeCapture.FailReason.SCREENSHOT_FAILED) {
-                            callback.onFailure(outcome.errorCode ?: ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
-                        } else {
-                            visualPerceptionInFlight = false
-                            count("visual:overlay_free_${outcome.reason.name.lowercase()}")
-                        }
+            return
+        }
+        val capture = overlayFreeCapture()
+        capture.start { outcome ->
+            when (outcome) {
+                is OverlayFreeCapture.Outcome.Clean -> {
+                    onTransparentNs(capture.lastTransparentNs)
+                    callback.onSuccess(outcome.result)
+                }
+                is OverlayFreeCapture.Outcome.Failed ->
+                    if (outcome.reason == OverlayFreeCapture.FailReason.SCREENSHOT_FAILED) {
+                        callback.onFailure(outcome.errorCode ?: ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
+                    } else {
+                        onDropped("overlay_free_${outcome.reason.name.lowercase()}")
+                    }
+            }
+        }
+    }
+
+    /** Phase 5c: one frame from the production capture path plus the Redactor-masked snapshot of the same screen. */
+    class PerceptionDebugCapture(
+        val bitmap: Bitmap,
+        /** Every text and description passed through [Redactor.redactText]. */
+        val redactedSnapshot: ScreenSnapshot,
+        val captureRoute: String,
+        val captureMs: Double,
+        val transparentMs: Double?,
+    )
+
+    /**
+     * Phase 5c debug capture tool entry point (called only from the debug source set). Debuggable builds only;
+     * refuses sensitive screens and secure windows, never runs while guidance perception is in flight, and is
+     * never called by production code. Result is delivered on the main thread; the caller owns the bitmap.
+     */
+    fun capturePerceptionFrameForDebug(onResult: (PerceptionDebugCapture?, String) -> Unit) {
+        if (!isDebuggable()) {
+            onResult(null, "not_debuggable")
+            return
+        }
+        mainHandler.post {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                onResult(null, "api_too_old")
+                return@post
+            }
+            val snap = latestSettledSnap
+            val redacted = snap?.let(::redactForBackend)
+            val reason = when {
+                snap == null -> "no_snapshot"
+                redacted == null -> "not_redactable"
+                redacted.isSensitive -> "sensitive_screen"
+                visualPerceptionInFlight -> "busy"
+                else -> null
+            }
+            if (reason != null || snap == null) {
+                onResult(null, reason ?: "no_snapshot")
+                return@post
+            }
+            val appWindowId = appWindowIdFor(snap)
+            val route = if (appWindowId != null) CAPTURE_ROUTE_WINDOW else CAPTURE_ROUTE_OVERLAY_FREE
+            var transparentNs: Long? = null
+            val tRequest = System.nanoTime()
+            val callback = object : TakeScreenshotCallback {
+                override fun onSuccess(screenshot: ScreenshotResult) {
+                    val captureMs = PerceptionStageTimings.ms(System.nanoTime() - tRequest)
+                    val hw = screenshot.hardwareBuffer
+                    val bmp = Bitmap.wrapHardwareBuffer(hw, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                    hw.close()
+                    if (bmp == null) {
+                        onResult(null, "bitmap_failed")
+                        return
+                    }
+                    val masked = snap.redactedForFixture(Redactor::redactText)
+                    onResult(
+                        PerceptionDebugCapture(bmp, masked, route, captureMs, transparentNs?.let(PerceptionStageTimings::ms)),
+                        "ok",
+                    )
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    onResult(null, if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) "secure_window" else "screenshot_failed")
                 }
             }
+            captureCleanScreen(appWindowId, callback, onTransparentNs = { transparentNs = it }, onDropped = { onResult(null, it) })
         }
     }
 

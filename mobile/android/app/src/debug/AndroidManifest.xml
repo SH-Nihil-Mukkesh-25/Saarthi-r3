@@ -27,5 +27,16 @@
                 <action android:name="ai.saarthi.debug.GUIDANCE_PANEL_OFF" />
             </intent-filter>
         </receiver>
+        <!-- Visual intelligence Phase 5c: perception capture + stage timings (debug only). -->
+        <receiver
+            android:name="ai.saarthi.debug.PerceptionCaptureRecorder"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ai.saarthi.debug.PERCEPTION_CAPTURE" />
+                <action android:name="ai.saarthi.debug.PERCEPTION_TIMINGS_ON" />
+                <action android:name="ai.saarthi.debug.PERCEPTION_TIMINGS_OFF" />
+                <action android:name="ai.saarthi.debug.PERCEPTION_CLEAR" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

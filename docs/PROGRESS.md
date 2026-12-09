@@ -1363,3 +1363,25 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - No accuracy, latency, memory, battery or installed-size figure exists yet. They need the owner's genuine dataset and device time.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
 - Commit: the commit that adds this entry ("phase 5 evaluation tooling").
+
+## Visual intelligence Phase 5 (part 2) — Evaluation tooling 5c, 5e (DONE in code and tests; device behaviour DONE-UNVERIFIED; no figures measured)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `81166a9`. Owner instruction: "build fully complete till the end". Roadmap §5.5 resolved with the recommended options: debug-only capture tool storing genuine screenshots in app-private storage; stage timings debug-only; 5e included, developer machine only.
+- 5c — production code (small, inert in release):
+  - `perception/PerceptionStageTimings.kt`: timing record and `PerceptionDiagnostics.timingSink` (null by default; only the debug tool sets it).
+  - `LocalVisualPipeline`: `Analysis` carries `ocrNs`, `detectorNs`, `fusionNs` (0 for OCR and detector on a reused frame). Injectable clock.
+  - `OverlayFreeCapture`: `lastTransparentNs` (hide to restore). Injectable clock.
+  - `SaarthiAccessibilityService`: capture branch extracted into `captureCleanScreen` + `appWindowIdFor`, shared by guidance and the debug tool, behaviour unchanged. `runLocalPerception` emits timings only when `isDebuggable()` and a sink is installed. New `capturePerceptionFrameForDebug`: debuggable builds only; refuses no snapshot, sensitive screens, secure windows and a busy capture; returns the bitmap and a `Redactor`-masked snapshot.
+- 5c — debug source set: `debug/PerceptionCaptureRecorder.kt`, registered in `src/debug/AndroidManifest.xml`. Actions `PERCEPTION_CAPTURE` (PNG + masked snapshot JSON + draft manifest item), `PERCEPTION_TIMINGS_ON` / `_OFF` (`timings.jsonl`), `PERCEPTION_CLEAR`. Output in app-private `files/perception_eval/`. Usage in `eval/perception/README.md` §2.
+- 5c — release guard: `verifyNoTeachModeInRelease` also forbids `PerceptionCaptureRecorder` and `PERCEPTION_CAPTURE` in main/release sources.
+- 5e — `eval/perception/prelabel_omniparser.py`: adds OmniParser `icon_detect_v3` proposals that do not overlap existing controls (IoU > 0.10), drops any `review`, refuses non-v3 weights and dataset folders inside the repository, no download, no `trust_remote_code`, torch imported only at run time (not a project dependency). Real-weights input/output handling is UNVERIFIED.
+- Tests executed:
+  - Android `testDebugUnitTest`: 462 test cases, 0 failures (new: `PerceptionTimingTest` 4, `PerceptionCaptureRecorderTest` 3). `verifyNoTeachModeInRelease` OK.
+  - `lintDebug`: only the pre-existing `GestureBackNavigation` error in `LauncherActivity`; no new errors.
+  - Backend `tests/eval_perception`: 20 passed (5 new); `ruff` and `mypy` clean.
+  - `check_guide_only.sh`: OK. `check_secrets.sh`: OK.
+- Release proof (arm64, `flutter build apk --release --split-per-abi --target-platform android-arm64`):
+  - Size: 20,326,813 B with this change, and 20,326,813 B for `81166a9` built in a temporary worktree with the same toolchain. Delta 0 B.
+  - The earlier figure 19,528,232 B (Phase 4.5) is not comparable: the mobile main sources are identical between `843daf0` and `81166a9`, so the +798,581 B is toolchain drift, not code.
+  - The release dex and manifest contain none of: `SaarthiPerceptionEval`, `saarthi.perception_capture.v1`, `perception_eval`, `PERCEPTION_CAPTURE`, `not_debuggable`, `ai.saarthi.debug`. R8 removes the unused debug entry point.
+- Not done (needs the owner, a device or data): genuine dataset capture, labelling and review; D-39 … D-47 on the Redmi; latency, memory, battery and installed-size figures; OCR decision D1/D16; calibration; cloud activation and legal review; native-speaker review.
+- Commit: the commit that adds this entry ("phase 5 evaluation tooling 5c, 5e").

@@ -43,7 +43,7 @@ NOT MEASURED. No emulator run has taken place.
 
 | Check | Phone / Android | Runs | Result |
 |---|---|---|---|
-| D-39 no Saarthi pixels in capture | | | NOT MEASURED (needs Phase 5c tool) |
+| D-39 no Saarthi pixels in capture | | | NOT MEASURED (5c tool built; needs a device run) |
 | D-40 flicker duration | | | NOT MEASURED |
 | D-41 swallowed taps | | | NOT MEASURED |
 | D-42 secure-screen halt | | | NOT MEASURED |
@@ -52,7 +52,7 @@ NOT MEASURED. No emulator run has taken place.
 | D-45 memory (TOTAL PSS), battery | | | NOT MEASURED |
 | D-46 installed size | | | NOT MEASURED |
 | D-47 API 26–29 accessibility-only | | | NOT MEASURED |
-| Per-stage latency (screenshot, transparent time, pixel copy, detector, fusion, total) | | | NOT MEASURED (needs Phase 5c timings) |
+| Per-stage latency (screenshot, transparent time, pixel copy, detector, fusion, total) | | | NOT MEASURED (5c timings built; needs a device run) |
 
 ## 5. Build size
 

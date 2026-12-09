@@ -1,6 +1,6 @@
 # Saarthi Visual Intelligence — Master Roadmap
 
-Status of this document: **documentation only**. It records what was built (Phases 0–4, 2A and the Android 11–13 follow-up), what is known and unknown, and what remains. **Phase 5 and every item in sections 6–9 are UNAPPROVED.** Nothing here authorises implementation.
+Status of this document: **documentation only**. It records what was built (Phases 0–4, 2A and the Android 11–13 follow-up), what is known and unknown, and what remains. **Phase 5 tooling (5a–5e) was approved and built on 2026-12-09; every item in sections 6–9 remains UNAPPROVED.** Nothing here authorises further implementation.
 
 Snapshot: branch `voice-upgrade`, HEAD `843daf0` (2026-12-09).
 Sources:
@@ -65,7 +65,8 @@ No item is device-verified: **no physical device or emulator run has taken place
 | Phase 3 — cloud vision foundation | `5cff552` | 2026-12-09 | 36 files, +2,781 / −37. |
 | Phase 4 — guidance integration | `03fa73c` | 2026-12-09 | 4 files, +431 / −18. |
 | Android 11–13 overlay-free capture (follow-up, "Phase 4.5" in PROGRESS) | `843daf0` | 2026-12-09 | 6 files, +546 / −7. |
-| Phase 5 — evaluation | — | — | **Planned only; UNAPPROVED.** |
+| Phase 5 — evaluation tooling 5a, 5b, 5d | `81166a9` | 2026-12-09 | Approved by the owner ("STAR IMPLEMENTING"). Tooling only; no measured figures. |
+| Phase 5 — evaluation tooling 5c, 5e | see `docs/PROGRESS.md` | 2026-12-09 | Owner: "build fully complete till the end"; §5.5 recommended choices applied. Tooling only; no measured figures. |
 
 Base before visual work: `97e4fa9`. Voice commits `537250a`, `fbaed00`, `68ee271`, `8e44dcc`, `2ac9007` precede it and are frozen scope.
 
@@ -318,9 +319,9 @@ Privacy boundaries: Smart sight is on-device only. Cloud Vision is separate, OFF
 
 ---
 
-## 5. Phase 5 — Evaluation roadmap (original plan; UNAPPROVED)
+## 5. Phase 5 — Evaluation roadmap (tooling approved and built 2026-12-09)
 
-This is Phase 5 of the **original five-phase plan** (`docs/VISUAL_INTELLIGENCE_PLAN.md` §13). It is evaluation, not new capability. Status: **REQUIRES APPROVAL**.
+This is Phase 5 of the **original five-phase plan** (`docs/VISUAL_INTELLIGENCE_PLAN.md` §13). It is evaluation, not new capability. Status: **tooling IMPLEMENTED; measurements NOT MEASURED** (need the genuine dataset and a device).
 
 ### 5.1 Metrics (from the plan)
 
@@ -341,11 +342,11 @@ Results must be separated: automated, emulator, synthetic, genuine screenshots, 
 
 | Package | Content | Status |
 |---|---|---|
-| 5a | `eval/perception/README.md` (protocol: consent, test accounts, exclusions, storage outside Git, review); `manifest.schema.json`; `validate_manifest.py` + pytest (refuses image paths inside the repo) | PROPOSED · REQUIRES APPROVAL |
-| 5b | Test-source `PerceptionMetrics.kt` (+ unit tests) and `PerceptionEvalTest.kt`: runs over a dataset dir given by environment variable (outside the repo), writes `metrics.json` there, skips when unset; a small committed synthetic set proves the harness | PROPOSED · REQUIRES APPROVAL |
-| 5c | Debug-only `ai.saarthi.debug.PERCEPTION_CAPTURE` broadcast: production capture path, saves a lossless screenshot + Redactor-masked snapshot + timings to app-private `files/perception_eval/`, `adb pull` then `--clear`; debug-only stage timings (screenshot, transparent duration, pixel copy, detector, fusion, total) | PROPOSED · REQUIRES APPROVAL |
-| 5d | `docs/DEVICE_CHECKS.md` D-39…D-46 (no overlay pixels, flicker, swallowed taps, secure halt, capture cap, stale drop on scroll/rotation, memory, battery, installed size); `docs/evals/PERCEPTION_EVAL.md` template with every cell NOT MEASURED | PROPOSED · REQUIRES APPROVAL |
-| 5e | Offline OmniParser v3 pre-labelling script on a developer machine (never shipped) | PROPOSED · DEFERRED unless approved |
+| 5a | `eval/perception/README.md` (protocol: consent, test accounts, exclusions, storage outside Git, review); `manifest.schema.json`; `validate_manifest.py` + pytest (refuses image paths inside the repo) | IMPLEMENTED, TESTED (`81166a9`) |
+| 5b | Test-source `PerceptionMetrics.kt` (+ unit tests) and `PerceptionEvalTest.kt`: runs over a dataset dir given by environment variable (outside the repo), writes `metrics.json` there, skips when unset; a small committed synthetic set proves the harness | IMPLEMENTED, TESTED (`81166a9`) |
+| 5c | Debug-only `ai.saarthi.debug.PERCEPTION_CAPTURE` broadcast: production capture path, saves a lossless screenshot + Redactor-masked snapshot + timings to app-private `files/perception_eval/`, `adb pull` then `--clear`; debug-only stage timings (screenshot, transparent duration, pixel copy, detector, fusion, total) | IMPLEMENTED, TESTED (JVM); device behaviour NOT MEASURED |
+| 5d | `docs/DEVICE_CHECKS.md` D-39…D-46 (no overlay pixels, flicker, swallowed taps, secure halt, capture cap, stale drop on scroll/rotation, memory, battery, installed size); `docs/evals/PERCEPTION_EVAL.md` template with every cell NOT MEASURED | IMPLEMENTED (`81166a9`) |
+| 5e | Offline OmniParser v3 pre-labelling script on a developer machine (never shipped) | IMPLEMENTED, TESTED (fake detector); real-weights I/O UNVERIFIED |
 
 ### 5.3 Datasets
 
@@ -363,7 +364,12 @@ Results must be separated: automated, emulator, synthetic, genuine screenshots, 
 - `PERCEPTION_EVAL.md` committed with honest NOT MEASURED cells.
 - Genuine-data numbers are added only after the owner captures and labels the dataset.
 
-### 5.5 Pending Phase 5 decisions (REQUIRES APPROVAL)
+### 5.5 Phase 5 decisions
+
+Resolved 2026-12-09 by the owner's instruction "build fully complete till the end", applying the recommended options: (1) yes, app-private and debug-only; (3) 5e included, developer machine only; (4) timings debug-only. (2) The private dataset folder is the owner's choice; the README uses `D:\saarthi-eval-private\perception\` as an example.
+
+Original questions:
+
 
 1. The debug-only capture tool storing genuine screenshots temporarily in app-private storage.
 2. The private dataset directory location.
@@ -435,7 +441,7 @@ These are **not** part of the original five-phase plan. Each would need its own 
 
 ### 8.3 Approval checkpoints (in order)
 
-1. Approve Phase 5 scope (5a–5d, 5e optional) and its four decisions (§5.5).
+1. ~~Approve Phase 5 scope (5a–5d, 5e optional) and its four decisions (§5.5).~~ Done 2026-12-09.
 2. After the genuine dataset and device checks: review the Phase 5 report.
 3. Decide the OCR option (D1) and the verification criterion (D16).
 4. Approve each PROPOSED workstream separately (P-A … P-F).

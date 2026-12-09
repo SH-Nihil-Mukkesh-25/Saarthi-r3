@@ -98,6 +98,9 @@ tasks.register("verifyNoTeachModeInRelease") {
             "ai.saarthi.debug",
             "SnapshotRecorder",
             "GuidanceDebugPanel",
+            // Debug-only perception capture tool (writes genuine screenshots; Phase 5c).
+            "PerceptionCaptureRecorder",
+            "PERCEPTION_CAPTURE",
         )
         val roots = listOf(
             file("src/main"),
