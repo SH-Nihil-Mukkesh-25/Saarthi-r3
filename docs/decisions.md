@@ -132,3 +132,13 @@ Decisions are recorded here when a spike or check forces a choice that affects t
 
 
 
+
+### D12 — Owner approval of voice providers (closes roadmap D14 `APPROVAL NOT RECORDED`)
+
+**Date:** 2026-12-09  
+**Context:** The architecture audit and `docs/SAARTHI_VISUAL_INTELLIGENCE_MASTER_ROADMAP.md` row D14 recorded `APPROVAL NOT RECORDED` for the Groq→Sarvam STT and ElevenLabs changes on `voice-upgrade`.  
+**Decision:**
+1. The owner's request of 2026-12-09 reads: "Set up and activate Sarvam STT, Sarvam TTS and ElevenLabs TTS". This records owner approval of exactly three providers: **Sarvam STT**, **Sarvam TTS**, **ElevenLabs TTS**.
+2. On 2026-12-09 the owner, asked "Approve ElevenLabs Scribe as an STT fallback, or restrict ElevenLabs to TTS only?", answered **"Approve Scribe fallback"**. ElevenLabs Scribe STT therefore stays second in the default `STT_PROVIDER_ORDER=sarvam,elevenlabs`.
+3. No other provider is approved by this entry. Wispr is not approved and is not integrated.  
+**Consequence:** Roadmap D14 is closed for these four uses only. DPDP / cross-border review (roadmap D15) is still open and is not affected.

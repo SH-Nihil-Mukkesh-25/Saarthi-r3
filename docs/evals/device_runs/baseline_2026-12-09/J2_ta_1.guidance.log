@@ -1,0 +1,8 @@
+12-09 23:39:22.619 26848 26848 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-09 23:39:22.619 26848 26848 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-09 23:39:23.894 26848 26848 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:39:24.488 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (0, 0.3), (2, 0.3)] click=None
+12-09 23:39:24.977 26848 26848 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-09 23:39:25.853 26848 26848 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:39:26.417 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (0, 0.3), (2, 0.3)] click=None
+12-09 23:39:42.396 26848 26848 D SaarthiGuidanceV2: GUIDING->ABORTED reason=user_stop step=1 top=[] click=NONE

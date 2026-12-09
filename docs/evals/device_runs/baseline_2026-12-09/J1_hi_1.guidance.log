@@ -1,0 +1,20 @@
+12-09 23:35:38.667 26848 26848 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=0 top=[] click=NONE
+12-09 23:35:38.667 26848 26848 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=0 top=[] click=NONE
+12-09 23:35:39.709 26848 26848 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:35:39.741 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=0 top=[(0, 0.8)] click=None
+12-09 23:35:39.965 26848 26848 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=0 top=[] click=NONE
+12-09 23:35:40.658 26848 26848 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:35:40.692 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=0 top=[(0, 0.8)] click=None
+12-09 23:35:51.255 26848 26848 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=0 top=[] click=NONE
+12-09 23:35:51.255 26848 26848 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=0 top=[] click=NONE
+12-09 23:35:52.605 26848 26848 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:35:52.637 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=0 top=[(0, 0.8)] click=None
+12-09 23:35:52.882 26848 26848 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=0 top=[] click=NONE
+12-09 23:35:53.606 26848 26848 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:35:53.638 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=0 top=[(0, 0.8)] click=None
+12-09 23:36:01.046 26848 26848 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=0 top=[] click=NONE
+12-09 23:36:02.099 26848 26848 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:36:02.110 26848 26848 D SaarthiGuidanceV2: VERIFYING->RECOVER_BACK reason=unknown_screen step=0 top=[(0, 0.3)] click=TapOther
+12-09 23:36:02.874 26848 26848 D SaarthiGuidanceV2: RECOVER_BACK->VERIFYING reason=settled step=0 top=[] click=NONE
+12-09 23:36:02.894 26848 26848 D SaarthiGuidanceV2: VERIFYING->HOLD reason=hysteresis:UnknownScreen step=0 top=[(0, 0.3)] click=None
+12-09 23:36:29.407 26848 26848 D SaarthiGuidanceV2: HOLD->ABORTED reason=user_stop step=0 top=[] click=NONE

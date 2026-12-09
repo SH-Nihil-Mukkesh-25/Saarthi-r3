@@ -1601,3 +1601,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Backend: `ruff check .` clean, `mypy --strict app` clean (107 files), `pytest -q` 396 passed.
   - Android `:app:testDebugUnitTest` 513 tests (89 classes), 0 failures, 1 skipped (pre-existing); `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK.
   - `check_guide_only.sh` OK; `check_secrets.sh` OK.
+
+---
+
+## Device activation A0–A1 — Preflight and first real-device baseline (DONE; 0/6 journeys complete)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `54227d9`.
+- Device: Redmi Note 9 Pro Max, Android 12 / SDK 31, MIUI 13 (`V13.0.1.0.SJXINXM`), arm64, 7.4 GB RAM, 3.3 GB free.
+- Toolchain: Flutter 3.38.3, Android Studio JBR 21 (not 17; builds and tests pass), NDK 27/28, CMake 3.22.1, Python 3.12.
+- Baseline suites: `check_guide_only.sh` OK, `check_secrets.sh` OK, `:app:testDebugUnitTest` 513 tests / 0 failures / 1 skipped, `flutter test` 434 passed / 6 failed (the six `settings_{en,ta,hi}_{light,dark}` goldens, ~4.1% pixel diff, goldens frozen per owner). Backend `pytest` first run: 337 passed + 59 setup errors from a Windows temp-dir ACL (`PermissionError` on `pytest-of-Nihil`), not code.
+- Build fix (local only): Gradle's JVM download of the NCNN prebuilt timed out (`ConnectException`); the zip was fetched with curl into `~/.gradle/saarthi-cache/` and matched the pinned SHA-256 `62a9edb4…25fc`.
+- Owner decisions recorded: `docs/decisions.md` D12 (Sarvam STT, Sarvam TTS, ElevenLabs TTS, ElevenLabs Scribe STT fallback); roadmap D14 closed.
+- Baseline: [docs/evals/device_runs/baseline_2026-12-09.md](evals/device_runs/baseline_2026-12-09.md). 0 / 6 journeys completed; eight root causes listed there (J1 device shortcut pre-empts the Wi-Fi recipe, English shortcut text, MIUI "WLAN" label, correct tap treated as unknown screen, selected-tab step never verifies, Tamil live text in English, truncated Tamil controls, card covering the target).

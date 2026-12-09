@@ -1,0 +1,16 @@
+12-09 23:40:20.944 26848 26848 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-09 23:40:20.944 26848 26848 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-09 23:40:22.103 26848 26848 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:40:22.399 26848 26848 D SaarthiGuidanceV2: VERIFYING->HOLD reason=hysteresis:UnknownScreen step=1 top=[(0, 0.3), (1, 0.3), (2, 0.3)] click=None
+12-09 23:40:22.502 26848 26848 D SaarthiGuidanceV2: HOLD->NOT_FOUND reason=target_missing step=1 top=[] click=NONE
+12-09 23:40:22.502 26848 26848 D SaarthiGuidanceV2: NOT_FOUND->ESCALATING reason=ladder:RESETTLE step=1 top=[] click=NONE
+12-09 23:40:22.993 26848 26848 D SaarthiGuidanceV2: ESCALATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:40:23.285 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=unknown_home step=1 top=[(0, 0.3), (1, 0.3), (2, 0.3)] click=None
+12-09 23:40:27.228 26848 26848 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-09 23:40:27.229 26848 26848 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-09 23:40:28.512 26848 26848 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:40:28.816 26848 26848 D SaarthiGuidanceV2: VERIFYING->HOLD reason=hysteresis:UnknownScreen step=1 top=[(0, 0.3), (1, 0.3), (2, 0.3)] click=None
+12-09 23:40:28.924 26848 26848 D SaarthiGuidanceV2: HOLD->NOT_FOUND reason=target_missing step=1 top=[] click=NONE
+12-09 23:40:28.924 26848 26848 D SaarthiGuidanceV2: NOT_FOUND->ESCALATING reason=ladder:RESETTLE step=1 top=[] click=NONE
+12-09 23:40:29.472 26848 26848 D SaarthiGuidanceV2: ESCALATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-09 23:40:29.764 26848 26848 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=unknown_home step=1 top=[(0, 0.3), (1, 0.3), (2, 0.3)] click=None
