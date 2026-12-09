@@ -1420,3 +1420,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `pytest backend/tests/tools/test_convert_ppocrv5.py -q`: 6 passed.
   - `scripts/check_guide_only.sh`: OK; `scripts/check_secrets.sh`: OK.
 - Not verified here: live `paddlepaddle`/`paddle2onnx`/`pnnx` execution against real weights (developer machine conversion toolchain).
+
+---
+
+## Visual intelligence P2 — On-device PP-OCRv5 engine (NCNN), model store, pipeline wiring (DONE-UNVERIFIED on device)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `875af38`.
+- Summary:
+  - Native: `src/main/cpp/` JNI bridge (`libsaarthi_ocr.so`) linked against Tencent NCNN `20261020` Android prebuilt (CPU only, Vulkan off), downloaded by Gradle task `ensureNcnnPrebuilt` with SHA-256 pinning. Flags `-Os`, `-fvisibility=hidden`, `-fno-rtti`, `-fno-exceptions`, `--gc-sections`, `--exclude-libs,ALL`, `--strip-all`.
+  - Kotlin package `ai.saarthi.perception.ocr`: `PpOcrV5Engine : OcrEngine` (single `saarthi-ocr` worker thread, 1 inference thread, 1,500 ms per-frame budget, cancellation, late results for an older observation dropped, `verifiedForRedaction = false`), `DbPostProcessor` (thresh 0.3, box 0.6, unclip 1.5, min 3 px, max 100 boxes, top-to-bottom/left-to-right), `CropPreprocessor` (long side ≤ 960 stride 32; crops height 48, width ≤ 320, rotate when h > 1.5 w; reused scratch buffer), `CtcDecoder` (greedy, mean max-prob, drop < 0.5), `OcrScriptRouter` (ta → Tamil, hi → Devanagari, else Latin; Indic languages also keep Latin; LRU of 2 recognisers).
+  - Script routing deviation: script cannot be read from pixels before recognition, so a crop goes to the primary recogniser first and to the second loaded recogniser when confidence is below 0.85; the higher-confidence decode wins and `ScriptDetector` tags the line.
+  - `OcrModelStore` + `OcrModelDownloadWorker`: downloads only with Smart Sight on and a configured `ocrModelBaseUrl` (Gradle property `saarthi.ocrModelBaseUrl`, empty by default ⇒ OCR unavailable), HTTPS only, no query parameters, Wi-Fi-only default; `noBackupFilesDir/ocr/<version>/`, temp → SHA-256 + byte-count verify → atomic rename; body larger than the manifest size rejected; consent revoked mid-download installs nothing; old versions removed; consent revoke cancels the WorkManager job and deletes all models.
+  - Wiring: `LocalVisualPipeline(ocr = PpOcrV5Engine)` with expected scripts from the app language; `onTrimMemory(RUNNING_LOW+)` and Smart Sight off release native models. With no models the engine returns `MODEL_NOT_AVAILABLE` and guidance stays accessibility + heuristic visual (no behaviour change).
+  - `OcrLine` / `OcrResult.Success` carry the exact frame's `ObservationId`.
+- Verification:
+  - Android `:app:testDebugUnitTest` 480 tests, 0 failures, 1 skipped (pre-existing eval-dataset skip). New OCR suites: router 2, CTC 3, DB post-processing 2, crop/rotation 3, model store 6 (checksum mismatch, partial, oversize, consent revoked mid-download, revoke deletes, offline/unconfigured/HTTPS), engine 3 (end-to-end with fake native backend, timeout and JNI failure degrade in the pipeline, missing models and stale observation dropped).
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `:app:compileDebugAndroidTestKotlin` OK.
+  - Instrumented `PpOcrV5InstrumentedTest`: NOT RUN (no device or emulator attached; it also needs converted models).
+  - `check_guide_only.sh` OK; `check_secrets.sh` OK.
+  - Release size (same toolchain, `flutter build apk --release --split-per-abi --target-platform android-arm64`): baseline 20,326,813 B → 25,761,217 B (+5,434,404 B). `lib/arm64-v8a/libsaarthi_ocr.so` 5,323,312 B, stripped (no `.symtab`/`.debug_*`), only `Java_*` entry points exported. No model files in the APK. Within the +15 MB ceiling; above the +3 MB target. The size is NCNN's full layer set (`.text` 4.77 MB); a layer-whitelisted NCNN build is the remaining lever and needs the converted models' layer list to be verified first (P3).
+- Not verified: OCR accuracy and latency on real models and a device (NOT MEASURED).

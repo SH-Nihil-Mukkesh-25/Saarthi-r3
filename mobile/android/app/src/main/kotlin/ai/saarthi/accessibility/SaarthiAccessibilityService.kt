@@ -1,5 +1,6 @@
 package ai.saarthi.accessibility
 
+import ai.saarthi.BuildConfig
 import ai.saarthi.MainActivity
 import ai.saarthi.ai.ModelRouter
 import ai.saarthi.ai.PerceptionStrategy
@@ -14,6 +15,10 @@ import ai.saarthi.perception.HeuristicRegionProposer
 import ai.saarthi.perception.LocalVisualPipeline
 import ai.saarthi.perception.ObservationId
 import ai.saarthi.perception.OverlayFreeCapture
+import ai.saarthi.perception.ocr.OcrModelDownloadScheduler
+import ai.saarthi.perception.ocr.OcrModelStore
+import ai.saarthi.perception.ocr.OcrScriptRouter
+import ai.saarthi.perception.ocr.PpOcrV5Engine
 import ai.saarthi.overlay.AndroidCaptureScheduler
 import ai.saarthi.perception.PerceptionCoordinator
 import ai.saarthi.perception.PerceptionDiagnostics
@@ -441,11 +446,17 @@ class SaarthiAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (ocrEngineInitialized) ocrEngine.onTrimMemory(level)
+    }
+
     private fun teardownCompletely() {
         instance = null
         sessionActive = false
         steps = emptyList()
         cancelAllGuidedTimers()
+        if (ocrEngineInitialized) ocrEngine.releaseModels()
         if (::ttsSpeaker.isInitialized) ttsSpeaker.shutdown()
         if (::overlayManager.isInitialized) overlayManager.hideAll()
     }
@@ -1950,7 +1961,15 @@ class SaarthiAccessibilityService : AccessibilityService() {
     /** U16: Settings changed Smart sight or speech rate. */
     fun applyUserSettings(smartSight: Boolean, speechRate: Float) {
         visualFallbackEnabled = smartSight
+        if (!smartSight) {
+            releaseOcrEngine()
+            OcrModelDownloadScheduler.cancelAndClear(this, ocrModelStore)
+        }
         if (::ttsSpeaker.isInitialized) ttsSpeaker.setRate(speechRate)
+    }
+
+    fun releaseOcrEngine() {
+        if (ocrEngineInitialized) ocrEngine.releaseModels()
     }
 
     /** U12: from the third Repeat of one step, say it differently instead (returns true when handled). */
@@ -3465,8 +3484,16 @@ class SaarthiAccessibilityService : AccessibilityService() {
     // observation immediately before every draw (visualTargetForRender). Cloud selection is built but stays
     // fail-closed: without a verified OCR engine ScreenshotRedactor blocks, so no image is ever sent.
 
+    private val ocrModelStore by lazy {
+        OcrModelStore.create(this, BuildConfig.OCR_MODEL_BASE_URL)
+    }
+    @Volatile private var ocrEngineInitialized = false
+    private val ocrEngine: PpOcrV5Engine by lazy {
+        ocrEngineInitialized = true
+        PpOcrV5Engine(ocrModelStore)
+    }
     private val visualPipeline by lazy {
-        LocalVisualPipeline(ocr = null, proposer = HeuristicRegionProposer(), sdkInt = Build.VERSION.SDK_INT)
+        LocalVisualPipeline(ocr = ocrEngine, proposer = HeuristicRegionProposer(), sdkInt = Build.VERSION.SDK_INT)
     }
     @Volatile private var visualTarget: GuidanceVisualPolicy.VisualTarget? = null
     private var visualPerceptionInFlight = false
@@ -3540,7 +3567,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
                         bmp.recycle()
                         tPixels = System.nanoTime() - tCopy
                         val a11y = AccessibilityCandidates.fromSnapshot(redacted, obs)
-                        val analysis = visualPipeline.analyze(frame, a11y, obs, now(), emptySet())
+                        val expectedScripts = OcrScriptRouter.scriptsForLanguage(language)
+                        val analysis = visualPipeline.analyze(frame, a11y, obs, now(), expectedScripts)
                         analysisRef = analysis
                         tAnalyzed = System.nanoTime()
                         val cloud = analysis.fused?.let { buildCloudStage(it, frame, step) }

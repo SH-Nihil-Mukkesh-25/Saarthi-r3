@@ -1,4 +1,7 @@
 import java.io.File
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 
 plugins {
     id("com.android.application")
@@ -8,6 +11,13 @@ plugins {
 
 val debugNetResDir = layout.buildDirectory.dir("generated/debugNetRes")
 val saarthiLanIp = (project.findProperty("saarthi.lanIp") as String?)?.trim().orEmpty()
+val saarthiOcrModelBaseUrl = (project.findProperty("saarthi.ocrModelBaseUrl") as String?)?.trim().orEmpty()
+
+val ncnnVersion = "20261020"
+val ncnnArchiveUrl = "https://github.com/Tencent/ncnn/releases/download/$ncnnVersion/ncnn-$ncnnVersion-android.zip"
+val ncnnArchiveSha256 = "62a9edb493ceb42a5c9cbf2d3a79b3f44bff06c625134ffb64d183dcc42c25fc"
+val ncnnExtractRoot = layout.buildDirectory.dir("third_party/ncnn/$ncnnVersion")
+val ncnnPrebuiltDir = ncnnExtractRoot.map { it.dir("ncnn-$ncnnVersion-android") }
 
 fun writeDebugNetworkSecurityConfig(dir: File, lanIp: String) {
     val xmlDir = File(dir, "xml")
@@ -48,6 +58,35 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val escapedOcrBaseUrl = saarthiOcrModelBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "OCR_MODEL_BASE_URL", "\"$escapedOcrBaseUrl\"")
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf(
+                    "-Os",
+                    "-fvisibility=hidden",
+                    "-fvisibility-inlines-hidden",
+                    "-ffunction-sections",
+                    "-fdata-sections",
+                    "-fno-rtti",
+                    "-fno-exceptions",
+                )
+                arguments += listOf(
+                    "-DANDROID_STL=c++_static",
+                    "-DNCNN_PREBUILT_DIR=${ncnnPrebuiltDir.get().asFile.absolutePath.replace("\\", "/")}",
+                )
+            }
+        }
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -76,10 +115,75 @@ flutter {
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+}
+
+val ensureNcnnPrebuilt = tasks.register("ensureNcnnPrebuilt") {
+    group = "build setup"
+    description = "Downloads (if absent), SHA-256 verifies, and extracts Tencent NCNN Android prebuilt."
+    val cacheFile = File(gradle.gradleUserHomeDir, "saarthi-cache/ncnn-$ncnnVersion-android.zip")
+    val outDir = ncnnExtractRoot.get().asFile
+    val sentinel = File(outDir, "ncnn-$ncnnVersion-android/arm64-v8a/lib/libncnn.a")
+    outputs.file(sentinel)
+    doLast {
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { inp ->
+                val buf = ByteArray(65_536)
+                while (true) {
+                    val n = inp.read(buf)
+                    if (n <= 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            return md.digest().joinToString("") { "%02x".format(it) }
+        }
+        cacheFile.parentFile.mkdirs()
+        if (!cacheFile.exists() || sha256(cacheFile) != ncnnArchiveSha256) {
+            val tmp = File(cacheFile.parentFile, "${cacheFile.name}.tmp")
+            URI(ncnnArchiveUrl).toURL().openStream().use { inp ->
+                tmp.outputStream().use { out -> inp.copyTo(out) }
+            }
+            val got = sha256(tmp)
+            if (got != ncnnArchiveSha256) {
+                tmp.delete()
+                throw GradleException("NCNN archive SHA-256 mismatch: expected $ncnnArchiveSha256, got $got")
+            }
+            tmp.renameTo(cacheFile)
+        }
+        if (!sentinel.exists()) {
+            outDir.mkdirs()
+            val canonicalRoot = outDir.canonicalPath + File.separator
+            ZipInputStream(cacheFile.inputStream().buffered()).use { zis ->
+                while (true) {
+                    val entry = zis.nextEntry ?: break
+                    val dest = File(outDir, entry.name)
+                    if (!dest.canonicalPath.startsWith(canonicalRoot)) {
+                        throw GradleException("Unsafe zip entry: ${entry.name}")
+                    }
+                    if (entry.isDirectory) {
+                        dest.mkdirs()
+                    } else {
+                        dest.parentFile.mkdirs()
+                        dest.outputStream().use { zis.copyTo(it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake") || name.startsWith("externalNativeBuild")) {
+        dependsOn(ensureNcnnPrebuilt)
+    }
 }
 
 tasks.register("verifyNoTeachModeInRelease") {

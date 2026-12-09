@@ -20,12 +20,17 @@ data class OcrLine(
     /** Engine confidence 0..1 (uncalibrated). */
     val confidence: Float,
     val script: OcrScript = ScriptDetector.detect(text),
+    val observationId: ObservationId? = null,
 )
 
 enum class OcrFailure { MODEL_NOT_AVAILABLE, MODEL_LOAD_FAILED, INFERENCE_FAILED, TIMEOUT, UNSUPPORTED_SCRIPT, INVALID_INPUT }
 
 sealed interface OcrResult {
-    data class Success(val lines: List<OcrLine>, val engineId: String) : OcrResult
+    data class Success(
+        val lines: List<OcrLine>,
+        val engineId: String,
+        val observationId: ObservationId? = null,
+    ) : OcrResult
     data class Failure(val reason: OcrFailure, val engineId: String) : OcrResult
 }
 
