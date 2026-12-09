@@ -5,9 +5,13 @@ import ai.saarthi.R
 import ai.saarthi.device.DeviceApp
 import ai.saarthi.device.DeviceContextProvider
 import ai.saarthi.overlay.FloatingOverlayService
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.GridView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,9 +25,18 @@ class LauncherActivity : Activity() {
     private lateinit var grid: GridView
     private lateinit var status: TextView
 
+    /** Back on the HOME surface is a deliberate no-op (Android 13+, including predictive back). */
+    private val ignoreBack: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) OnBackInvokedCallback {} else null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_launcher)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                ignoreBack as OnBackInvokedCallback,
+            )
+        }
 
         status = findViewById(R.id.launcher_status)
         grid = findViewById(R.id.launcher_grid)
@@ -88,8 +101,20 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /**
+     * Android 8–12 only: back on a home launcher is intentionally a no-op. Android 13+ never reaches
+     * this when the callback above is registered, so the lint about gesture back does not apply.
+     */
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Back on a home launcher is intentionally a no-op")
     override fun onBackPressed() {
         // Deliberately empty on HOME surface.
+    }
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(ignoreBack as OnBackInvokedCallback)
+        }
+        super.onDestroy()
     }
 }

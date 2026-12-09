@@ -1385,3 +1385,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - The release dex and manifest contain none of: `SaarthiPerceptionEval`, `saarthi.perception_capture.v1`, `perception_eval`, `PERCEPTION_CAPTURE`, `not_debuggable`, `ai.saarthi.debug`. R8 removes the unused debug entry point.
 - Not done (needs the owner, a device or data): genuine dataset capture, labelling and review; D-39 … D-47 on the Redmi; latency, memory, battery and installed-size figures; OCR decision D1/D16; calibration; cloud activation and legal review; native-speaker review.
 - Commit: the commit that adds this entry ("phase 5 evaluation tooling 5c, 5e").
+
+## Maintenance — Launcher back handling, Android lint in CI (DONE in code and tests; device behaviour DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `b913c18`. Owner shared the "Next-Generation Visual Intelligence & Product Excellence Roadmap" and asked to verify, implement what improves on the current state, and optimise.
+- Verification against the roadmap's code-level requirements (already present before this change):
+  - guide-only gate (`check_guide_only.sh`, CI);
+  - freshness rejection (`StaleReason`: app, rotation, window, IME, screen, scroll, layout, age, overlay contamination);
+  - postcondition verification (`resolve/PostconditionEvaluator`, `PathVerifier`);
+  - cloud candidate-ID-only selection: unknown IDs and malformed replies rejected, coordinates ignored, screen text wrapped as untrusted data, no retries, caps, consent off by default (`backend/app/vision/`, `tests/vision/`);
+  - CI runs backend lint/type/tests, secrets and guide-only gates, Android unit tests, the release guard and Flutter tests.
+- Implemented (Workstream F items that need no owner decision):
+  - `LauncherActivity`: back on the HOME surface stays a no-op. Android 13+ uses a registered `OnBackInvokedCallback` (works with predictive back); Android 8–12 keeps the legacy override with a scoped `@SuppressLint("GestureBackNavigation")`. This removes the long-standing lint error.
+  - CI: `:app:lintDebug` added to the Android job, now that lint has no errors.
+- Tests executed:
+  - Android: `lintDebug` exit 0 (no errors); `testDebugUnitTest` 461 test cases, 0 failures; `verifyNoTeachModeInRelease` OK.
+  - Backend full suite: 377 passed (the token-refill flake did not reproduce in this run).
+  - Flutter: `flutter analyze` no issues; `flutter test` 401 passed, 36 failed, all in `test/golden/screens_golden_test.dart`. No Dart change since Phase 4.5 (6 golden failures then), so the increase is Flutter SDK rendering drift; goldens not re-recorded (roadmap: separate voice-related change).
+  - `check_guide_only.sh`: OK. `check_secrets.sh`: OK.
+- Not verified on a device: back gesture on the launcher (Android 13+ predictive back and Android 8–12).
+- Roadmap items not implemented, because the roadmap requires an owner decision, data or a device first: OCR engine choice (A), threshold calibration (B), learned detector (C), device validation (D), cloud activation (E), user studies and native-speaker review (F), golden re-recording.

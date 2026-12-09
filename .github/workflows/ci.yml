@@ -105,6 +105,9 @@ jobs:
       - name: Verify no Teach Mode / crawler in release
         working-directory: mobile/android
         run: ./gradlew :app:verifyNoTeachModeInRelease --console=plain
+      - name: Android lint (no errors allowed)
+        working-directory: mobile/android
+        run: ./gradlew :app:lintDebug --console=plain
 
   flutter:
     name: Flutter — analyze + test
