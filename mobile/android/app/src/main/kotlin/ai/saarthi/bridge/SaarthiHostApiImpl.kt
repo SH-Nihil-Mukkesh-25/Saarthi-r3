@@ -304,6 +304,13 @@ class SaarthiHostApiImpl(
                             ?: ai.saarthi.settings.NativeSettings.DEFAULT_NATURAL_VOICE,
                     )
                     SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
+                    if (!smartSight) {
+                        val store = ai.saarthi.perception.ocr.OcrModelStore.create(
+                            context,
+                            ai.saarthi.BuildConfig.OCR_MODEL_BASE_URL,
+                        )
+                        ai.saarthi.perception.ocr.OcrModelDownloadScheduler.cancelAndClear(context, store)
+                    }
                     ttsSpeaker.setRate(rate)
                     result.success(true)
                 }
@@ -315,6 +322,68 @@ class SaarthiHostApiImpl(
                         disclosureVersion = call.argument<String>("disclosureVersion"),
                         serverEnabled = call.argument<Boolean>("serverEnabled") ?: false,
                     )
+                    result.success(true)
+                }
+                "getOcrModelStatus" -> {
+                    val lang = call.argument<String>("language") ?: "en"
+                    val scripts = ai.saarthi.perception.ocr.OcrScriptRouter.scriptsForLanguage(lang)
+                    val store = ai.saarthi.perception.ocr.OcrModelStore.create(
+                        context,
+                        ai.saarthi.BuildConfig.OCR_MODEL_BASE_URL,
+                    )
+                    val snap = store.status(scripts)
+                    result.success(
+                        mapOf(
+                            "state" to snap.state.name,
+                            "downloadedBytes" to snap.downloadedBytes,
+                            "installedScripts" to snap.installedScripts.map { it.name },
+                            "baseUrlConfigured" to snap.baseUrlConfigured,
+                            "wifiOnly" to ai.saarthi.settings.NativeSettings.ocrWifiOnly(context),
+                        ),
+                    )
+                }
+                "downloadOcrModels" -> {
+                    val lang = call.argument<String>("language") ?: "en"
+                    val scripts = ai.saarthi.perception.ocr.OcrScriptRouter.scriptsForLanguage(lang)
+                    val wifiOnly = ai.saarthi.settings.NativeSettings.ocrWifiOnly(context)
+                    val baseUrl = ai.saarthi.BuildConfig.OCR_MODEL_BASE_URL
+                    val store = ai.saarthi.perception.ocr.OcrModelStore.create(context, baseUrl)
+                    if (ai.saarthi.settings.NativeSettings.smartSight(context) && store.isConfigured()) {
+                        ai.saarthi.perception.ocr.OcrModelDownloadScheduler.enqueue(
+                            context = context,
+                            baseUrl = baseUrl,
+                            scripts = scripts,
+                            wifiOnly = wifiOnly,
+                            includeLearnedDetector = false,
+                        )
+                    }
+                    val snap = store.status(scripts)
+                    result.success(
+                        mapOf(
+                            "state" to if (ai.saarthi.settings.NativeSettings.smartSight(context) && store.isConfigured()) {
+                                ai.saarthi.perception.ocr.OcrModelStore.State.DOWNLOADING.name
+                            } else {
+                                snap.state.name
+                            },
+                            "downloadedBytes" to snap.downloadedBytes,
+                            "installedScripts" to snap.installedScripts.map { it.name },
+                            "baseUrlConfigured" to snap.baseUrlConfigured,
+                            "wifiOnly" to wifiOnly,
+                        ),
+                    )
+                }
+                "deleteOcrModels" -> {
+                    SaarthiAccessibilityService.instance?.releaseOcrEngine()
+                    val store = ai.saarthi.perception.ocr.OcrModelStore.create(
+                        context,
+                        ai.saarthi.BuildConfig.OCR_MODEL_BASE_URL,
+                    )
+                    ai.saarthi.perception.ocr.OcrModelDownloadScheduler.cancelAndClear(context, store)
+                    result.success(true)
+                }
+                "setOcrWifiOnly" -> {
+                    val wifiOnly = call.argument<Boolean>("wifiOnly") ?: true
+                    ai.saarthi.settings.NativeSettings.saveOcrWifiOnly(context, wifiOnly)
                     result.success(true)
                 }
                 "getTaskOutcomes" -> {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="saarthi_service_label">Saarthi</string>
     <string name="saarthi_a11y_description">Saarthi reads only allowed app screens during an active voice session to highlight which button to tap.</string>
     <string name="launcher_assistant_hint">Ask Saarthi — Tap for voice help</string>
@@ -7,4 +7,14 @@
     <string name="launcher_no_apps">No launchable apps discovered</string>
     <string name="launcher_discovery_failed">Could not load apps right now</string>
     <string name="launcher_cannot_open">Could not open %1$s</string>
+    <string name="ocr_download_title">On-device screen reading</string>
+    <string name="ocr_download_prompt">Download on-device text reading models (~10–15 MB per language). Choose Wi-Fi-only or any connection. Your screen never leaves your phone.</string>
+    <string name="ocr_wifi_only_label">Download on Wi-Fi only</string>
+    <string name="ocr_download_action">Download models</string>
+    <string name="ocr_download_progress">Downloading on-device reading models…</string>
+    <string name="ocr_download_ready">Models ready offline (%1$s MB used)</string>
+    <string name="ocr_download_failed">Could not download models. Guidance continues without text recognition.</string>
+    <string name="ocr_download_unconfigured">Model download URL not configured yet.</string>
+    <string name="ocr_delete_models_action">Delete downloaded models</string>
+    <string name="ocr_delete_models_done">Downloaded reading models removed.</string>
 </resources>

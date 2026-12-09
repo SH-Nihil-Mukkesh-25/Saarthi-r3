@@ -105,6 +105,46 @@ class SaarthiBridge {
     } catch (_) {}
   }
 
+  /// Visual intelligence P11: on-device OCR model store status, download trigger, Wi-Fi-only toggle, delete.
+  static Future<OcrModelStatus> getOcrModelStatus({String language = 'en'}) async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'getOcrModelStatus',
+        {'language': language},
+      );
+      return OcrModelStatus.fromMap(raw);
+    } catch (_) {
+      return OcrModelStatus.initial();
+    }
+  }
+
+  static Future<OcrModelStatus> downloadOcrModels({String language = 'en'}) async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'downloadOcrModels',
+        {'language': language},
+      );
+      return OcrModelStatus.fromMap(raw);
+    } catch (_) {
+      return OcrModelStatus.initial();
+    }
+  }
+
+  static Future<bool> deleteOcrModels() async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('deleteOcrModels');
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setOcrWifiOnly(bool wifiOnly) async {
+    try {
+      await _channel.invokeMethod<bool>('setOcrWifiOnly', {'wifiOnly': wifiOnly});
+    } catch (_) {}
+  }
+
   /// U15: on-device task outcomes, newest first (label, package, outcome, time).
   static Future<List<Map<dynamic, dynamic>>> getTaskOutcomes() async {
     try {
@@ -453,4 +493,66 @@ class VoiceHeard {
 
   final String? text;
   final Uint8List? wav;
+}
+
+enum OcrModelState {
+  unconfigured,
+  notDownloaded,
+  downloading,
+  ready,
+  failed,
+}
+
+@immutable
+class OcrModelStatus {
+  const OcrModelStatus({
+    required this.state,
+    required this.downloadedBytes,
+    required this.installedScripts,
+    required this.baseUrlConfigured,
+    required this.wifiOnly,
+  });
+
+  factory OcrModelStatus.initial() => const OcrModelStatus(
+        state: OcrModelState.notDownloaded,
+        downloadedBytes: 0,
+        installedScripts: <String>[],
+        baseUrlConfigured: false,
+        wifiOnly: true,
+      );
+
+  factory OcrModelStatus.fromMap(Map<dynamic, dynamic>? raw) {
+    if (raw == null) return OcrModelStatus.initial();
+    final stateRaw = (raw['state'] as String? ?? '').toUpperCase();
+    final state = switch (stateRaw) {
+      'UNCONFIGURED' => OcrModelState.unconfigured,
+      'DOWNLOADING' => OcrModelState.downloading,
+      'READY' => OcrModelState.ready,
+      'FAILED' => OcrModelState.failed,
+      _ => OcrModelState.notDownloaded,
+    };
+    final scriptsRaw = raw['installedScripts'];
+    final scripts = scriptsRaw is List ? scriptsRaw.map((e) => '$e').toList() : const <String>[];
+    return OcrModelStatus(
+      state: state,
+      downloadedBytes: (raw['downloadedBytes'] as num?)?.toInt() ?? 0,
+      installedScripts: scripts,
+      baseUrlConfigured: raw['baseUrlConfigured'] == true,
+      wifiOnly: raw['wifiOnly'] != false,
+    );
+  }
+
+  final OcrModelState state;
+  final int downloadedBytes;
+  final List<String> installedScripts;
+  final bool baseUrlConfigured;
+  final bool wifiOnly;
+
+  OcrModelStatus copyWith({bool? wifiOnly}) => OcrModelStatus(
+        state: state,
+        downloadedBytes: downloadedBytes,
+        installedScripts: installedScripts,
+        baseUrlConfigured: baseUrlConfigured,
+        wifiOnly: wifiOnly ?? this.wifiOnly,
+      );
 }

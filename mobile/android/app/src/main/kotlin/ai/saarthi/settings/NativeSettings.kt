@@ -13,6 +13,7 @@ object NativeSettings {
     const val DEFAULT_ORB_ALWAYS_AVAILABLE = false
     /** Natural (Sarvam / ElevenLabs) voice when online; the phone voice is always the offline fallback. */
     const val DEFAULT_NATURAL_VOICE = true
+    const val DEFAULT_OCR_WIFI_ONLY = true
     private const val MIN_RATE = 0.6f
     private const val MAX_RATE = 1.2f
 
@@ -21,6 +22,7 @@ object NativeSettings {
     private const val KEY_RATE = "speech_rate"
     private const val KEY_ORB = "orb_always_available"
     private const val KEY_NATURAL_VOICE = "natural_voice"
+    private const val KEY_OCR_WIFI_ONLY = "ocr_wifi_only"
 
     fun clampRate(rate: Float): Float = if (rate.isNaN()) DEFAULT_RATE else rate.coerceIn(MIN_RATE, MAX_RATE)
 
@@ -75,4 +77,11 @@ object NativeSettings {
 
     fun speechRate(context: Context): Float =
         clampRate(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(KEY_RATE, DEFAULT_RATE))
+
+    fun saveOcrWifiOnly(context: Context, wifiOnly: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_OCR_WIFI_ONLY, wifiOnly).apply()
+    }
+
+    fun ocrWifiOnly(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_OCR_WIFI_ONLY, DEFAULT_OCR_WIFI_ONLY)
 }

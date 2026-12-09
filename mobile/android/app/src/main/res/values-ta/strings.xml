@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_title">சாதனத்திலேயே திரை வாசிப்பு</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_prompt">சாதனத்திலேயே உரை படிக்கும் மாதிரிகளைப் பதிவிறக்கவும் (ஒரு மொழிக்கு சுமார் 10–15 MB). வை-ஃபை மட்டும் அல்லது எந்த இணைப்பையும் தேர்ந்தெடுக்கலாம். உங்கள் திரை உங்கள் ஃபோனை விட்டு வெளியேறாது.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_wifi_only_label">வை-ஃபையில் மட்டும் பதிவிறக்கு</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_action">மாதிரிகளைப் பதிவிறக்கு</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_progress">சாதன வாசிப்பு மாதிரிகள் பதிவிறக்கப்படுகின்றன…</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_ready">மாதிரிகள் ஆஃப்லைனில் தயார் (%1$s MB பயன்படுத்தப்பட்டது)</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_failed">மாதிரிகளைப் பதிவிறக்க முடியவில்லை. உரை அங்கீகாரம் இல்லாமல் வழிகாட்டல் தொடரும்.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_unconfigured">மாதிரி பதிவிறக்க முகவரி இன்னும் அமைக்கப்படவில்லை.</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_delete_models_action">பதிவிறக்கிய மாதிரிகளை நீக்கு</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_delete_models_done">பதிவிறக்கிய வாசிப்பு மாதிரிகள் நீக்கப்பட்டன.</string>
+</resources>

@@ -1558,3 +1558,17 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Verification:
   - `tools/device/measure.ps1` PowerShell AST valid; `check_guide_only.sh` OK; `check_secrets.sh` OK.
 - NOT MEASURED / DONE-UNVERIFIED: `D-39..D-53`, live OCR p50/p95, device PSS memory, battery, and thermal stability (awaiting physical Android test device + converted models).
+
+---
+
+## Visual intelligence P11 — Multilingual UX for on-device OCR models (DONE)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `a88ef3e`.
+- Voice invariant preserved: zero changes to voice strings, STT/TTS providers, defaults, or voice dependencies.
+- Summary:
+  - Android string resources: added EN/TA/HI strings (`res/values/strings.xml`, `res/values-ta/strings.xml`, `res/values-hi/strings.xml`) for OCR model download prompt (model size, Wi-Fi-only option, "Your screen never leaves your phone"), progress/ready/failed/unconfigured status, and model deletion. Every TA/HI entry carries `<!-- NEEDS NATIVE REVIEW -->`.
+  - Native settings & MethodChannel bridge: added `ocrWifiOnly` (default `true`) to `NativeSettings`, plus `getOcrModelStatus`, `downloadOcrModels`, `deleteOcrModels`, and `setOcrWifiOnly` handlers in `SaarthiHostApiImpl`. Turning Smart Sight OFF cancels WorkManager jobs and deletes `noBackupFilesDir/ocr/`.
+  - Flutter UI & bridge: added `OcrModelsCopy` (EN/TA/HI with `// NEEDS NATIVE REVIEW` markers), `OcrModelStatus` + bridge methods in `saarthi_bridge.dart`, and the on-device OCR models card in `PreferencesScreen` directly below Smart Sight (separate from Cloud Vision and voice controls).
+- Verification:
+  - Flutter: `flutter analyze` 0 issues; `flutter test test/ocr_models_settings_test.dart test/settings_screen_test.dart test/cloud_vision_consent_test.dart` -> 15 passed.
+  - Android: `:app:testDebugUnitTest` 513 tests (89 classes), 0 failures, 1 skipped (pre-existing). New `OcrSettingsTest`: 2 tests (`ocrWifiOnly` defaults true while Smart Sight defaults false; revoke deletes downloaded model dir).
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.

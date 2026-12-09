@@ -5,6 +5,7 @@ import '../../core/backend_api.dart';
 import '../../core/cloud_vision_consent.dart';
 import '../../core/design_tokens.dart';
 import '../../core/med_reminders.dart';
+import '../../core/ocr_models_copy.dart';
 import '../../core/saarthi_bridge.dart';
 import '../../core/settings_store.dart';
 
@@ -32,6 +33,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   bool _familyStatusConsent = false;
   final MedRemindersStore _medStore = MedRemindersStore();
   List<LocalMedReminder> _reminders = const [];
+  OcrModelStatus _ocrStatus = OcrModelStatus.initial();
+  String? _ocrNotice;
   String? _serverStatus;
   ConnectionDiagnostics? _diagnostics;
   bool _testingConnection = false;
@@ -52,6 +55,35 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       }
     });
     _loadFamilyState();
+    _refreshOcrStatus();
+  }
+
+  Future<void> _refreshOcrStatus() async {
+    final s = await SaarthiBridge.getOcrModelStatus(language: appLanguage.value.code);
+    if (!mounted) return;
+    setState(() => _ocrStatus = s);
+  }
+
+  Future<void> _downloadOcrModels(AppLanguage lang) async {
+    setState(() => _ocrNotice = null);
+    final s = await SaarthiBridge.downloadOcrModels(language: lang.code);
+    if (!mounted) return;
+    setState(() => _ocrStatus = s);
+  }
+
+  Future<void> _deleteOcrModels(AppLanguage lang) async {
+    await SaarthiBridge.deleteOcrModels();
+    final s = await SaarthiBridge.getOcrModelStatus(language: lang.code);
+    if (!mounted) return;
+    setState(() {
+      _ocrStatus = s;
+      _ocrNotice = OcrModelsCopy.deletedNotice(lang);
+    });
+  }
+
+  Future<void> _setOcrWifiOnly(bool wifiOnly) async {
+    setState(() => _ocrStatus = _ocrStatus.copyWith(wifiOnly: wifiOnly));
+    await SaarthiBridge.setOcrWifiOnly(wifiOnly);
   }
 
   Future<void> _loadFamilyState() async {
@@ -102,6 +134,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     }
     await _update(_settings.copyWith(smartSight: on));
     await _sendConsent(on);
+    if (!on) {
+      await SaarthiBridge.deleteOcrModels();
+    }
+    await _refreshOcrStatus();
   }
 
   /// Phase 3: Cloud Vision has its own explicit consent. Turning it off takes effect at once.
@@ -309,6 +345,63 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ),
                 value: _settings.smartSight,
                 onChanged: (v) => _setSmartSight(lang, v),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Card(
+                  key: const Key('settings_ocr_models_card'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          OcrModelsCopy.title(lang),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(OcrModelsCopy.prompt(lang)),
+                        const SizedBox(height: 6),
+                        Text(
+                          _ocrNotice ??
+                              switch (_ocrStatus.state) {
+                                OcrModelState.unconfigured => OcrModelsCopy.unconfigured(lang),
+                                OcrModelState.notDownloaded => OcrModelsCopy.notDownloaded(lang),
+                                OcrModelState.downloading => OcrModelsCopy.progress(lang),
+                                OcrModelState.ready => OcrModelsCopy.ready(
+                                    lang,
+                                    _ocrStatus.downloadedBytes / (1024 * 1024),
+                                  ),
+                                OcrModelState.failed => OcrModelsCopy.failed(lang),
+                              },
+                          key: const Key('settings_ocr_status'),
+                        ),
+                        SwitchListTile(
+                          key: const Key('settings_ocr_wifi_only'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(OcrModelsCopy.wifiOnlyLabel(lang)),
+                          value: _ocrStatus.wifiOnly,
+                          onChanged: _setOcrWifiOnly,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            ElevatedButton(
+                              key: const Key('settings_ocr_download'),
+                              onPressed: _settings.smartSight ? () => _downloadOcrModels(lang) : null,
+                              child: Text(OcrModelsCopy.downloadButton(lang)),
+                            ),
+                            TextButton(
+                              key: const Key('settings_ocr_delete'),
+                              onPressed: () => _deleteOcrModels(lang),
+                              child: Text(OcrModelsCopy.deleteButton(lang)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               SwitchListTile(
                 key: const Key('settings_cloud_vision'),

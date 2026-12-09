@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_title">फ़ोन पर ही स्क्रीन पढ़ना</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_prompt">फ़ोन पर ही पाठ पढ़ने वाले मॉडल डाउनलोड करें (लगभग 10–15 MB प्रति भाषा)। केवल वाई-फ़ाई या कोई भी कनेक्शन चुनें। आपकी स्क्रीन कभी आपके फ़ोन से बाहर नहीं जाती।</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_wifi_only_label">केवल वाई-फ़ाई पर डाउनलोड करें</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_action">मॉडल डाउनलोड करें</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_progress">ऑन-डिवाइस रीडिंग मॉडल डाउनलोड हो रहे हैं…</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_ready">मॉडल ऑफ़लाइन तैयार हैं (%1$s MB उपयोग)</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_failed">मॉडल डाउनलोड नहीं हो सके। बिना टेक्स्ट पहचान के मार्गदर्शन जारी रहेगा।</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_download_unconfigured">मॉडल डाउनलोड URL अभी सेट नहीं है।</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_delete_models_action">डाउनलोड किए गए मॉडल हटाएँ</string>
+    <!-- NEEDS NATIVE REVIEW -->
+    <string name="ocr_delete_models_done">डाउनलोड किए गए रीडिंग मॉडल हटा दिए गए।</string>
+</resources>
