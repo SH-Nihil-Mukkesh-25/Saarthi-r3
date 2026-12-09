@@ -23,9 +23,11 @@ class CompactGuidanceTest {
     }
 
     @Test
-    fun `expanded controls add Pause, Repeat and Slower`() {
+    fun `expanded controls add Pause, Repeat, Slower and Move`() {
         val l = GuidanceControls.layout("en", paused = false, available = all, expanded = true)
-        assertEquals(listOf(Id.PAUSE, Id.REPEAT, Id.SLOWER), l.extras.map { it.id })
+        assertEquals(listOf(Id.PAUSE, Id.REPEAT, Id.SLOWER, Id.MOVE), l.extras.map { it.id })
+        // A6: the move control says what it does for TalkBack.
+        assertTrue(l.extras.last().contentDescription.contains("other side"))
         assertEquals(listOf(Id.HELP, Id.STOP, Id.MORE), l.main.map { it.id })
     }
 

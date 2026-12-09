@@ -167,5 +167,6 @@ class GuidanceControlsView(context: Context) : LinearLayout(context) {
         GuidanceControls.Id.HELP -> R.drawable.ic_ctrl_help
         GuidanceControls.Id.STOP -> R.drawable.ic_ctrl_stop
         GuidanceControls.Id.MORE -> R.drawable.ic_ctrl_more
+        GuidanceControls.Id.MOVE -> R.drawable.ic_ctrl_move
     }
 }

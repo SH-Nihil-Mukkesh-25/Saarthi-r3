@@ -5,12 +5,12 @@ package ai.saarthi.overlay
  * and the callout (B) never take touches. See docs/OVERLAY_ARCHITECTURE.md.
  */
 object GuidanceControls {
-    enum class Id { PAUSE, RESUME, REPEAT, SLOWER, HELP, STOP, MORE }
+    enum class Id { PAUSE, RESUME, REPEAT, SLOWER, HELP, STOP, MORE, MOVE }
 
     /**
      * Phase 1b A3: compact controls. [main] is always shown (Help, Stop, More); [extras] (Pause,
-     * Repeat, Slower) appear only after the user taps More. Voice commands reach every control
-     * either way (ControlGrammar).
+     * Repeat, Slower, Move) appear only after the user taps More. Voice commands reach every control
+     * either way (ControlGrammar). Move (A6) puts the card on the other side of the screen.
      */
     data class Layout(val main: List<Button>, val extras: List<Button>)
 
@@ -24,11 +24,16 @@ object GuidanceControls {
             if (expanded) {
                 t(lang, "Hide more controls", "கூடுதல் பொத்தான்களை மறை", "और बटन छिपाएँ")
             } else {
-                t(lang, "Show more controls: pause, repeat, slower", "கூடுதல் பொத்தான்கள்: இடைநிறுத்து, மீண்டும், மெதுவாக", "और बटन: रुकें, दोहराएँ, धीरे")
+                t(lang, "Show more controls: pause, repeat, slower, move", "கூடுதல் பொத்தான்கள்: இடைநிறுத்து, மீண்டும், மெதுவாக, நகர்த்து", "और बटन: रुकें, दोहराएँ, धीरे, खिसकाएँ")
             },
         )
+        val move = Button(
+            Id.MOVE,
+            t(lang, "Move", "நகர்த்து", "खिसकाएँ"),
+            t(lang, "Move the guide to the other side of the screen", "வழிகாட்டியைத் திரையின் மறுபக்கத்துக்கு நகர்த்து", "गाइड को स्क्रीन के दूसरी तरफ़ ले जाएँ"),
+        )
         val main = full.filter { it.id !in tucked } + more
-        val extras = if (expanded) full.filter { it.id in tucked } else emptyList()
+        val extras = if (expanded) full.filter { it.id in tucked } + move else emptyList()
         return Layout(main, extras)
     }
 

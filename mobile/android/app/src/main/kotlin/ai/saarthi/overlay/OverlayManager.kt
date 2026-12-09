@@ -182,6 +182,8 @@ class OverlayManager(private val context: Context) {
     private var lastBannerKey: BannerLayoutKey? = null
     private var lastBannerRect: CardPlacement.RectF? = null
     private var userManualFlip: CardPlacement.Position? = null
+    /** Phase 1b A6: the Move control flips the card to the other side for the current step. */
+    private var moveCardAction: (() -> Unit)? = null
     private var lastFlipStepIndex: Int = -1
     private var currentUiState: AssistantUiState = AssistantUiState.COLLAPSED
     private var currentRmsLevel: Float = 0f
@@ -519,16 +521,7 @@ class OverlayManager(private val context: Context) {
                 lastFlipStepIndex = stepIndex
                 userManualFlip = null
             }
-            card.updateCallbacks(
-                onRepeat = onRepeat,
-                onBack = onBack,
-                onStop = onStop,
-                onNext = onNext,
-                onCardTap = onCardTap,
-                onShowAgain = onShowAgain,
-                onSlower = onSlower,
-                onTryYourself = onTryYourself,
-                onFlipCard = {
+            val flipCard: () -> Unit = {
                     val curPos = lastBannerPosition ?: CardPlacement.Position.BOTTOM
                     userManualFlip = if (curPos == CardPlacement.Position.BOTTOM) {
                         CardPlacement.Position.TOP
@@ -565,7 +558,18 @@ class OverlayManager(private val context: Context) {
                         onSlower = onSlower,
                         onTryYourself = onTryYourself,
                     )
-                },
+            }
+            moveCardAction = flipCard
+            card.updateCallbacks(
+                onRepeat = onRepeat,
+                onBack = onBack,
+                onStop = onStop,
+                onNext = onNext,
+                onCardTap = onCardTap,
+                onShowAgain = onShowAgain,
+                onSlower = onSlower,
+                onTryYourself = onTryYourself,
+                onFlipCard = flipCard,
             )
             card.setStepTotalKnown(stepTotalKnown)
             card.setVoiceUiState(currentUiState, currentRmsLevel)
@@ -955,6 +959,7 @@ class OverlayManager(private val context: Context) {
                     onHelpRequested?.invoke()
                 }
                 GuidanceControls.Id.STOP -> onStop()
+                GuidanceControls.Id.MOVE -> moveCardAction?.invoke()
                 GuidanceControls.Id.MORE -> Unit
             }
         }
@@ -1037,6 +1042,7 @@ class OverlayManager(private val context: Context) {
         lastBannerKey = null
         lastBannerRect = null
         userManualFlip = null
+        moveCardAction = null
         lastFlipStepIndex = -1
         stepCardView?.let { v ->
             runCatching { windowManager.removeView(v) }
