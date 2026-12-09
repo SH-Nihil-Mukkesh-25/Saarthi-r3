@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "allocator.h"
 #include "net.h"
 
 #include <algorithm>
@@ -14,6 +15,10 @@
 namespace {
 
 struct OcrNetHolder {
+    // Declared before `net` so they outlive it: per-net pools reuse blob and workspace memory
+    // across frames instead of allocating on every inference (P3).
+    ncnn::UnlockedPoolAllocator blob_pool;
+    ncnn::PoolAllocator workspace_pool;
     ncnn::Net net;
     int input_idx = 0;
     int output_idx = 0;
@@ -80,6 +85,8 @@ Java_ai_saarthi_perception_ocr_NativeNcnnBridge_nativeCreateNet(
     holder->net.opt.use_fp16_storage = (use_fp16 == JNI_TRUE);
     holder->net.opt.use_fp16_arithmetic = false;
     holder->net.opt.use_int8_inference = true;
+    holder->net.opt.blob_allocator = &holder->blob_pool;
+    holder->net.opt.workspace_allocator = &holder->workspace_pool;
 
     if (holder->net.load_param(param_path.c_str()) != 0 ||
         holder->net.load_model(bin_path.c_str()) != 0) {
@@ -105,6 +112,9 @@ Java_ai_saarthi_perception_ocr_NativeNcnnBridge_nativeReleaseNet(
     jlong handle) {
     OcrNetHolder* holder = from_handle(handle);
     if (holder) {
+        holder->net.clear();
+        holder->blob_pool.clear();
+        holder->workspace_pool.clear();
         delete holder;
     }
 }

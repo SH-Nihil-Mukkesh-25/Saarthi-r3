@@ -8,7 +8,7 @@ interface OcrNativeBackend {
     val isAvailable: Boolean
 
     /** Loads an NCNN net from [paramPath] and [binPath]; returns 0L on failure. */
-    fun createNet(paramPath: String, binPath: String, useFp16: Boolean = true, numThreads: Int = 2): Long
+    fun createNet(paramPath: String, binPath: String, useFp16: Boolean = true, numThreads: Int = 1): Long
 
     fun releaseNet(handle: Long)
 

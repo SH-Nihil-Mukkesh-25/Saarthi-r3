@@ -1439,3 +1439,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `check_guide_only.sh` OK; `check_secrets.sh` OK.
   - Release size (same toolchain, `flutter build apk --release --split-per-abi --target-platform android-arm64`): baseline 20,326,813 B → 25,761,217 B (+5,434,404 B). `lib/arm64-v8a/libsaarthi_ocr.so` 5,323,312 B, stripped (no `.symtab`/`.debug_*`), only `Java_*` entry points exported. No model files in the APK. Within the +15 MB ceiling; above the +3 MB target. The size is NCNN's full layer set (`.text` 4.77 MB); a layer-whitelisted NCNN build is the remaining lever and needs the converted models' layer list to be verified first (P3).
 - Not verified: OCR accuracy and latency on real models and a device (NOT MEASURED).
+
+---
+
+## Visual intelligence P3 — OCR optimisation (DONE; variant measurements NOT MEASURED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `6604d2b`.
+- Summary:
+  - `tools/ocr/convert_ppocrv5.py`: default variants now FP32 + FP16. New `select_shipped_variant`: ships the smallest variant whose CER is within 1.0 pp of FP32 on the reviewed set (`--cer-report {variant: CER}`); without that evidence it ships FP16 and records "INT8 not adopted: no accuracy evidence". Writes `variant_report.json` (bytes per variant, CER, shipped variant, reason). The manifest points at the selected variant.
+  - Native: each NCNN net now owns an `UnlockedPoolAllocator` (blobs) and a `PoolAllocator` (workspace), so inference memory is reused across frames; pools are cleared on release. The RGB conversion buffer was already reused per net.
+  - `OcrNativeBackend.createNet` default `numThreads` 2 → 1, to match the single inference thread.
+  - Already in place and covered by tests: crop scratch buffer reuse (`CropPreprocessorTest`), and OCR skipped on an unchanged frame (`LocalVisualPipelineTest.unchangedFrameIsNotReprocessed`, `PerceptionTimingTest`).
+  - Ruff fixes on the P1 tool under `backend/` config (line length, `zip(strict=True)`), plus `ruff format`.
+- Verification:
+  - Tools: `ruff check` and `ruff format --check` clean; `mypy --strict tools/ocr` clean; `pytest backend/tests/tools` 9 passed (3 new variant-selection tests).
+  - Android: `testDebugUnitTest` 480 tests, 0 failures, 1 skipped (pre-existing); `lintDebug` 0 errors; `verifyNoTeachModeInRelease` OK. `check_guide_only.sh` OK; `check_secrets.sh` OK.
+  - Release, same toolchain (`flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64`):
+    - arm64-v8a APK 25,763,521 B (baseline 20,326,813 B → +5,436,708 B); `libsaarthi_ocr.so` 5,325,616 B.
+    - armeabi-v7a APK 20,684,393 B (no baseline measured for this ABI); `libsaarthi_ocr.so` 2,671,312 B.
+    - No model files inside either APK.
+- NOT MEASURED: FP32/FP16/INT8 model sizes, latency and CER. They need the converted models (run the converter on a developer machine) and a reviewed eval set. Size target +3 MB arm64 still missed (ceiling +15 MB met); a layer-whitelisted NCNN build is the remaining lever and needs the converted models' layer list.

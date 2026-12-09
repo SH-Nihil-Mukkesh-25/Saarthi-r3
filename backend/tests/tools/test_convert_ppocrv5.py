@@ -22,6 +22,7 @@ from tools.ocr.convert_ppocrv5 import (  # noqa: E402
     main,
     paddle_to_onnx_command,
     pnnx_command,
+    select_shipped_variant,
     validate_base_url,
 )
 
@@ -141,3 +142,22 @@ def test_dry_run_and_command_builders_do_not_overwrite_originals(
     assert "ncnn_fp32" in out and "ncnn_fp16" in out
     manifest = json.loads((tmp_path / "ocr_models.manifest.json").read_text(encoding="utf-8"))
     assert manifest["files"] == []
+
+
+def test_variant_selection_ships_fp16_without_evidence_and_never_int8() -> None:
+    sizes = {"fp32": 400, "fp16": 200, "int8": 100}
+    variant, reason = select_shipped_variant(sizes, None)
+    assert variant == "fp16"
+    assert "INT8 not adopted: no accuracy evidence" in reason
+
+
+def test_variant_selection_picks_smallest_within_one_point_of_fp32() -> None:
+    sizes = {"fp32": 400, "fp16": 200, "int8": 100}
+    assert select_shipped_variant(sizes, {"fp32": 0.050, "fp16": 0.052, "int8": 0.059})[0] == "int8"
+    assert select_shipped_variant(sizes, {"fp32": 0.050, "fp16": 0.052, "int8": 0.071})[0] == "fp16"
+    assert select_shipped_variant(sizes, {"fp32": 0.050, "fp16": 0.090})[0] == "fp32"
+
+
+def test_variant_selection_requires_a_converted_variant() -> None:
+    with pytest.raises(ValueError):
+        select_shipped_variant({}, None)

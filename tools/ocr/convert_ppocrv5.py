@@ -216,7 +216,8 @@ def extract_dictionary_from_inference_yml(yml_path: Path, out_dict_path: Path) -
 
 
 def paddle_to_onnx_command(model_dir: Path, onnx_out: Path) -> list[str]:
-    model_file = "inference.json" if (model_dir / "inference.json").is_file() else "inference.pdmodel"
+    has_json = (model_dir / "inference.json").is_file()
+    model_file = "inference.json" if has_json else "inference.pdmodel"
     return [
         "paddle2onnx",
         "--model_dir",
@@ -330,11 +331,65 @@ def check_onnx_ncnn_parity(
     Returns (passed, onnx_cer, ncnn_cer, abs_delta).
     """
     if not (len(references) == len(onnx_preds) == len(ncnn_preds)) or not references:
-        raise ValueError("references, onnx_preds, and ncnn_preds must be non-empty and equal length")
-    onnx_cer = sum(cer(r, o) for r, o in zip(references, onnx_preds)) / len(references)
-    ncnn_cer = sum(cer(r, n) for r, n in zip(references, ncnn_preds)) / len(references)
+        raise ValueError(
+            "references, onnx_preds, and ncnn_preds must be non-empty and equal length"
+        )
+    onnx_cer = sum(cer(r, o) for r, o in zip(references, onnx_preds, strict=True)) / len(references)
+    ncnn_cer = sum(cer(r, n) for r, n in zip(references, ncnn_preds, strict=True)) / len(references)
     delta = abs(ncnn_cer - onnx_cer)
     return (delta <= max_cer_delta, onnx_cer, ncnn_cer, delta)
+
+
+VARIANT_ORDER: tuple[str, ...] = ("fp32", "fp16", "int8")
+MAX_VARIANT_CER_DELTA = 0.01
+
+
+def variant_bytes(specs: tuple[OfficialModelSpec, ...], work_dir: Path, variant: str) -> int | None:
+    """Total det+rec weight bytes of one converted variant, or None when any file is missing."""
+    total = 0
+    vdir = work_dir / f"ncnn_{variant}"
+    for spec in specs:
+        for suffix in ("param", "bin"):
+            f = vdir / f"{spec.model_id}.ncnn.{suffix}"
+            if not f.is_file():
+                return None
+            total += f.stat().st_size
+    return total
+
+
+def select_shipped_variant(
+    sizes: dict[str, int],
+    cer_by_variant: dict[str, float] | None,
+    *,
+    max_cer_delta: float = MAX_VARIANT_CER_DELTA,
+) -> tuple[str, str]:
+    """P3 rule: ship the smallest variant whose CER is within 1.0 pp of FP32 on the reviewed set.
+
+    Without accuracy evidence, ship FP16 (INT8 is never adopted without evidence).
+    Returns (variant, reason).
+    """
+    available = [v for v in VARIANT_ORDER if v in sizes]
+    if not available:
+        raise ValueError("no converted variant available")
+    if not cer_by_variant or "fp32" not in cer_by_variant:
+        if "fp16" in available:
+            return "fp16", (
+                "no reviewed CER evidence: FP16 shipped; INT8 not adopted: no accuracy evidence"
+            )
+        return available[0], (
+            "no reviewed CER evidence and no FP16 build: first available variant shipped"
+        )
+    base = cer_by_variant["fp32"]
+    eligible = [
+        v for v in available if v in cer_by_variant and cer_by_variant[v] - base <= max_cer_delta
+    ]
+    if not eligible:
+        return "fp32", "no variant within the CER margin of FP32: FP32 shipped"
+    best = min(eligible, key=lambda v: (sizes[v], VARIANT_ORDER.index(v)))
+    return best, (
+        f"smallest variant within {max_cer_delta * 100:.1f} pp CER of FP32 "
+        f"(fp32={base:.4f}, {best}={cer_by_variant[best]:.4f})"
+    )
 
 
 def build_manifest(
@@ -419,7 +474,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--model-base-url", default="")
-    parser.add_argument("--variants", nargs="+", default=["fp32"], choices=["fp32", "fp16", "int8"])
+    parser.add_argument(
+        "--variants", nargs="+", default=["fp32", "fp16"], choices=["fp32", "fp16", "int8"]
+    )
+    parser.add_argument(
+        "--cer-report",
+        type=Path,
+        default=None,
+        help="JSON {variant: mean CER} measured on the reviewed eval set (P3 selection evidence).",
+    )
     parser.add_argument("--calib-table", type=Path, default=None)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--allow-localhost-http", action="store_true")
@@ -474,7 +537,29 @@ def main(argv: list[str] | None = None) -> int:
                         )
                     )
 
-    primary_variant = "fp16" if "fp16" in args.variants else args.variants[0]
+    sizes = {
+        v: b
+        for v in args.variants
+        if (b := variant_bytes(OFFICIAL_MODELS, args.work_dir, v)) is not None
+    }
+    cer_by_variant: dict[str, float] | None = None
+    if args.cer_report is not None:
+        raw = json.loads(args.cer_report.read_text(encoding="utf-8"))
+        cer_by_variant = {str(k): float(v) for k, v in raw.items()}
+    if sizes:
+        primary_variant, reason = select_shipped_variant(sizes, cer_by_variant)
+    else:
+        primary_variant = "fp16" if "fp16" in args.variants else args.variants[0]
+        reason = "dry run: no converted files to measure"
+    report = {
+        "sizes_bytes": sizes,
+        "cer": cer_by_variant,
+        "shipped": primary_variant,
+        "reason": reason,
+    }
+    report_path = args.work_dir / "variant_report.json"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     artifacts = collect_variant_artifacts(
         OFFICIAL_MODELS,
         args.work_dir / f"ncnn_{primary_variant}",
