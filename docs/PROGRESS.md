@@ -1115,3 +1115,58 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - observation keys are unmeasured on real apps for false-stale rate.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED` (see `SAARTHI_NEXT_GEN_ARCHITECTURE_AUDIT.md` §14).
 - Commit: the commit that adds this entry ("visual intelligence phase 1").
+
+---
+
+## Visual intelligence Phase 2A — OCR abstraction, model-free visual regions, fusion, confidence (DONE; device behaviour DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `675a79a` (Phase 1).
+- Why "2A": the full Phase 2 OCR stack does not fit the approved +15 MB arm64 ceiling. Measured:
+  - ONNX Runtime 1.21.1 `libonnxruntime.so` (arm64) is 17.9 MB; this APK stores native libs uncompressed;
+  - PP-OCRv5 ONNX models: det 4.8 MB, Tamil rec 7.9 MB, Devanagari rec 7.9 MB.
+  - The owner approved Phase 2A: engine-independent parts only. PP-OCRv5, ONNX Runtime and model downloads are deferred.
+- PP-OCRv5 licence evidence (for the deferred engine):
+  - each PaddlePaddle Hugging Face model repo (`PP-OCRv5_mobile_det[_onnx]`, `ta_/devanagari_/en_PP-OCRv5_mobile_rec[_onnx]`) declares `license: apache-2.0` in its model card; none contains a LICENSE file;
+  - ONNX Runtime is MIT;
+  - character dictionaries are inside each model's `inference.yml`.
+- Release APK baseline (`flutter build apk --release --split-per-abi`, before Phase 2A): arm64-v8a 19,495,360 B; armeabi-v7a 17,155,566 B; x86_64 20,862,975 B. Not comparable with the 95.8 MB debug APK.
+- Files added (`mobile/android/app/src/main/kotlin/ai/saarthi/perception/`):
+  - `BoxMath.kt`: IoU, containment, validity, clip to screen.
+  - `PixelFrame.kt`: ARGB frame tied to an `ObservationId`, content hash, API-30 screenshot gate.
+  - `OcrEngine.kt`: `OcrEngine` interface, `OcrLine`, `OcrResult` / `OcrFailure`, `ScriptDetector` (Tamil / Devanagari / Latin by Unicode block). No production engine.
+  - `RegionProposer.kt`: `RegionProposer` interface and `HeuristicRegionProposer`. Model-free: downscaled luma → edges → dilation → 8-connected components → ICON / BUTTON shape rules; excludes OCR text boxes; scores are uncalibrated priors ≤ 0.5.
+  - `EvidenceFuser.kt`: OCR attached to the innermost a11y node, or labels a visual region, or becomes node-less text. Visual regions vs a11y: IoU ≥ 0.5 attach, (0.1, 0.5) drop, ≤ 0.1 node-less control. Visual NMS at IoU 0.5; invalid/off-screen boxes counted and dropped; provenance kept.
+  - `ConfidenceEvaluator.kt`: text match × source weight × interactivity weight, plus an a11y/OCR agreement bonus. Resolve ≥ 0.55 with no non-overlapping rival within 0.15, else AMBIGUOUS or NOT_FOUND (abstain).
+    - Unlabelled visual regions never resolve.
+    - A winner needs OCR or visual evidence, so accessibility-only matches stay StepResolver's decision.
+    - Thresholds are UNCALIBRATED placeholders.
+  - `LocalVisualPipeline.kt`: Level 2 of `PerceptionCoordinator`:
+    - API 26–29 → `API_TOO_OLD` (accessibility only);
+    - missing/invalid/stale frame → not processed;
+    - OCR failures (no engine, load fail, inference crash, unsupported script) degrade to visual + a11y;
+    - an unchanged frame reuses OCR/regions;
+    - frame→display box scaling;
+    - `stageFor()` defers to the a11y result when local evidence abstains.
+- Files modified: `docs/PROGRESS.md` only. No existing Kotlin, Dart, Python, Gradle or manifest file changed. Nothing is wired into `SaarthiAccessibilityService` or guidance; guidance behaviour is unchanged.
+- Dependencies introduced: none. No native-library or packaging change.
+- APK impact: arm64 release APK after Phase 2A = 19,495,360 B. The delta is 0 B, because the new code is not referenced yet and R8 removes it (none of the new class names appear in `classes.dex`). Wiring in Phase 4 will add a small amount of code; models are not included.
+- Tests added (SYNTHETIC fixtures; `MockOcrEngine` and `SyntheticFrames` live in the test source set):
+  - `RegionProposerAndOcrTest` (7);
+  - `FusionAndConfidenceTest` (15);
+  - `LocalVisualPipelineTest` (8).
+- Tests executed:
+  - `gradlew :app:testDebugUnitTest`: 415 tests in 71 classes, 0 failures, 0 errors, 0 skipped (30 new; Phase 1 suite was 385);
+  - `scripts/check_guide_only.sh`: OK;
+  - `scripts/check_secrets.sh`: OK.
+- Tests not executed: Flutter and backend suites (no Dart/Python change). No device or emulator run.
+- Genuine screenshots: none captured or used (dataset to live outside Git). Tamil/Hindi/English "OCR" tests use mock OCR output only: they test fusion and matching logic, not recognition accuracy.
+- DONE-UNVERIFIED:
+  - detector precision/recall on real screens;
+  - false-positive rate on image-heavy screens;
+  - latency and memory on the Redmi Note 9 Pro Max.
+- NOT STARTED: production OCR engine, OmniParser offline labelling tool, genuine-screenshot benchmark.
+- Known limitations:
+  - the detector misses low-contrast controls and proposes blobs on busy images;
+  - icon meaning is not recognised locally, so an unlabelled icon needs a later consented selection step or the system abstains;
+  - text drawn without a nearby control is only TEXT_ONLY evidence.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
+- Commit: the commit that adds this entry ("visual intelligence phase 2a").
