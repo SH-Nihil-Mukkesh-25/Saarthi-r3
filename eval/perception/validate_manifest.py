@@ -241,7 +241,14 @@ def validate_item(item: Any, index: int, base_dir: Path, check_files: bool) -> l
                 errors.append(f"item {item_id}: {key} is required for GENUINE items")
         _check_review(item_id, item.get("review"), errors)
     _check_image(item_id, item, base_dir, check_files, errors)
-    _check_snapshot(item_id, item, source=item.get("source"), base_dir=base_dir, check_files=check_files, errors=errors)
+    _check_snapshot(
+        item_id,
+        item,
+        source=item.get("source"),
+        base_dir=base_dir,
+        check_files=check_files,
+        errors=errors,
+    )
     _check_text_lines(item_id, item, w, h, errors)
     control_ids = _check_controls(item_id, item, w, h, errors)
     _check_target(item_id, item.get("target"), control_ids, errors)

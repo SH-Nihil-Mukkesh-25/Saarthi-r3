@@ -1,7 +1,8 @@
 """Developer-machine-only PP-PicoDet UI detector training/export script (never shipped).
 
 Licence policy (verified in docs/ocr/LICENCE_REVIEW.md):
-- Allowed architecture: PP-PicoDet (PaddleDetection, Apache-2.0) running on Tencent NCNN (BSD-3-Clause).
+- Allowed architecture: PP-PicoDet (PaddleDetection, Apache-2.0) running on Tencent NCNN
+  (BSD-3-Clause).
 - Allowed datasets: AndroidControl / AitW (Apache-2.0), Rico (CC-BY-4.0 with attribution),
   and owner-labelled consented datasets.
 - Forbidden: AGPL code or weights, including Ultralytics YOLO and OmniParser icon_detect v1/v2.
@@ -81,14 +82,18 @@ DEFAULT_VERSION = "picodet-ui-v1"
 MODEL_PREFIX = "ui_picodet"
 
 
-def validate_licence_compliance(architecture: str, datasets: list[str]) -> list[PermissiveDatasetSpec]:
+def validate_licence_compliance(
+    architecture: str, datasets: list[str]
+) -> list[PermissiveDatasetSpec]:
     """Fail closed if any requested architecture or dataset is AGPL or unverified."""
     arch_low = architecture.strip().lower()
     for bad in FORBIDDEN_AGPL_TOKENS:
         if bad in arch_low:
             raise ValueError(f"forbidden AGPL/restricted detector architecture token: {bad}")
     if "picodet" not in arch_low:
-        raise ValueError(f"unverified architecture '{architecture}'; expected PP-PicoDet (Apache-2.0)")
+        raise ValueError(
+            f"unverified architecture '{architecture}'; expected PP-PicoDet (Apache-2.0)"
+        )
 
     specs: list[PermissiveDatasetSpec] = []
     for ds in datasets:

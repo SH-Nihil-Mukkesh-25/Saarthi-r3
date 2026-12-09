@@ -80,7 +80,8 @@ async def test_call_routes_via_pick_a_person_row_and_opens_app_first() -> None:
 
 @pytest.mark.asyncio
 async def test_bottom_tab_label_head_is_matchable() -> None:
-    with patch.object(am, "get_llm_client", return_value=_pick(_cid("home", "Calls, ongoing call"))):
+    picker = _pick(_cid("home", "Calls, ongoing call"))
+    with patch.object(am, "get_llm_client", return_value=picker):
         res = await am.plan_from_app_map(package="com.example.chat", goal="open calls",
                                          current_package="com.example.chat")
     assert res is not None

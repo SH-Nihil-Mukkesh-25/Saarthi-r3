@@ -76,13 +76,19 @@ async def demo_plan(req: DemoPlanRequest) -> DemoPlanResponse:
     if package is None or load_app_map(package) is None:
         return DemoPlanResponse(
             status="unsupported_app",
-            message="This web preview covers WhatsApp. Try: 'How do I hide my last seen on WhatsApp?'",
+            message=(
+                "This web preview covers WhatsApp. "
+                "Try: 'How do I hide my last seen on WhatsApp?'"
+            ),
         )
     result = await plan_from_app_map(package=package, goal=req.text.strip(), current_package=None)
     if result is None:
         return DemoPlanResponse(
             status="no_match",
-            message="I could not find that in the WhatsApp map yet. The phone app will guide it live.",
+            message=(
+                "I could not find that in the WhatsApp map yet. "
+                "The phone app will guide it live."
+            ),
         )
     plan, _conf = result
     log.info("demo_plan", package=package, steps=len(plan.steps))

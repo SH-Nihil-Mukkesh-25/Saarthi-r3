@@ -1582,3 +1582,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Documentation only; zero participant studies have been run or claimed.
 - Verification:
   - `check_guide_only.sh` OK; `check_secrets.sh` OK.
+
+---
+
+## Visual intelligence P13 — Maintenance & final roadmap updates (DONE)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `0ed3aef`.
+- Token-refill flake:
+  - Before fix (`50×` `test_session_cost_counter_and_health_metrics_exposed` in [backend/tests/llm/test_groq_reliability.py](backend/tests/llm/test_groq_reliability.py)): `33` passed, `17` failed on line 235 (`tokens_remaining` ticked up by 1 token when `time.monotonic()` elapsed across millisecond boundaries between `/v1/health/ready` and `/v1/health`).
+  - Fix: added injectable `clock: Callable[[], float] = time.monotonic` on `_ModelBucket` and `GroqLLMClient` in [backend/app/llm/groq.py](backend/app/llm/groq.py) and froze `clock=lambda: 1000.0` in `test_session_cost_counter_and_health_metrics_exposed`.
+  - After fix (`50×`): `50` passed, `0` failed.
+- Pre-existing lint/type cleanup: fixed E501 lines in `backend/app/api/v1/demo.py`, `backend/tests/nav/test_app_map.py`, `eval/perception/validate_manifest.py`, and `tools/detector/train_export_picodet.py`, and `no-any-return` in `backend/app/nav/app_map.py`.
+- Legacy vision code audit:
+  - Deleted dead no-op `captureVisionFallbackIfSparse` + `visionCaptureAttemptedForSig` from [SaarthiAccessibilityService.kt](mobile/android/app/src/main/kotlin/ai/saarthi/accessibility/SaarthiAccessibilityService.kt) (only captured and blurred a bitmap on legacy sparse trees and recycled it without uploading anywhere).
+  - Kept actively called/tested paths: `VisionFallbackHelper` (`isSecureScreenshotError` called in `runLocalPerception` / `capturePerceptionFrameForDebug`; tested by `VisionFallbackTest` and `LegacyRedactionTest`), `startCircleToAsk` (invoked from orb/MethodChannel), and `backend/app/agent/nodes/vision_fallback.py` (tested by `test_vision_fallback.py`, `test_final_e2e.py`, `test_invariants_v4.py`).
+- Flutter goldens: NOT re-recorded (frozen per owner instruction); exact failure count & cause verified in final run below.
+- Roadmap: updated [docs/SAARTHI_VISUAL_INTELLIGENCE_MASTER_ROADMAP.md](docs/SAARTHI_VISUAL_INTELLIGENCE_MASTER_ROADMAP.md) (D1 = `PP-OCRv5 mobile (det + en/ta/devanagari rec) on NCNN, on-device, models downloaded per language with SHA-256 verification`, D16 TODO, P1–P13 statuses).
+- Verification:
+  - Backend: `ruff check .` clean, `mypy --strict app` clean (107 files), `pytest -q` 396 passed.
+  - Android `:app:testDebugUnitTest` 513 tests (89 classes), 0 failures, 1 skipped (pre-existing); `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK.
+  - `check_guide_only.sh` OK; `check_secrets.sh` OK.

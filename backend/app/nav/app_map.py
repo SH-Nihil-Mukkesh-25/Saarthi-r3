@@ -67,7 +67,8 @@ def load_app_map(package: str) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
     except (OSError, ValueError):
         log.warning("app_map_unreadable", package=package)
         return None
@@ -140,7 +141,8 @@ def _route(app_map: dict[str, Any], dest_page: str) -> list[dict[str, Any]] | No
 def _region_of(app_map: dict[str, Any], page_id: str, label: str) -> str | None:
     for c in app_map.get("pages", {}).get(page_id, {}).get("controls", []):
         if c.get("label") == label:
-            return c.get("region")
+            region = c.get("region")
+            return region if isinstance(region, str) else None
     return None
 
 

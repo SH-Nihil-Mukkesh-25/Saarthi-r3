@@ -284,7 +284,7 @@ Privacy boundaries: Smart sight is on-device only. Cloud Vision is separate, OFF
 | Unified candidate contract, freshness, validation | IMPLEMENTED, TESTED |
 | Model-free visual region detection | IMPLEMENTED, TESTED (synthetic) · accuracy NOT MEASURED |
 | OCR interface | IMPLEMENTED, TESTED (mock) |
-| Production OCR engine | DEFERRED · REQUIRES APPROVAL |
+| PP-OCRv5 mobile (det + en/ta/devanagari rec) on NCNN, on-device, models downloaded per language with SHA-256 verification | IMPLEMENTED (P1–P3, P11); real weights & device NOT MEASURED (disabled until `saarthi.ocrModelBaseUrl` configured) |
 | Evidence fusion and confidence | IMPLEMENTED, TESTED · thresholds uncalibrated, NOT MEASURED |
 | Guidance integration (VISION rung, revalidated highlights) | IMPLEMENTED, TESTED · device NOT MEASURED |
 | Android 14+ window capture | IMPLEMENTED · NOT MEASURED |
@@ -382,7 +382,7 @@ Original questions:
 
 | # | Item | Current state | Why deferred | Status |
 |---|---|---|---|---|
-| D1 | **Production OCR engine** | PP-OCRv5 + ONNX Runtime exceeds +15 MB as bundled. Options presented: (C) compressed native libs (`useLegacyPackaging`) + verified on-demand model download; (D) C + INT8 bundled models after an accuracy check; (E) custom slim ORT build; (F) ML Kit EN/HI (no Tamil). Model-card licence is `apache-2.0` metadata without a LICENSE file. | APK ceiling; licence wording; owner choice | DEFERRED · REQUIRES APPROVAL |
+| D1 | **PP-OCRv5 mobile (det + en/ta/devanagari rec) on NCNN, on-device, models downloaded per language with SHA-256 verification** | Option C settled by owner: CPU-only static NCNN `20261020` (`BSD-3-Clause`) bundled (+5.44 MB arm64 APK in P3); official Apache-2.0 det + EN/TA/Devanagari rec models converted offline (`tools/ocr/convert_ppocrv5.py`) and downloaded per language on demand over HTTPS with SHA-256 verify; `saarthi.ocrModelBaseUrl` left empty until owner hosts models. | Real-device latency & genuine CER/WER await host URL + physical device | IMPLEMENTED (P1–P3, P11) · DONE-UNVERIFIED on device |
 | D2 | **Detector improvements** | Heuristic only. A learned ONNX detector (MIT/Apache training stack, not Ultralytics/AGPL) was named in the plan as later, separate approval. | Needs a labelled genuine dataset and the APK budget | DEFERRED · REQUIRES APPROVAL |
 | D3 | **Confidence tuning** | 0.55 / 0.15 / 0.6 and source weights are uncalibrated. | Needs Phase 5 data | DEFERRED |
 | D4 | **Uncovered-text threshold** | `VISION_MAX_UNCOVERED_TEXT_RATIO=0` and the phone redactor are maximally strict. | Needs genuine screens and a real OCR engine | DEFERRED |
@@ -392,12 +392,12 @@ Original questions:
 | D8 | **Native-speaker review** | Tamil and Hindi Cloud Vision disclosure and updated Smart sight wording drafted, not reviewed. | Requires a reviewer | DEFERRED |
 | D9 | **Device validation** | No visual-intelligence check has run on any device or emulator. | Requires device time | DEFERRED (Phase 5 dependent) |
 | D10 | **Settings golden tests** | 6 Flutter goldens fail because they predate the Natural voice row (`68ee271`). | Owner: re-record in a separate voice-work commit | DEFERRED |
-| D11 | **Backend flaky test** | `tests/llm/test_groq_reliability.py::test_session_cost_counter_and_health_metrics_exposed` — `tokens_remaining` refills between two health calls; fails on `491caaa` too. | Outside visual scope | DEFERRED |
-| D12 | **Lint error** | `GestureBackNavigation` in `launcher/LauncherActivity.kt`, pre-existing. | Outside visual scope | DEFERRED |
-| D13 | **Legacy vision paths** | The backend graph `vision_fallback` route is unreachable but kept (its tests still pass). Phone `captureVisionFallbackIfSparse` still runs at two non-ladder call sites and discards its image. | Kept to avoid behaviour change | DEFERRED |
+| D11 | **Backend flaky test** | Fixed in P13: injected `clock` into `_ModelBucket` and `GroqLLMClient` (`backend/app/llm/groq.py`) so `test_session_cost_counter_and_health_metrics_exposed` freezes bucket timestamps across `/v1/health/ready` and `/v1/health` (50/50 pass vs 33/50 before). | Resolved | DONE |
+| D12 | **Lint error** | `GestureBackNavigation` in `launcher/LauncherActivity.kt` fixed in `27f015c`; 5 pre-existing backend ruff/mypy lines resolved in P13. | Resolved | DONE |
+| D13 | **Legacy vision paths** | Dead no-op `captureVisionFallbackIfSparse` + `visionCaptureAttemptedForSig` removed from `SaarthiAccessibilityService.kt` in P13; tested/active paths (`VisionFallbackHelper`, `startCircleToAsk`, backend `vision_fallback_node`) audited in `docs/PROGRESS.md`. | Kept paths covered by tests | DONE |
 | D14 | **Voice-provider governance** | `APPROVAL NOT RECORDED` for the Groq→Sarvam STT and ElevenLabs changes. | Voice frozen; separate decision | REQUIRES APPROVAL (owner) |
 | D15 | **DPDP / cross-border review** | `PRIVACY.md` lists Groq (Cloud Vision) alongside Sarvam/ElevenLabs as needing residency/transfer review. | Legal review | REQUIRES APPROVAL (legal) |
-| D16 | **Server-side model of "verified engine"** | The allowlist is a config string; there is no process defining how an engine becomes "independently verified". | Needs an owner-defined criterion | REQUIRES APPROVAL |
+| D16 | **Server-side model of "verified engine"** | **TODO (D16):** Owner to define the independent verification criterion before `PpOcrV5Engine.verifiedForRedaction` may be set to `true` or `VISION_REDACTION_ENGINES_ALLOWED` populated. Both stay `false` / empty and `OcrRedactionCoverage` fails closed until then. | Needs an owner-defined criterion | REQUIRES APPROVAL |
 
 ---
 
@@ -413,6 +413,24 @@ These are **not** part of the original five-phase plan. Each would need its own 
 | P-D | **Cloud activation readiness** | Staged enablement plan: redaction audit on genuine screens, keyed Qwen smoke tests on synthetic non-personal images, reasoning A/B, measured cost, lock limits, legal sign-off, kill-switch runbook | P-A, P-B, D15, owner approval |
 | P-E | **Maintenance** | Re-record goldens (voice work), fix the backend flake, fix the `LauncherActivity` lint error, retire unreachable legacy vision paths | Owner scheduling |
 | P-F | **UX validation with users** | Elder-user sessions on the Redmi: flicker acceptability, highlight trust, abstention messaging | Device validation, consent for user studies |
+
+### 7.1 Work-package status (P1–P13)
+
+| Package | Scope | Status |
+|---|---|---|
+| **P1** | PP-OCRv5 provenance, `docs/ocr/LICENCE_REVIEW.md`, `tools/ocr/convert_ppocrv5.py` | DONE (developer conversion pending weights) |
+| **P2** | `PpOcrV5Engine` (NCNN CPU-only JNI), `OcrModelStore` + WorkManager | DONE-UNVERIFIED (device/models) |
+| **P3** | Variant selection rule (FP16 default), NCNN pool allocators, release APK delta | DONE (variant accuracy NOT MEASURED) |
+| **P4** | `EvidenceFuser` OCR text attachment, `LabelNormalizer` (EN/TA/HI), uncover/rival abstain | DONE (thresholds uncalibrated) |
+| **P5** | Learned PP-PicoDet UI detector & AGPL-safe export tooling | BUILT-OFF (`not enabled: no evidence`) |
+| **P6** | `PerceptionThresholds` JSON asset + `PerceptionCalibration` sweep | DONE (genuine calibration NOT MEASURED) |
+| **P7** | `PerceptionEval` OCR CER/WER + coordinator grounding + `tools/device/measure.ps1` | DONE (genuine dataset NOT MEASURED) |
+| **P8** | `OcrRedactionCoverage` solid-fill masking + backend `coordinates_present` abstain | BUILT-OFF (cloud master & consent OFF) |
+| **P9** | OCR `ObservationId` freshness check + postcondition regression test | DONE |
+| **P10** | Real-device checklist `D-48..D-53` | DONE-UNVERIFIED (0 adb devices) |
+| **P11** | Multilingual EN/TA/HI OCR model UX + bridge/settings (voice untouched) | DONE (TA/HI `NEEDS NATIVE REVIEW`) |
+| **P12** | `docs/ux/USER_TEST_PROTOCOL.md` (EN/TA/HI consent + 6 scenarios) | DONE (0 studies conducted) |
+| **P13** | Backend clock-flake 50/50 fix, lint/mypy cleanup, dead vision hook prune, roadmap | DONE |
 
 ---
 

@@ -68,17 +68,21 @@ class _ModelBucket:
     tpm_limit: int = 10_000
     rpm_limit: int = 30
     tokens_remaining: float = 0.0
-    last_refill: float = field(default_factory=time.monotonic)
+    clock: Callable[[], float] = time.monotonic
+    last_refill: float | None = None
     cooldown_until: float = 0.0
     req_times: deque[float] = field(default_factory=deque)
 
     def __post_init__(self) -> None:
         if self.tokens_remaining <= 0.0:
             self.tokens_remaining = float(self.tpm_limit)
+        if self.last_refill is None:
+            self.last_refill = self.clock()
 
     def refill(self, now: float | None = None) -> None:
-        t = time.monotonic() if now is None else now
-        dt = max(0.0, t - self.last_refill)
+        t = self.clock() if now is None else now
+        refill_at = t if self.last_refill is None else self.last_refill
+        dt = max(0.0, t - refill_at)
         if dt > 0:
             self.tokens_remaining = min(
                 float(self.tpm_limit),
@@ -89,7 +93,7 @@ class _ModelBucket:
             self.req_times.popleft()
 
     def has_budget(self, est_tokens: int, now: float | None = None) -> bool:
-        t = time.monotonic() if now is None else now
+        t = self.clock() if now is None else now
         self.refill(t)
         if t < self.cooldown_until:
             return False
@@ -98,18 +102,18 @@ class _ModelBucket:
         return self.tokens_remaining >= float(max(1, est_tokens))
 
     def consume(self, tokens: int, *, record_req: bool = True, now: float | None = None) -> None:
-        t = time.monotonic() if now is None else now
+        t = self.clock() if now is None else now
         self.refill(t)
         self.tokens_remaining = max(0.0, self.tokens_remaining - float(max(0, tokens)))
         if record_req:
             self.req_times.append(t)
 
     def set_cooldown(self, retry_after: float, now: float | None = None) -> None:
-        t = time.monotonic() if now is None else now
+        t = self.clock() if now is None else now
         self.cooldown_until = max(self.cooldown_until, t + max(0.5, min(retry_after, 60.0)))
 
     def cooldown_remaining(self, now: float | None = None) -> float:
-        t = time.monotonic() if now is None else now
+        t = self.clock() if now is None else now
         return round(max(0.0, self.cooldown_until - t), 2)
 
 
@@ -162,7 +166,8 @@ def _parse_csv_models(raw: str) -> list[str]:
 class GroqLLMClient:
     """Groq OpenAI-compatible REST client with buckets, Retry-After cooldowns, and failover."""
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
         self._health: LlmHealthState | None = None
         self._buckets: dict[str, _ModelBucket] = {}
         self._metrics: dict[str, Any] = {
@@ -179,7 +184,12 @@ class GroqLLMClient:
         if model_id not in self._buckets:
             low = model_id.lower()
             tpm = 6_000 if "120b" in low else (12_000 if "20b" in low else 10_000)
-            self._buckets[model_id] = _ModelBucket(model_id=model_id, tpm_limit=tpm)
+            self._buckets[model_id] = _ModelBucket(
+                model_id=model_id,
+                tpm_limit=tpm,
+                clock=self._clock,
+                last_refill=self._clock(),
+            )
         return self._buckets[model_id]
 
     def consume_tokens(self, model_id: str, tokens: int) -> None:
@@ -188,7 +198,7 @@ class GroqLLMClient:
 
     def metrics_snapshot(self) -> dict[str, Any]:
         """Return PII-free aggregate request, token, rate-limit, and bucket telemetry."""
-        now = time.monotonic()
+        now = self._clock()
         buckets_out: dict[str, dict[str, Any]] = {}
         for mid, b in self._buckets.items():
             b.refill(now)
@@ -461,7 +471,7 @@ class GroqLLMClient:
         candidates = self._candidate_models(tier)
         if not candidates:
             return "", ""
-        now = time.monotonic()
+        now = self._clock()
         ordered = [m for m in candidates if self._bucket_for(m).has_budget(est_tokens, now)]
         if not ordered:
             # When every candidate is actively in HTTP 429 cooldown, fail cleanly
@@ -702,7 +712,7 @@ class GroqLLMClient:
         model_id = self._model_for_tier("vision")
         if not model_id:
             raise ValueError("no vision model configured")
-        now = time.monotonic()
+        now = self._clock()
         cooldown = self._bucket_for(model_id).cooldown_remaining(now)
         if cooldown > 0:
             raise GroqRateLimitedError(

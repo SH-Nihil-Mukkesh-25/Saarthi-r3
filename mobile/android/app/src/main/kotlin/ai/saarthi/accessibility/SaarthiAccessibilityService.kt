@@ -306,7 +306,6 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     @Volatile
     var visualFallbackEnabled: Boolean = false
-    private var visionCaptureAttemptedForSig: String? = null
 
     @Volatile
     private var debugEventObserver: ((AccessibilityEvent) -> Unit)? = null
@@ -1560,7 +1559,6 @@ class SaarthiAccessibilityService : AccessibilityService() {
         clearRecoveryState()
         expectedTaskPackage = null
         latestFastSnapCache = null
-        visionCaptureAttemptedForSig = null
         streamClient?.close()
         streamClient = null
         planAheadExecutor = null
@@ -2561,13 +2559,6 @@ class SaarthiAccessibilityService : AccessibilityService() {
                         }
                     }
                 }
-                if (visualFallbackEnabled &&
-                    resolvedNull &&
-                    VisionFallbackHelper.isTreeSparse(redacted.elements) &&
-                    visionCaptureAttemptedForSig != redacted.signature
-                ) {
-                    captureVisionFallbackIfSparse(redacted)
-                }
             }
         }
 
@@ -3434,32 +3425,6 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 offscreenRects = offscreenRects,
             )
         }
-    }
-
-    private fun captureVisionFallbackIfSparse(snap: RedactedSnapshot) {
-        if (!visualFallbackEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        visionCaptureAttemptedForSig = snap.signature
-        val marks = VisionFallbackHelper.assignNumberedMarks(snap.elements)
-        takeScreenshot(
-            Display.DEFAULT_DISPLAY,
-            mainExecutor,
-            object : TakeScreenshotCallback {
-                override fun onSuccess(screenshot: ScreenshotResult) {
-                    val hw = screenshot.hardwareBuffer
-                    val swBmp = Bitmap.wrapHardwareBuffer(hw, screenshot.colorSpace)
-                        ?.copy(Bitmap.Config.ARGB_8888, false)
-                    hw.close()
-                    if (swBmp != null) {
-                        VisionFallbackHelper.blurAndAnnotateForUpload(swBmp, snap.elements, marks)
-                        swBmp.recycle()
-                    }
-                }
-
-                override fun onFailure(errorCode: Int) {
-                    if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) haltForSecureScreenshot()
-                }
-            },
-        )
     }
 
     /** Secure window -> immediate local sensitive halt without retry (shared by every screenshot path). */

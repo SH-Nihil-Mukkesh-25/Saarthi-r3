@@ -164,7 +164,7 @@ async def test_429_never_falls_back_to_whatsapp_and_tells_user_honestly() -> Non
 @pytest.mark.asyncio
 async def test_session_cost_counter_and_health_metrics_exposed() -> None:
     await init_db(drop_first=True)
-    llm = GroqLLMClient()
+    llm = GroqLLMClient(clock=lambda: 1000.0)
     set_llm_client(llm)
 
     r_ok = _resp(
