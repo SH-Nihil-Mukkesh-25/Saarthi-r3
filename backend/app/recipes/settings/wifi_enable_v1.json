@@ -62,20 +62,20 @@
         "package": "com.android.settings",
         "window_kind": "APPLICATION",
         "title_any": ["Settings", "அமைப்புகள்", "सेटिंग्स"],
-        "must_have": [{ "text_any": ["Network & internet", "Connections", "Wi-Fi", "இணைப்புகள்", "नेटवर्क और इंटरनेट"] }],
+        "must_have": [{ "text_any": ["Network & internet", "Connections", "Wi-Fi", "WLAN", "இணைப்புகள்", "नेटवर्क और इंटरनेट"] }],
         "must_not_have": []
       },
       "target_spec": {
-        "labels": ["Network & internet", "Connections", "Wi-Fi", "இணைப்புகள்", "नेटवर्क और इंटरनेट"],
+        "labels": ["Network & internet", "Connections", "Wi-Fi", "WLAN", "இணைப்புகள்", "नेटवर्क और इंटरनेट"],
         "oem_labels": {
           "samsung": ["Connections", "இணைப்புகள்"],
           "pixel": ["Network & internet", "नेटवर्क और इंटरनेट"],
           "aosp": ["Network & internet", "नेटवर्क और इंटरनेट"],
-          "xiaomi": ["Wi-Fi", "வைஃபை"],
+          "xiaomi": ["WLAN", "Wi-Fi", "வைஃபை"],
           "oppo": ["Wi-Fi", "வைஃபை"],
           "realme": ["Wi-Fi", "வைஃபை"]
         },
-        "text_any": ["Network & internet", "Connections", "Wi-Fi"],
+        "text_any": ["Network & internet", "Connections", "Wi-Fi", "WLAN"],
         "view_id_hints": ["network", "connections", "wifi"],
         "roles": ["text", "list_item"],
         "region_hint": "top_center",
@@ -83,7 +83,7 @@
       },
       "action": "TAP",
       "expected_after": {
-        "any_of_labels": ["Internet", "Wi-Fi", "Use Wi-Fi", "வைஃபை", "वाई-फ़ाई"],
+        "any_of_labels": ["Internet", "Wi-Fi", "WLAN", "Use Wi-Fi", "வைஃபை", "वाई-फ़ाई"],
         "package": "com.android.settings"
       },
       "timeouts": { "settle_ms": 400, "slow_ms": 3000 },
@@ -136,13 +136,13 @@
       "pre": {
         "package": "com.android.settings",
         "window_kind": "APPLICATION",
-        "title_any": ["Internet", "Wi-Fi", "வைஃபை", "वाई-फ़ाई"],
-        "must_have": [{ "text_any": ["Use Wi-Fi", "Wi-Fi"], "role": "switch" }],
+        "title_any": ["Internet", "Wi-Fi", "WLAN", "வைஃபை", "वाई-फ़ाई"],
+        "must_have": [{ "text_any": ["Use Wi-Fi", "Wi-Fi", "WLAN"], "role": "switch" }],
         "must_not_have": []
       },
       "target_spec": {
-        "labels": ["Use Wi-Fi", "Wi-Fi"],
-        "text_any": ["Use Wi-Fi", "Wi-Fi"],
+        "labels": ["Use Wi-Fi", "Wi-Fi", "WLAN"],
+        "text_any": ["Use Wi-Fi", "Wi-Fi", "WLAN"],
         "view_id_hints": ["switch_widget", "switch_bar"],
         "roles": ["switch"],
         "role": "switch",
@@ -152,7 +152,7 @@
       "action": "TOGGLE",
       "expected_after": {
         "element_state": {
-          "label_any": ["Use Wi-Fi", "Wi-Fi"],
+          "label_any": ["Use Wi-Fi", "Wi-Fi", "WLAN"],
           "role": "switch",
           "checked": true
         },
@@ -166,7 +166,7 @@
   ],
   "completion_check": {
     "element_state": {
-      "label_any": ["Use Wi-Fi", "Wi-Fi"],
+      "label_any": ["Use Wi-Fi", "Wi-Fi", "WLAN"],
       "role": "switch",
       "checked": true
     },
@@ -174,7 +174,7 @@
   },
   "goal_post": {
     "element_state": {
-      "label_any": ["Use Wi-Fi", "Wi-Fi"],
+      "label_any": ["Use Wi-Fi", "Wi-Fi", "WLAN"],
       "role": "switch",
       "checked": true
     },

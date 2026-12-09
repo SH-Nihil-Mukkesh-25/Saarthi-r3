@@ -112,14 +112,15 @@ def find_recipe(
 ) -> dict[str, Any] | None:
     """Simple keyword-based recipe lookup (embedding similarity in backlog)."""
     recipes = load_all_recipes()
-    joined = " ".join(k.lower() for k in intent_keywords if k).strip()
+    # Hyphens are dropped on both sides so "Turn on Wi-Fi" matches "turn on wifi".
+    joined = " ".join(k.lower() for k in intent_keywords if k).strip().replace("-", "")
     for recipe in recipes.values():
         if app_package and recipe.get("app_package") != app_package:
             continue
-        recipe_kws = [k.lower() for k in recipe.get("intent_keywords", [])]
+        recipe_kws = [k.lower().replace("-", "") for k in recipe.get("intent_keywords", [])]
         if any(rk in joined for rk in recipe_kws):
             return recipe
         for kw in intent_keywords:
-            if kw.lower() in recipe_kws:
+            if kw.lower().replace("-", "") in recipe_kws:
                 return recipe
     return None

@@ -352,18 +352,28 @@ def _resolve_device_shortcut(
     if not joined:
         return None
     req_dir = extract_direction(joined)
+    if req_dir in ("on", "off"):
+        # A state change needs the real switch, not just the Settings app (baseline J1).
+        return None
     for kws, label in _DEVICE_SHORTCUT_RULES:
         if any(
             re.search(rf"(^|[^a-z0-9]){re.escape(kw)}([^a-z0-9]|$)", joined)
             for kw in kws
         ):
-            action_tail = f" to turn it {req_dir}" if req_dir in ("on", "off") else ""
+            # NEEDS NATIVE REVIEW: ta / hi wording.
+            instructions = {
+                "en": f"Open {label}.",
+                "ta": f"{label} ஐத் திறக்கவும்.",
+                "hi": f"{label} खोलें।",
+            }
             step = StepSpec(
                 step_id="l1_settings",
                 instruction_key="open_settings_shortcut",
                 target_spec=TargetSpec(labels=["Settings"], package="com.android.settings"),
-                speech_text=f"Opening {label}{action_tail}.",
-                caption_text=f"Open {label}{action_tail}",
+                speech_text=f"Opening {label}.",
+                caption_text=f"Open {label}",
+                instructions=instructions,
+                instructions_by_lang=dict(instructions),
                 expected_after=PostconditionPackage(package="com.android.settings"),
                 assist=AssistSpec(type="OPEN_APP", package="com.android.settings"),
             )
@@ -415,6 +425,36 @@ async def plan_node(state: SessionState) -> dict[str, Any]:
     raw_goal = state.goal.replace("_", " ").strip() if state.goal else ""
     query_candidates = [q for q in dict.fromkeys([raw_transcript, raw_goal]) if q]
     goal_text = (raw_transcript or raw_goal or "Task").strip()
+
+    # Layer 1a: a state change ("turn on Wi-Fi") with a matching local recipe uses that recipe
+    # (zero LLM calls). Its stored steps stay hints: the phone grounds each one on the live screen.
+    # Same scope as the Layer 1 shortcut it replaces: phone Settings only.
+    if app_pkg == "com.android.settings" and extract_direction(" ".join(query_candidates)) in (
+        "on",
+        "off",
+    ):
+        local_recipe = find_recipe(query_candidates, app_package=app_pkg)
+        if local_recipe is not None and is_candidate_compatible(
+            transcript=raw_transcript,
+            goal=raw_goal,
+            candidate_goal=str(local_recipe.get("goal") or local_recipe.get("recipe_id") or ""),
+            candidate_package=str(local_recipe.get("app_package") or ""),
+            recipe_id=str(local_recipe.get("recipe_id") or ""),
+        ):
+            recipe_plan = _plan_from_recipe(local_recipe, goal_text)
+            if recipe_plan is not None:
+                recipe_plan = _enrich_plan_why_text(recipe_plan, state.prefs.language)
+                return {
+                    "plan": recipe_plan.model_dump(),
+                    "plan_version": recipe_plan.plan_version,
+                    "plan_ahead": True,
+                    "plan_confidence": 1.0,
+                    "plan_layer": "recipe",
+                    "live_agent_active": False,
+                    "high_level_plan": [],
+                    "current_step": 0,
+                    "gemini_calls": state.gemini_calls,
+                }
 
     # Layer 1: Device shortcuts (zero LLM calls)
     shortcut_plan = _resolve_device_shortcut(query_candidates, app_pkg, goal_text)
