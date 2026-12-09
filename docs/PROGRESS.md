@@ -1622,3 +1622,23 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Device result: [docs/evals/device_runs/j1_2026-12-10.md](evals/device_runs/j1_2026-12-10.md). J1-en COMPLETE (goal verified on the phone, `wifi_on=1`). J1-ta and J1-hi reached COMPLETED but are not counted: the input log shows touches the tester did not send.
 - Tests: new `test_plan_state_change.py` (4), `BridgeJsonTest` (2), `LauncherPackagesTest` (1), `MiuiWifiReplayTest` (2). Android `:app:testDebugUnitTest` 518 tests, 0 failures, 1 skipped. `confirm_test.dart` + `chat_screen_test.dart` 25 passed. Full backend `pytest` re-run still to do.
 - Guards: `check_guide_only.sh` OK, `check_secrets.sh` OK.
+
+---
+
+## Phase 1b Part A: slimmer guidance overlay (code DONE-UNVERIFIED on device)
+- Date: 2026-12-10. Branch `voice-upgrade`.
+- Commits:
+  - `1299b1d` A8: the card title names the highlighted control in the app language (`CardText`), and the reason line fits the control type.
+  - `cea4ddf` A2–A5, A10/D-01:
+    - Compact controls: "2 / 4", Help, Stop and More in one 48 dp row. Pause, Repeat and Slower sit behind More.
+    - Card: one instruction. No "Speaking…" text (the icon pulses) and no language pill. The hint and reason line show only after Repeat or Help. The card shrinks to one line after speech.
+    - Placement: away from the target, with the rows above and below kept clear.
+    - `OverlayBudget` (proposed 15% height budget).
+  - `4b8cc6f` A7: the diagonal card-to-target line is replaced by a stub of at most 20 dp (`ConnectorStub`).
+  - `63aeb82` A6: a TalkBack-labelled "Move" control in the More row.
+- Tests: `CardTextTest`, `CompactGuidanceTest`, `ConnectorStubTest`. Android `:app:testDebugUnitTest` 532 tests, 0 failures.
+- Guards: `check_guide_only.sh` OK, `check_secrets.sh` OK.
+- Not done yet:
+  - A1 coverage measurement (`overlay_budget_<date>.md`): NOT MEASURED. The phone was in use by someone else, so no device capture was taken.
+  - A9 spotlight and D-03 large-font checks on the device.
+  - Part B (already-done detection, celebration) and Part C device runs.
