@@ -1601,10 +1601,12 @@ class OverlayManager(private val context: Context) {
                 return
             }
 
-            // 2. Smooth tether line from floating guide bar + flying Bezier cursor + ring dot
+            // 2. Short stub toward the card (no full-length line, Phase 1b A7) + flying cursor + ring dot
             if (cursorVisible) {
                 if (hasHome) {
-                    canvas.drawLine(home.x, home.y, cursor.x, cursor.y, tetherPaint)
+                    ConnectorStub.segment(home.x, home.y, cursor.x, cursor.y, 20f * density)?.let { s ->
+                        canvas.drawLine(s.startX, s.startY, s.endX, s.endY, tetherPaint)
+                    }
                 }
                 val trailSize = trail.size
                 trail.forEachIndexed { i, pt ->
