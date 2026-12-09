@@ -179,6 +179,13 @@ class SaarthiBridge {
     } catch (_) {}
   }
 
+  /// Removes the "Preparing your guide" banner when no guide starts right away.
+  static Future<void> hidePreparingGuide() async {
+    try {
+      await _channel.invokeMethod<void>('hidePreparingGuide');
+    } catch (_) {}
+  }
+
   static Future<bool> showFloatingBubble() async {
     try {
       final ok = await _channel.invokeMethod<bool>('showFloatingBubble');

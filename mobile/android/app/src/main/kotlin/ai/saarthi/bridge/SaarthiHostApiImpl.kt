@@ -223,6 +223,10 @@ class SaarthiHostApiImpl(
                         result.success(false)
                     }
                 }
+                "hidePreparingGuide" -> {
+                    SaarthiAccessibilityService.instance?.hidePreparingBanner()
+                    result.success(true)
+                }
                 "stopGuidance" -> {
                     // B-04: end the guide explicitly; stopping the service alone no longer does.
                     SaarthiAccessibilityService.instance?.stopGuidance()

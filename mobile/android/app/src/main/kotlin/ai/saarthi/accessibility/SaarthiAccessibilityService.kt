@@ -578,6 +578,16 @@ class SaarthiAccessibilityService : AccessibilityService() {
         )
     }
 
+    /**
+     * Removes the "Preparing your guide" banner when no guide follows it right away (a Confirm
+     * screen or a plain reply). Without this the banner covers Saarthi's own Yes / No buttons.
+     */
+    fun hidePreparingBanner() {
+        if (!preparingActive || sessionActive) return
+        preparingActive = false
+        if (::overlayManager.isInitialized) overlayManager.hideStepCard()
+    }
+
     private fun showImmediateStepCard(idx: Int) {
         if (!cardVisible || steps.isEmpty()) return
         val spec = steps[idx.coerceIn(0, steps.lastIndex)]

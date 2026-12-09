@@ -121,6 +121,18 @@ void main() {
       expect(calls, contains('startGuidance'));
     });
 
+    testWidgets('Confirm removes the "Preparing" banner so Yes / No are not covered (device J1)', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: SaarthiTheme.light,
+        home: ChatScreen(backendApi: _FakeApi(plan(app: null, goal: 'Open the app'))),
+      ));
+      await tester.enterText(find.byType(TextField), 'open it');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfirmScreen), findsOneWidget);
+      expect(calls, contains('hidePreparingGuide'));
+    });
+
     testWidgets('grounded low-risk plan skips Confirm', (tester) async {
       await tester.pumpWidget(MaterialApp(
         theme: SaarthiTheme.light,

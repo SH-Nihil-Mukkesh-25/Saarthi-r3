@@ -279,9 +279,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         : widget.confirmPolicy;
     final decision = policy.decide(plan, utterance: text);
     if (!decision.confirm) {
+      if (plan.steps.isEmpty) unawaited(SaarthiBridge.hidePreparingGuide());
       await _launchPlanGuidance(plan);
       return;
     }
+    // The "Preparing" banner is an overlay: it would cover the Confirm screen's Yes / No.
+    await SaarthiBridge.hidePreparingGuide();
+    if (!mounted) return;
     final result = await Navigator.of(context).push<ConfirmResult>(
       MaterialPageRoute(
         builder: (_) => ConfirmScreen(
