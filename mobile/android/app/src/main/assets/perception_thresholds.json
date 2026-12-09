@@ -1,0 +1,13 @@
+{
+  "resolveMin": 0.55,
+  "rivalMargin": 0.15,
+  "sameTargetIou": 0.3,
+  "agreementBonus": 0.1,
+  "uncoveredTextMin": 0.75,
+  "ocrAttachIou": 0.3,
+  "visualAttachIou": 0.5,
+  "visualDropIou": 0.1,
+  "nmsIou": 0.5,
+  "ocrMinConfidence": 0.5,
+  "freshnessMaxAgeMs": 10000
+}

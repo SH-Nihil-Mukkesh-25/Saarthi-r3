@@ -1,5 +1,8 @@
 package ai.saarthi.perception
 
+import android.content.Context
+import org.json.JSONObject
+
 /**
  * Every perception threshold in one place, so calibration (P6) can propose new values without
  * touching code.
@@ -42,7 +45,45 @@ data class PerceptionThresholds(
         require(freshnessMaxAgeMs > 0) { "freshnessMaxAgeMs must be positive" }
     }
 
+    fun toJson(): String = JSONObject()
+        .put("resolveMin", resolveMin.toDouble())
+        .put("rivalMargin", rivalMargin.toDouble())
+        .put("sameTargetIou", sameTargetIou.toDouble())
+        .put("agreementBonus", agreementBonus.toDouble())
+        .put("uncoveredTextMin", uncoveredTextMin.toDouble())
+        .put("ocrAttachIou", ocrAttachIou.toDouble())
+        .put("visualAttachIou", visualAttachIou.toDouble())
+        .put("visualDropIou", visualDropIou.toDouble())
+        .put("nmsIou", nmsIou.toDouble())
+        .put("ocrMinConfidence", ocrMinConfidence.toDouble())
+        .put("freshnessMaxAgeMs", freshnessMaxAgeMs)
+        .toString(2) + "\n"
+
     companion object {
+        const val ASSET_NAME = "perception_thresholds.json"
         val DEFAULT = PerceptionThresholds()
+
+        fun fromJson(raw: String): PerceptionThresholds {
+            val o = JSONObject(raw)
+            val d = DEFAULT
+            return PerceptionThresholds(
+                resolveMin = o.optDouble("resolveMin", d.resolveMin.toDouble()).toFloat(),
+                rivalMargin = o.optDouble("rivalMargin", d.rivalMargin.toDouble()).toFloat(),
+                sameTargetIou = o.optDouble("sameTargetIou", d.sameTargetIou.toDouble()).toFloat(),
+                agreementBonus = o.optDouble("agreementBonus", d.agreementBonus.toDouble()).toFloat(),
+                uncoveredTextMin = o.optDouble("uncoveredTextMin", d.uncoveredTextMin.toDouble()).toFloat(),
+                ocrAttachIou = o.optDouble("ocrAttachIou", d.ocrAttachIou.toDouble()).toFloat(),
+                visualAttachIou = o.optDouble("visualAttachIou", d.visualAttachIou.toDouble()).toFloat(),
+                visualDropIou = o.optDouble("visualDropIou", d.visualDropIou.toDouble()).toFloat(),
+                nmsIou = o.optDouble("nmsIou", d.nmsIou.toDouble()).toFloat(),
+                ocrMinConfidence = o.optDouble("ocrMinConfidence", d.ocrMinConfidence.toDouble()).toFloat(),
+                freshnessMaxAgeMs = o.optLong("freshnessMaxAgeMs", d.freshnessMaxAgeMs),
+            )
+        }
+
+        fun loadFromAssets(context: Context, assetName: String = ASSET_NAME): PerceptionThresholds =
+            runCatching {
+                context.assets.open(assetName).bufferedReader(Charsets.UTF_8).use { fromJson(it.readText()) }
+            }.getOrDefault(DEFAULT)
     }
 }

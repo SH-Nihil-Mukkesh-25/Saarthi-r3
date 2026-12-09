@@ -21,6 +21,7 @@ class LocalVisualPipeline(
     private val proposer: RegionProposer,
     private val sdkInt: Int,
     private val clockNs: () -> Long = System::nanoTime,
+    private val thresholds: PerceptionThresholds = PerceptionThresholds.DEFAULT,
 ) {
     enum class Availability { AVAILABLE, API_TOO_OLD, NO_FRAME, INVALID_FRAME, FRAME_STALE }
 
@@ -67,7 +68,7 @@ class LocalVisualPipeline(
         if (!PixelFrame.screenshotsSupported(sdkInt)) return Analysis(Availability.API_TOO_OLD, null)
         if (frame == null) return Analysis(Availability.NO_FRAME, null)
         if (!frame.isValid) return Analysis(Availability.INVALID_FRAME, null)
-        if (FreshnessPolicy.compare(frame.observation, current, nowMs) is Freshness.Stale) {
+        if (FreshnessPolicy.compare(frame.observation, current, nowMs, thresholds.freshnessMaxAgeMs) is Freshness.Stale) {
             return Analysis(Availability.FRAME_STALE, null)
         }
 
@@ -98,7 +99,7 @@ class LocalVisualPipeline(
         // Pixel evidence inherits the frame's observation (incl. overlay contamination) so freshness can reject it.
         val obs = current.copy(overlayInFrame = frame.observation.overlayInFrame)
         val tf = clockNs()
-        val fused = EvidenceFuser.fuse(obs, a11y.map { it.copy(observation = obs) }, lines, regions)
+        val fused = EvidenceFuser.fuse(obs, a11y.map { it.copy(observation = obs) }, lines, regions, thresholds)
         val fusionNs = clockNs() - tf
         return Analysis(
             Availability.AVAILABLE,
@@ -114,7 +115,7 @@ class LocalVisualPipeline(
     /** Adapter for [PerceptionCoordinator]: resolves only when local evidence is sufficient, otherwise defers. */
     fun stageFor(analysis: Analysis): PerceptionCoordinator.LocalVisualStage = PerceptionCoordinator.LocalVisualStage { spec, _, _ ->
         val fused = analysis.fused ?: return@LocalVisualStage null
-        ConfidenceEvaluator.evaluate(spec, fused).takeIf { it.status != PerceptionResolution.Status.NOT_FOUND }
+        ConfidenceEvaluator.evaluate(spec, fused, thresholds).takeIf { it.status != PerceptionResolution.Status.NOT_FOUND }
     }
 
     private fun runOcr(frame: PixelFrame, scripts: Set<OcrScript>): Pair<List<OcrLine>, OcrFailure?> {

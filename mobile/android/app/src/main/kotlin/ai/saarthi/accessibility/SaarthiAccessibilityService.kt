@@ -3493,9 +3493,10 @@ class SaarthiAccessibilityService : AccessibilityService() {
     @Volatile private var ocrEngineInitialized = false
     @Volatile private var learnedDetectorInitialized = false
     private val perceptionFlags = ai.saarthi.perception.detector.PerceptionFeatureFlags.DEFAULT
+    private val perceptionThresholds by lazy { ai.saarthi.perception.PerceptionThresholds.loadFromAssets(this) }
     private val ocrEngine: PpOcrV5Engine by lazy {
         ocrEngineInitialized = true
-        PpOcrV5Engine(ocrModelStore)
+        PpOcrV5Engine(ocrModelStore, minConfidence = perceptionThresholds.ocrMinConfidence)
     }
     private val learnedDetector by lazy {
         learnedDetectorInitialized = true
@@ -3510,7 +3511,12 @@ class SaarthiAccessibilityService : AccessibilityService() {
             learned = learnedDetector,
             flags = { perceptionFlags },
         )
-        LocalVisualPipeline(ocr = ocrEngine, proposer = proposer, sdkInt = Build.VERSION.SDK_INT)
+        LocalVisualPipeline(
+            ocr = ocrEngine,
+            proposer = proposer,
+            sdkInt = Build.VERSION.SDK_INT,
+            thresholds = perceptionThresholds,
+        )
     }
     @Volatile private var visualTarget: GuidanceVisualPolicy.VisualTarget? = null
     private var visualPerceptionInFlight = false

@@ -1491,3 +1491,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Android `:app:testDebugUnitTest` 501 tests (86 classes), 0 failures, 1 skipped (pre-existing). New `LearnedRegionDetectorTest`: 5 tests (flag OFF zero native calls, flag ON 7-class decode + NMS + `LOCAL_LEARNED_DETECTOR` provenance, missing models degradation, `CompositeRegionProposer`, `compareProposers` gate on synthetic frames).
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
 - NOT MEASURED: genuine held-out P/R vs `HeuristicRegionProposer` and device detector latency (no trained weights or labelled held-out dataset).
+
+---
+
+## Visual intelligence P6 — Confidence calibration tooling (DONE; genuine calibration NOT MEASURED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `04e24b9`.
+- Summary:
+  - Bundled `mobile/android/app/src/main/assets/perception_thresholds.json` matching every field of `PerceptionThresholds.DEFAULT` (no runtime behaviour change).
+  - `PerceptionThresholds`: added `toJson`, `fromJson`, and `loadFromAssets(context)` (fails closed to `DEFAULT`). Wired `LocalVisualPipeline` and `SaarthiAccessibilityService` to pass `PerceptionThresholds` into `FreshnessPolicy`, `EvidenceFuser`, `ConfidenceEvaluator`, and `PpOcrV5Engine`.
+  - Eval harness `PerceptionCalibration`: reliability curve, Expected Calibration Error (ECE), per-language and per-control-type metric splits, threshold grid sweep (`resolveMin`, `rivalMargin`) minimizing false-highlight rate under a recall floor, and `writeProposedThresholds` refusing any path inside the Git repository.
+- Verification:
+  - Android `:app:testDebugUnitTest` 506 tests (87 classes), 0 failures, 1 skipped (pre-existing). New `PerceptionCalibrationTest`: 5 tests (bundled JSON equals `DEFAULT`, malformed JSON throws cleanly while loader falls back, reliability curve/ECE math, sweep lowers false-highlight rate with per-language/per-control-type splits, `writeProposedThresholds` refuses in-repo path).
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+- NOT MEASURED: calibrated thresholds, genuine ECE, false-highlight rate, abstention rate, and per-language/control-type accuracy splits (requires reviewed dataset; thresholds remain at defaults).
