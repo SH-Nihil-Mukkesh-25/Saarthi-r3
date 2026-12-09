@@ -1546,3 +1546,15 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Verification:
   - Android `:app:testDebugUnitTest` 511 tests (88 classes), 0 failures, 1 skipped (pre-existing). `FreshnessAndValidationTest` 11 passed (added regression test: stale OCR evidence fails `FreshnessPolicy.check` and is dropped by `EvidenceFuser` so it never upgrades an unlabelled node); `PathVerifierTest` 11 passed; all postcondition tests in suite passed.
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+
+---
+
+## Visual intelligence P10 — Real-device optimisation and validation kit (DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `caf012d`.
+- Device check: `adb devices` returned 0 attached devices/emulators; no live device runs were possible and no results were fabricated.
+- Summary:
+  - Added OCR device checks `D-48..D-53` to [docs/DEVICE_CHECKS.md](docs/DEVICE_CHECKS.md) §8 (first-download SHA-256 flow, offline airplane-mode OCR, OCR latency p50/p95, memory peak + `onTrimMemory`, 10-session thermal/battery + `gfxinfo`, and revoke/delete model cleanup).
+  - Updated [docs/evals/PERCEPTION_EVAL.md](docs/evals/PERCEPTION_EVAL.md) §4 with `D-48..D-53` marked `NOT MEASURED (DONE-UNVERIFIED — no physical device connected)`.
+- Verification:
+  - `tools/device/measure.ps1` PowerShell AST valid; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+- NOT MEASURED / DONE-UNVERIFIED: `D-39..D-53`, live OCR p50/p95, device PSS memory, battery, and thermal stability (awaiting physical Android test device + converted models).

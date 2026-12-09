@@ -54,7 +54,13 @@ NOT MEASURED. No emulator run has taken place.
 | D-45 memory (TOTAL PSS), battery | | | NOT MEASURED |
 | D-46 installed size | | | NOT MEASURED |
 | D-47 API 26–29 accessibility-only | | | NOT MEASURED |
-| Per-stage latency (screenshot, transparent time, pixel copy, detector, fusion, total) | | | NOT MEASURED (5c timings built; needs a device run) |
+| D-48 OCR first-download flow & SHA-256 verify | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| D-49 Offline OCR after download (airplane mode) | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| D-50 OCR latency p50 / p95 (`timings.jsonl` / `measure.ps1`) | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| D-51 Memory peak & `onTrimMemory` release (`dumpsys meminfo`) | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| D-52 Thermal / battery across 10 sessions (`batterystats` + `gfxinfo`) | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| D-53 Consent revoke / delete models clears `noBackupFilesDir/ocr` | | | NOT MEASURED (DONE-UNVERIFIED — no physical device connected) |
+| Per-stage latency (screenshot, transparent time, pixel copy, ocr, detector, fusion, total) | | | NOT MEASURED (5c timings built; needs a device run) |
 
 ## 5. Build size
 
