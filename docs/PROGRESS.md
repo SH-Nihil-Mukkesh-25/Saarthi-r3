@@ -1083,3 +1083,35 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - test counts: Flutter 44 → 430, Kotlin 238 → 354, backend 255;
   - DONE-UNVERIFIED items mapped to DEVICE_CHECKS D-01–D-38;
   - 9 known limitations.
+
+---
+
+## Visual intelligence Phase 1 — Unified perception foundation (DONE; device behaviour DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`. Plan: `docs/VISUAL_INTELLIGENCE_PLAN.md` (Phase 0 plan, approved by the owner for Phase 1).
+- Scope: perception contracts, screen-version (observation) handling, freshness tracking, candidate validation, Level-1 routing that reuses the existing resolver. No OCR, no screenshots, no cloud calls, no backend change. Voice implementation untouched (frozen scope).
+- Files added (`mobile/android/app/src/main/kotlin/ai/saarthi/perception/`):
+  - `PerceptionCandidate.kt`: `EvidenceSource` (ACCESSIBILITY, LOCAL_OCR, LOCAL_VISION, CLOUD_VISION), `Interactivity`, `Evidence`, `PerceptionCandidate`, `PerceptionResolution`. The constructor rejects a cloud-only candidate and any cloud-supplied geometry.
+  - `Observation.kt`: `ObservationId` (package, screen signature, windows, rotation, display size, scroll key, layout key, IME, frame seq, capture time, overlay-in-frame), built from the existing `ScreenSnapshot` / `RedactedSnapshot`.
+  - `FreshnessPolicy.kt`: Fresh / Stale(APP_CHANGED, ROTATED, WINDOW_CHANGED, IME_CHANGED, SCREEN_CHANGED, SCROLLED, LAYOUT_CHANGED, TOO_OLD, OVERLAY_CONTAMINATED).
+  - `CandidateValidator.kt`: freshness → device geometry → visibility → existing `TargetGeometryValidator`.
+  - `AccessibilityCandidates.kt`: `RedactedElement` → candidate with device-owned px bounds.
+  - `PerceptionCoordinator.kt`: Level 1 = `StepResolver.resolve` unchanged; Level 2/3 are empty hooks for later phases.
+- Files modified:
+  - `overlay/OverlayManager.kt`: `showStep(..., targetIsFresh = true)` passed to `TargetGeometryValidator.validate(snapshotIsCurrent = ...)`. The default keeps today's behaviour; no caller changed.
+  - `docs/PROGRESS.md` (this entry). Added `docs/VISUAL_INTELLIGENCE_PLAN.md`.
+- Reused: `StepResolver`, `TargetGeometryValidator`, `CardPlacement.RectF/Insets`, `ScreenSnapshot`, `RedactedSnapshot`, `ScreenSignature` output.
+- Not wired yet: `SaarthiAccessibilityService` does not call the coordinator. Accessibility-only guidance is byte-for-byte the same path as before.
+- Dependencies introduced: none.
+- Tests added (SYNTHETIC fixtures, no accuracy claims): `perception/FreshnessAndValidationTest.kt` (10), `perception/PerceptionContractTest.kt` (11, incl. parity with `StepResolver` on 6 cases), `perception/PerceptionFixtures.kt`.
+- Tests executed:
+  - `gradlew :app:testDebugUnitTest`: 385 tests in 68 classes, 0 failures, 0 errors, 0 skipped (21 new);
+  - `scripts/check_guide_only.sh`: OK;
+  - `scripts/check_secrets.sh`: OK.
+- Tests not executed: Flutter (`mobile/test`) and backend pytest. No Dart or Python file changed in this phase.
+- Device checks not performed: none needed for this phase's logic. Overlay behaviour on a phone is unchanged but not re-checked on a device (DONE-UNVERIFIED).
+- Known limitations:
+  - the scroll key is empty until a caller supplies one (layout key still catches most scrolls);
+  - the coordinator is not yet called by the service (Phase 4);
+  - observation keys are unmeasured on real apps for false-stale rate.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED` (see `SAARTHI_NEXT_GEN_ARCHITECTURE_AUDIT.md` §14).
+- Commit: the commit that adds this entry ("visual intelligence phase 1").

@@ -395,6 +395,8 @@ class OverlayManager(private val context: Context) {
         onShowAgain: (() -> Unit)? = null,
         onSlower: (() -> Unit)? = null,
         onTryYourself: (() -> Unit)? = null,
+        /** Visual intelligence Phase 1: false when the target's observation is stale (no ring is drawn). */
+        targetIsFresh: Boolean = true,
     ) {
         if (!canDrawOverlays()) return
         // U11: while the user has paused, nothing but a verified completion replaces the paused controls.
@@ -422,6 +424,7 @@ class OverlayManager(private val context: Context) {
                     screenH,
                     insets,
                     keyboardTopPx = if (keyboardVisible) keyboardTopPx else null,
+                    snapshotIsCurrent = targetIsFresh,
                 )
             }
             @Suppress("NAME_SHADOWING")
