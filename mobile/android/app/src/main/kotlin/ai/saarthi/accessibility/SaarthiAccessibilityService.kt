@@ -2671,6 +2671,15 @@ class SaarthiAccessibilityService : AccessibilityService() {
         }
         val (kbVisible, kbTopPx) = detectKeyboardBounds()
 
+        // Phase 1b A8: the card names the highlighted control (its on-screen text) in the app's
+        // language; the recipe caption is English and can name the previous screen's row.
+        val screenLabel = matchedLabel?.takeIf { it.isNotBlank() && it != currentStepSpec.caption }
+        val cardTitle = ai.saarthi.overlay.CardText.title(
+            currentStepSpec.action, screenLabel, language, currentStepSpec.instructions[language],
+        )
+        val cardReason = screenLabel?.let { ai.saarthi.overlay.CardText.reason(currentStepSpec.action, it, language) }
+            ?: currentStepSpec.whyText
+
         if (cardVisible) {
             val activeNotice = recoveryNotice
                 ?: TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
@@ -2678,7 +2687,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
             overlayManager.showStep(
                 stepIndex = idx + 1,
                 stepTotal = steps.size,
-                captionText = currentStepSpec.caption,
+                captionText = cardTitle,
                 targetBoundsPx = activeBoundsPx,
                 targetCalloutText = callout,
                 language = language,
@@ -2702,7 +2711,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 onStop = { stopGuidance() },
                 targetRegionHint = currentStepSpec.regionHint,
                 softRing = (!legacy && v2SoftRing && matchedBounds != null) || teachingHintState.useSoftOutline || shadowPracticeMode,
-                whyText = currentStepSpec.whyText,
+                whyText = cardReason,
             )
         } else {
             if (activeBoundsPx == null && offScreenDirection == OverlayManager.OffScreenDirection.NONE) {
