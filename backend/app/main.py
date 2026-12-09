@@ -20,6 +20,7 @@ from app.api.v1 import (
     preferences,
     safety,
     sessions,
+    vision,
     voice,
 )
 from app.core.config import get_settings
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
     app.include_router(devices.router, prefix="/v1")
     app.include_router(voice.router, prefix="/v1")
     app.include_router(sessions.router, prefix="/v1")
+    app.include_router(vision.router, prefix="/v1")
     app.include_router(preferences.router, prefix="/v1")
     app.include_router(safety.router, prefix="/v1")
     app.include_router(nav_admin.router, prefix="/v1")

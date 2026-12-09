@@ -68,6 +68,22 @@ Loaded via `pydantic-settings` (`Settings`) from environment variables or `.env`
 
 ---
 
+## Cloud Vision (visual intelligence Phase 3)
+
+Provisional limits approved 2026-12-09. Caps reset at midnight IST; all three are enforced atomically per request.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `VISION_CLOUD_ENABLED` | `false` | Server master switch for `POST /v1/sessions/{id}/vision/select` and Circle-to-Ask images. |
+| `VISION_REDACTION_ENGINES_ALLOWED` | empty | Verified on-device OCR/redaction engine ids. Empty = every upload refused (`redaction_engine_not_allowed`). |
+| `VISION_MAX_UNCOVERED_TEXT_RATIO` | `0.0` | Largest reported share of un-redacted edge-dense area. |
+| `VISION_DAILY_PER_INSTALL` / `VISION_PER_TASK` / `VISION_DAILY_GLOBAL` | `20` / `3` / `2000` | Escalation caps. A reserved escalation stays counted even if the provider fails. |
+| `VISION_MAX_IMAGE_LONG_EDGE_PX` / `VISION_MAX_IMAGE_BYTES` | `768` / `300000` | Crop limits, checked on the real JPEG header. |
+| `VISION_TIMEOUT_SECONDS` / `VISION_MAX_OUTPUT_TOKENS` / `VISION_REASONING_EFFORT` | `6` / `300` / `low` | Groq `qwen/qwen3.8-27b` call: JSON mode, `reasoning_format=hidden`, no retries, no model failover. |
+| `VISION_MAX_CANDIDATES` | `40` | Candidate ids per request. |
+| `VISION_PRICE_INPUT_PER_M_USD` / `VISION_PRICE_OUTPUT_PER_M_USD` | `0.80` / `4.00` | Published Groq price, used only for cost estimates (not billing). |
+| `VISION_DAY_TIMEZONE` | `Asia/Kolkata` | Day boundary for caps (fixed +05:30 when tz data is missing). |
+
 ## Mobile / Android Configuration
 
 | Setting | Default | Location | Purpose |

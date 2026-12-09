@@ -81,6 +81,8 @@ from app.nav.memory import (
     record_task_outcome,
 )
 from app.nav.planner import infer_oem_from_device_model
+from app.vision.policy import circle_image_refusal
+from app.vision.schemas import RedactionAttestation
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 log = get_logger(__name__)
@@ -1237,6 +1239,9 @@ class CircleAskRequest(BaseModel):
     question: str = "What is this and how do I use it?"
     language: str = "en"
     image_base64: str | None = None
+    # Phase 3: an image is used only with Cloud Vision consent, the server master switch on,
+    # and an acceptable on-device redaction report. Otherwise it is ignored (text-only answer).
+    redaction: RedactionAttestation | None = None
 
 
 class CircleAskResponse(BaseModel):
@@ -1278,7 +1283,16 @@ async def circle_ask(
             'Return JSON: {"explanation": "<=20 words", "caption_text": "<=16 words"}'
         )
         llm_res: dict[str, object] | None = None
-        if body.image_base64 and body.perception_mode in ("HYBRID", "VISION_ONLY"):
+        image_allowed = bool(body.image_base64) and body.perception_mode in (
+            "HYBRID",
+            "VISION_ONLY",
+        )
+        if image_allowed:
+            refusal = await circle_image_refusal(db, install_id, body.redaction, settings)
+            if refusal is not None:
+                log.info("circle_image_refused", install_id=install_id, reason=refusal)
+                image_allowed = False
+        if image_allowed and body.image_base64:
             from app.agent.nodes.vision_fallback import call_vision_groq
 
             img_bytes = b""

@@ -94,6 +94,27 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("LATENCY_LOG", "LATENCY_LOG_PATH", "latency_log_path"),
     )
     slow_turn_filler_ms: int = 800
+    # Cloud vision selection (visual intelligence Phase 3). Provisional limits approved 2026-12-09.
+    # Master switch: OFF until real on-device OCR and redaction are independently verified.
+    vision_cloud_enabled: bool = False
+    vision_daily_per_install: int = 20
+    vision_per_task: int = 3
+    vision_daily_global: int = 2000
+    vision_max_image_long_edge_px: int = 768
+    vision_max_image_bytes: int = 300_000
+    vision_timeout_seconds: float = 6.0
+    vision_max_output_tokens: int = 300
+    vision_reasoning_effort: str = "low"
+    vision_max_candidates: int = 40
+    vision_day_timezone: str = "Asia/Kolkata"
+    # Comma list of on-device OCR/redaction engine ids that passed independent verification.
+    # Empty = none verified yet, so every upload is refused even if vision_cloud_enabled is true.
+    vision_redaction_engines_allowed: str = ""
+    # Largest share of edge-dense crop area the phone may leave un-redacted (it reports this value).
+    vision_max_uncovered_text_ratio: float = 0.0
+    # Published Groq price for qwen/qwen3.8-27b (USD per 1M tokens), used only for cost estimates.
+    vision_price_input_per_m_usd: float = 0.80
+    vision_price_output_per_m_usd: float = 4.00
 
 
 _settings: Settings | None = None

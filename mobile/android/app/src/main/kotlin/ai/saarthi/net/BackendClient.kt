@@ -228,6 +228,22 @@ class BackendClient(
         }.getOrNull()
     }
 
+    /**
+     * Visual intelligence Phase 3: POST /v1/sessions/{id}/vision/select. Blocking (worker thread).
+     * [body] must come from VisionSelectProtocol.requestJson (redacted crop only). Null on any failure.
+     */
+    fun visionSelectBlocking(sessionId: String, body: JSONObject): JSONObject? {
+        val req = authBuilder("$baseUrl/v1/sessions/$sessionId/vision/select")
+            .post(body.toString().toRequestBody(jsonMedia))
+            .build()
+        return runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                JSONObject(resp.body?.string() ?: "{}")
+            }
+        }.getOrNull()
+    }
+
     suspend fun endSession(sessionId: String) = withContext(Dispatchers.IO) {
         val req = authBuilder("$baseUrl/v1/sessions/$sessionId/end")
             .post("{}".toRequestBody(jsonMedia))

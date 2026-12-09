@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
+import '../../core/cloud_vision_consent.dart';
 import '../../core/design_tokens.dart';
 import '../../core/med_reminders.dart';
 import '../../core/saarthi_bridge.dart';
@@ -13,9 +14,12 @@ typedef SmartSightConsentSender = Future<void> Function(bool on);
 /// Settings (U16). Everything is saved on the phone (B-06). Every consent starts OFF.
 /// Smart sight has its own consent step. Server tools sit under "Advanced" (B-20).
 class PreferencesScreen extends StatefulWidget {
-  const PreferencesScreen({super.key, this.onSmartSightConsent});
+  const PreferencesScreen({super.key, this.onSmartSightConsent, this.onCloudVisionConsent});
 
   final SmartSightConsentSender? onSmartSightConsent;
+
+  /// Phase 3: sends the Cloud Vision choice to the server (defaults to the live backend).
+  final CloudVisionConsentSender? onCloudVisionConsent;
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
@@ -24,6 +28,7 @@ class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   final TextEditingController _serverController = TextEditingController();
   SaarthiSettings _settings = SettingsStore.current.value;
+  CloudVisionConsentState _cloudVision = CloudVisionConsentStore.current.value;
   bool _familyStatusConsent = false;
   final MedRemindersStore _medStore = MedRemindersStore();
   List<LocalMedReminder> _reminders = const [];
@@ -36,6 +41,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     super.initState();
     SettingsStore.load().then((s) {
       if (mounted) setState(() => _settings = s);
+    });
+    CloudVisionConsentStore.load().then((c) {
+      if (mounted) setState(() => _cloudVision = c);
     });
     SaarthiBackendApi.shared.loadCustomBaseUrl().then((saved) {
       if (!mounted) return;
@@ -94,6 +102,27 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     }
     await _update(_settings.copyWith(smartSight: on));
     await _sendConsent(on);
+  }
+
+  /// Phase 3: Cloud Vision has its own explicit consent. Turning it off takes effect at once.
+  Future<void> _setCloudVision(AppLanguage lang, bool on) async {
+    if (on) {
+      final agreed = await showDialog<bool>(
+        context: context,
+        builder: (_) => _CloudVisionConsentDialog(lang: lang),
+      );
+      if (agreed != true || !mounted) return;
+    }
+    setState(() => _cloudVision = CloudVisionConsentState(granted: on, disclosureVersion: on ? CloudVisionDisclosure.version : null));
+    await CloudVisionConsentStore.set(
+      granted: on,
+      send: widget.onCloudVisionConsent ??
+          (granted, version) => SaarthiBackendApi.shared.updateCloudVisionConsent(
+                lang: appLanguage.value,
+                granted: granted,
+                disclosureVersion: version,
+              ),
+    );
   }
 
   Future<void> _saveServerUrl(AppLanguage lang) async {
@@ -273,13 +302,28 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 subtitle: Text(
                   pickLang(
                     lang,
-                    en: 'Off by default. When on, Saarthi may look at a picture of your screen if an app is hard to read.',
-                    ta: 'இயல்பாக அணைக்கப்பட்டது. இயக்கினால், ஒரு செயலியைப் படிக்க கடினமாக இருக்கும்போது உங்கள் திரையின் படத்தை சாரதி பார்க்கலாம்.',
-                    hi: 'डिफ़ॉल्ट बंद। चालू होने पर, कोई ऐप पढ़ना मुश्किल हो तो सारथी आपकी स्क्रीन की तस्वीर देख सकता है।',
+                    en: 'Off by default. When on, Saarthi may look at a picture of your screen on this phone if an app is hard to read. The picture stays on your phone.',
+                    ta: 'இயல்பாக அணைக்கப்பட்டது. இயக்கினால், ஒரு செயலியைப் படிக்க கடினமாக இருக்கும்போது சாரதி இந்த ஃபோனிலேயே உங்கள் திரையின் படத்தைப் பார்க்கலாம். படம் உங்கள் ஃபோனிலேயே இருக்கும்.',
+                    hi: 'डिफ़ॉल्ट बंद। चालू होने पर, कोई ऐप पढ़ना मुश्किल हो तो सारथी इसी फ़ोन पर आपकी स्क्रीन की तस्वीर देख सकता है। तस्वीर आपके फ़ोन पर ही रहती है।',
                   ),
                 ),
                 value: _settings.smartSight,
                 onChanged: (v) => _setSmartSight(lang, v),
+              ),
+              SwitchListTile(
+                key: const Key('settings_cloud_vision'),
+                secondary: Icon(Icons.cloud_outlined, color: p.inkMuted),
+                title: Text(pickLang(lang, en: 'Cloud Vision', ta: 'கிளவுட் பார்வை', hi: 'क्लाउड विज़न')),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Off by default. Separate from Smart sight. When on, a blurred part of your screen may be sent online if Saarthi cannot find a button by itself.',
+                    ta: 'இயல்பாக அணைக்கப்பட்டது. ஸ்மார்ட் பார்வையிலிருந்து தனி. இயக்கினால், சாரதியால் தானே பொத்தானைக் கண்டுபிடிக்க முடியாதபோது உங்கள் திரையின் மங்கலான பகுதி ஆன்லைனில் அனுப்பப்படலாம்.',
+                    hi: 'डिफ़ॉल्ट बंद। स्मार्ट दृष्टि से अलग। चालू होने पर, अगर सारथी खुद बटन नहीं ढूँढ पाता तो आपकी स्क्रीन का धुंधला हिस्सा ऑनलाइन भेजा जा सकता है।',
+                  ),
+                ),
+                value: _cloudVision.granted,
+                onChanged: (v) => _setCloudVision(lang, v),
               ),
               SwitchListTile(
                 key: const Key('settings_share_contacts'),
@@ -517,14 +561,14 @@ class _SmartSightConsentDialog extends StatelessWidget {
         child: Text(
           pickLang(
             lang,
-            en: 'Some apps are hard for Saarthi to read. With Smart sight, Saarthi can send a picture of your screen to its server to find the right button.\n\n'
-                'Text and typed boxes are blurred on your phone first. Protected screens, like many bank and payment screens, are not captured.\n\n'
+            en: 'Some apps are hard for Saarthi to read. With Smart sight, Saarthi can look at a picture of your screen on this phone to find the right button.\n\n'
+                'The picture stays on your phone. Sending anything online needs Cloud Vision, which is a separate choice. Protected screens, like many bank and payment screens, are not captured.\n\n'
                 'You can turn it off here at any time.',
-            ta: 'சில செயலிகளை சாரதியால் படிக்க கடினம். ஸ்மார்ட் பார்வை இயக்கினால், சரியான பொத்தானைக் கண்டுபிடிக்க உங்கள் திரையின் படத்தை சாரதி தன் சர்வருக்கு அனுப்பலாம்.\n\n'
-                'எழுத்துகளும் தட்டச்சு பெட்டிகளும் முதலில் உங்கள் ஃபோனிலேயே மங்கலாக்கப்படும். பல வங்கி மற்றும் பணம் செலுத்தும் திரைகள் போன்ற பாதுகாக்கப்பட்ட திரைகள் படம் எடுக்கப்படாது.\n\n'
+            ta: 'சில செயலிகளை சாரதியால் படிக்க கடினம். ஸ்மார்ட் பார்வை இயக்கினால், சரியான பொத்தானைக் கண்டுபிடிக்க சாரதி இந்த ஃபோனிலேயே உங்கள் திரையின் படத்தைப் பார்க்கலாம்.\n\n'
+                'படம் உங்கள் ஃபோனிலேயே இருக்கும். ஆன்லைனில் எதையும் அனுப்ப கிளவுட் பார்வை தேவை; அது தனித் தேர்வு. பல வங்கி மற்றும் பணம் செலுத்தும் திரைகள் போன்ற பாதுகாக்கப்பட்ட திரைகள் படம் எடுக்கப்படாது.\n\n'
                 'எப்போது வேண்டுமானாலும் இங்கே அணைக்கலாம்.',
-            hi: 'कुछ ऐप सारथी के लिए पढ़ना मुश्किल होते हैं। स्मार्ट दृष्टि से सारथी सही बटन ढूँढने के लिए आपकी स्क्रीन की तस्वीर अपने सर्वर पर भेज सकता है।\n\n'
-                'लिखा हुआ और टाइप किए गए बॉक्स पहले आपके फ़ोन पर ही धुंधले किए जाते हैं। सुरक्षित स्क्रीन, जैसे कई बैंक और भुगतान स्क्रीन, कैप्चर नहीं होतीं।\n\n'
+            hi: 'कुछ ऐप सारथी के लिए पढ़ना मुश्किल होते हैं। स्मार्ट दृष्टि से सारथी सही बटन ढूँढने के लिए इसी फ़ोन पर आपकी स्क्रीन की तस्वीर देख सकता है।\n\n'
+                'तस्वीर आपके फ़ोन पर ही रहती है। ऑनलाइन कुछ भी भेजने के लिए क्लाउड विज़न चाहिए, जो एक अलग विकल्प है। सुरक्षित स्क्रीन, जैसे कई बैंक और भुगतान स्क्रीन, कैप्चर नहीं होतीं।\n\n'
                 'आप इसे यहाँ कभी भी बंद कर सकते हैं।',
           ),
         ),
@@ -539,6 +583,34 @@ class _SmartSightConsentDialog extends StatelessWidget {
           key: const Key('smart_sight_allow'),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(pickLang(lang, en: 'Turn on', ta: 'இயக்கு', hi: 'चालू करें')),
+        ),
+      ],
+    );
+  }
+}
+
+/// Phase 3: explicit, separate consent for Cloud Vision. Says what leaves the phone, who processes it,
+/// and that redaction can miss things. Default answer is "Not now".
+class _CloudVisionConsentDialog extends StatelessWidget {
+  const _CloudVisionConsentDialog({required this.lang});
+  final AppLanguage lang;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: const Key('cloud_vision_consent_dialog'),
+      title: Text(CloudVisionDisclosure.title(lang)),
+      content: SingleChildScrollView(child: Text(CloudVisionDisclosure.body(lang))),
+      actions: [
+        TextButton(
+          key: const Key('cloud_vision_not_now'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(CloudVisionDisclosure.notNow(lang)),
+        ),
+        FilledButton(
+          key: const Key('cloud_vision_agree'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(CloudVisionDisclosure.agree(lang)),
         ),
       ],
     );

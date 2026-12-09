@@ -13,6 +13,7 @@ from app.core.auth import get_current_install_id, mint_device_jwt
 from app.core.logging import get_logger
 from app.db.database import get_db
 from app.db.models import Install, Preference, TraceLogRow
+from app.vision.budget import delete_install_usage
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 log = get_logger(__name__)
@@ -75,6 +76,8 @@ async def delete_device(
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> DeleteResponse:
     await db.execute(delete(TraceLogRow).where(TraceLogRow.install_id == install_id))
+    # Vision counters are keyed by install id but have no FK; consent rows cascade with Install.
+    await delete_install_usage(db, install_id)
     await db.execute(delete(Install).where(Install.install_id == install_id))
     await db.commit()
     log.info("device_deleted", install_id=install_id)

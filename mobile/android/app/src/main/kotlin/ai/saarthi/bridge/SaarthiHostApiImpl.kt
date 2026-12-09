@@ -307,6 +307,16 @@ class SaarthiHostApiImpl(
                     ttsSpeaker.setRate(rate)
                     result.success(true)
                 }
+                "applyCloudVisionConsent" -> {
+                    // Visual intelligence Phase 3: separate from Smart sight; nothing else changes here.
+                    ai.saarthi.settings.NativeSettings.saveCloudVisionConsent(
+                        context,
+                        granted = call.argument<Boolean>("granted") ?: false,
+                        disclosureVersion = call.argument<String>("disclosureVersion"),
+                        serverEnabled = call.argument<Boolean>("serverEnabled") ?: false,
+                    )
+                    result.success(true)
+                }
                 "getTaskOutcomes" -> {
                     val list = ai.saarthi.history.TaskOutcomeLog.read(context).map { e ->
                         mapOf(

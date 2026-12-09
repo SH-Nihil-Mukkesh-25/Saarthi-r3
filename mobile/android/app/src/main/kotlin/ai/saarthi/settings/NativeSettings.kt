@@ -49,6 +49,30 @@ object NativeSettings {
     fun smartSight(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SMART_SIGHT, DEFAULT_SMART_SIGHT)
 
+    // ---- Visual intelligence Phase 3: Cloud Vision consent (separate from Smart sight; OFF by default) ----
+    private const val KEY_CLOUD_VISION = "cloud_vision_consent"
+    private const val KEY_CLOUD_VISION_VERSION = "cloud_vision_disclosure_version"
+    private const val KEY_CLOUD_VISION_SERVER = "cloud_vision_server_enabled"
+
+    data class CloudVisionConsent(val granted: Boolean, val disclosureVersion: String?, val serverEnabled: Boolean)
+
+    fun saveCloudVisionConsent(context: Context, granted: Boolean, disclosureVersion: String?, serverEnabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_CLOUD_VISION, granted && !disclosureVersion.isNullOrBlank())
+            .putString(KEY_CLOUD_VISION_VERSION, if (granted) disclosureVersion else null)
+            .putBoolean(KEY_CLOUD_VISION_SERVER, serverEnabled)
+            .apply()
+    }
+
+    fun cloudVisionConsent(context: Context): CloudVisionConsent {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return CloudVisionConsent(
+            granted = p.getBoolean(KEY_CLOUD_VISION, false),
+            disclosureVersion = p.getString(KEY_CLOUD_VISION_VERSION, null),
+            serverEnabled = p.getBoolean(KEY_CLOUD_VISION_SERVER, false),
+        )
+    }
+
     fun speechRate(context: Context): Float =
         clampRate(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(KEY_RATE, DEFAULT_RATE))
 }

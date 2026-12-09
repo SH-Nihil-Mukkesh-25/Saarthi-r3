@@ -32,6 +32,12 @@ sealed interface OcrResult {
 interface OcrEngine {
     val id: String
 
+    /**
+     * Phase 3: true only for an engine whose text detection has been independently verified good enough
+     * to drive screenshot redaction before cloud upload. No engine is verified yet, so uploads stay blocked.
+     */
+    val verifiedForRedaction: Boolean get() = false
+
     fun supports(script: OcrScript): Boolean
 
     /** Blocking; call from a worker thread. [scripts] = scripts expected on this screen. */

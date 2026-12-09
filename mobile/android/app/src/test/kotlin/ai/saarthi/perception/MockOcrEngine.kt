@@ -9,8 +9,12 @@ class MockOcrEngine(
     private val supported: Set<OcrScript> = setOf(OcrScript.LATIN, OcrScript.DEVANAGARI, OcrScript.TAMIL),
     private val failure: OcrFailure? = null,
     private val throwOnRecognize: Boolean = false,
+    /** Test-only: lets redaction tests exercise the success path. No production engine is verified. */
+    private val verified: Boolean = false,
 ) : OcrEngine {
     override val id: String = "mock-ocr"
+
+    override val verifiedForRedaction: Boolean get() = verified
 
     var calls: Int = 0
         private set

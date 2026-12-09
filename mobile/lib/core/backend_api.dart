@@ -461,6 +461,34 @@ class SaarthiBackendApi {
     }
   }
 
+  /// Visual intelligence Phase 3: PUT /v1/vision/consent. Returns the server master switch
+  /// (`cloud_enabled`), or null when the server could not be reached.
+  Future<bool?> updateCloudVisionConsent({
+    required AppLanguage lang,
+    required bool granted,
+    required String disclosureVersion,
+  }) async {
+    await _ensureSession(lang);
+    if (_activeBase == null || _deviceJwt == null) return null;
+    try {
+      final resp = await _client
+          .put(
+            Uri.parse('$_activeBase/v1/vision/consent'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $_deviceJwt',
+            },
+            body: jsonEncode({'granted': granted, 'disclosure_version': disclosureVersion}),
+          )
+          .timeout(_probeTimeout);
+      if (resp.statusCode != 200) return null;
+      final body = jsonDecode(resp.body);
+      return body is Map && body['cloud_enabled'] == true;
+    } catch (_) {
+      return null;
+    }
+  }
+
   String? get activeBase => _activeBase;
   String? get deviceJwt => _deviceJwt;
 

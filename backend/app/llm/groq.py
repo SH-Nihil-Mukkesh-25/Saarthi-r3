@@ -130,6 +130,31 @@ def has_usable_groq_key(api_key: str) -> bool:
     return bool(clean) and clean not in ("dev-placeholder", "ci-placeholder")
 
 
+def _message_text(data: dict[str, Any]) -> str:
+    """Assistant text of the first choice of a chat completion body ("" when absent)."""
+    choices = data.get("choices") or []
+    if not choices:
+        return ""
+    message = choices[0].get("message") or {}
+    content = message.get("content")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = [str(p.get("text", "")) for p in content if isinstance(p, dict)]
+        return "".join(parts).strip()
+    return ""
+
+
+@dataclass
+class VisionSelectRaw:
+    """Raw outcome of one cloud vision selection call (no image, no prompt kept)."""
+
+    text: str
+    model: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+
 def _parse_csv_models(raw: str) -> list[str]:
     return [m.strip() for m in raw.split(",") if m.strip()]
 
@@ -393,6 +418,16 @@ class GroqLLMClient:
         payload: dict[str, Any],
         timeout_seconds: float,
     ) -> str:
+        data = await self._post_chat_data(payload=payload, timeout_seconds=timeout_seconds)
+        return _message_text(data)
+
+    async def _post_chat_data(
+        self,
+        *,
+        payload: dict[str, Any],
+        timeout_seconds: float,
+    ) -> dict[str, Any]:
+        """One chat completion; raises on 429 / HTTP errors. Returns the decoded response body."""
         settings = get_settings()
         url = f"{settings.groq_base_url.rstrip('/')}/chat/completions"
         headers = {
@@ -413,17 +448,7 @@ class GroqLLMClient:
         data = resp.json()
         if model_id:
             self._record_usage(model_id, data)
-        choices = data.get("choices") or []
-        if not choices:
-            return ""
-        message = choices[0].get("message") or {}
-        content = message.get("content")
-        if isinstance(content, str):
-            return content.strip()
-        if isinstance(content, list):
-            parts = [str(p.get("text", "")) for p in content if isinstance(p, dict)]
-            return "".join(parts).strip()
-        return ""
+        return data if isinstance(data, dict) else {}
 
     async def _run_with_model_failover(
         self,
@@ -658,6 +683,63 @@ class GroqLLMClient:
                 raise GroqRateLimitedError("Groq 429", model=model_id) from exc
             log.warning("groq_text_failed", error=type(exc).__name__, model=model_id)
             return ""
+
+    async def vision_select(
+        self,
+        prompt: str,
+        image_jpeg: bytes,
+        *,
+        timeout_seconds: float,
+        max_output_tokens: int,
+        reasoning_effort: str,
+    ) -> VisionSelectRaw:
+        """Visual intelligence Phase 3: one structured-JSON vision call.
+
+        No retries, no model failover. Raises GroqRateLimitedError on 429 (or while the model
+        is in 429 cooldown) and httpx errors on transport/HTTP failure; the caller turns every
+        failure into an abstention.
+        """
+        model_id = self._model_for_tier("vision")
+        if not model_id:
+            raise ValueError("no vision model configured")
+        now = time.monotonic()
+        cooldown = self._bucket_for(model_id).cooldown_remaining(now)
+        if cooldown > 0:
+            raise GroqRateLimitedError(
+                "vision model in cooldown", retry_after=cooldown, model=model_id
+            )
+        image_b64 = base64.b64encode(image_jpeg).decode("ascii")
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "temperature": get_settings().groq_temperature,
+            "response_format": {"type": "json_object"},
+            "max_completion_tokens": max_output_tokens,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"},
+                        },
+                    ],
+                }
+            ],
+        }
+        if self._supports_reasoning_effort(model_id):
+            payload["reasoning_effort"] = reasoning_effort
+            # JSON mode requires parsed/hidden reasoning on Groq; hidden keeps output to the answer.
+            payload["reasoning_format"] = "hidden"
+        data = await self._post_chat_data(payload=payload, timeout_seconds=timeout_seconds)
+        usage_raw = data.get("usage")
+        usage: dict[str, Any] = usage_raw if isinstance(usage_raw, dict) else {}
+        return VisionSelectRaw(
+            text=_message_text(data),
+            model=model_id,
+            prompt_tokens=int(usage.get("prompt_tokens") or 0),
+            completion_tokens=int(usage.get("completion_tokens") or 0),
+        )
 
     async def vision(
         self,

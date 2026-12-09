@@ -1170,3 +1170,83 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - text drawn without a nearby control is only TEXT_ONLY evidence.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
 - Commit: the commit that adds this entry ("visual intelligence phase 2a").
+
+---
+
+## Visual intelligence Phase 3 — Cloud vision foundation (DONE in code and tests; live transmission DISABLED by design)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `491caaa` (Phase 2A).
+- Owner decisions applied:
+  - two independent switches: Smart sight (on-device perception) and Cloud Vision (explicit cloud consent, OFF by default);
+  - a separate `/vision/select` endpoint;
+  - the model may only pick a device-supplied candidate id;
+  - server-side consent enforcement for Circle-to-Ask images;
+  - provisional limits 20 per device per day / 3 per task / 2,000 global per day, 768 px, 300 KB, 6 s, 0 retries, 300 output tokens, reset at midnight IST;
+  - no live transmission until real OCR and redaction are independently verified.
+- Fail-closed state today:
+  - server `VISION_CLOUD_ENABLED=false`;
+  - `VISION_REDACTION_ENGINES_ALLOWED` is empty;
+  - no OCR engine sets `verifiedForRedaction`.
+  - Any one of these three blocks every upload, so no screenshot can leave the phone or reach Groq.
+- Backend files added:
+  - `app/vision/schemas.py`: strict request/response, unique ids/marks, no geometry fields.
+  - `app/vision/policy.py`: master switch → consent → sensitive/secure screen → candidate count → redaction report (verified, allowlisted engine, uncovered-text ratio) → JPEG checks (magic bytes, real SOF dimensions ≤ 768, ≤ 300 KB). `circle_image_refusal()`.
+  - `app/vision/budget.py`: IST day (fixed +05:30 when tz data is missing). `reserve()` uses conditional UPDATEs (`escalations < cap`) for global, install and task in one transaction, rolled back if any is full. Usage tokens and published-price cost estimate in micro-USD.
+  - `app/vision/provider.py`: `GroqQwenVisionProvider` (existing Groq client) and a keyless `MockVisionProvider` (first / abstain / malformed / unknown id / coordinates / timeout / 429 / network / 400). Keyless default = abstain, never invent.
+  - `app/vision/service.py`: one call per reserved escalation; response must be JSON with `candidate_id` ∈ submitted ids or null; coordinates are ignored; logs carry ids/counts/reasons only.
+  - `app/api/v1/vision.py`: `GET/PUT /v1/vision/consent` (grant needs `disclosure_version`) and `POST /v1/sessions/{id}/vision/select`.
+- Backend files modified:
+  - `llm/groq.py`: `vision_select()` with `reasoning_effort=low`, `reasoning_format=hidden`, JSON mode, `max_completion_tokens`, no retries, no failover, cooldown check. `_post_chat` now delegates to `_post_chat_data`, same behaviour.
+  - `db/models.py`: `VisionConsent` and `VisionUsage` tables (created by `create_all`).
+  - `core/config.py`: `vision_*` settings appended.
+  - `api/v1/sessions.py`: `circle-ask` uses an image only when the same gate passes; `CircleAskRequest.redaction` added, optional.
+  - `api/v1/devices.py`: device deletion also removes vision usage counters (consent cascades).
+  - `main.py`: router registered.
+- Phone files added (`perception/`):
+  - `ScreenshotRedactor.kt`:
+    - blocks with no engine, an unverified engine, OCR failure, an overlay in the frame, an invalid frame, or no candidates;
+    - pixelates every OCR line and protected box (no allowlist);
+    - blocks when edge-dense text-like areas are left uncovered;
+    - crops around candidates and caps the long edge at 768.
+  - `CloudVisionGate.kt`: consent + version, server switch, API ≥ 30, secure/sensitive, network, per-task cap. `finalCheck` re-reads consent right before sending.
+  - `CloudVisionSelector.kt`:
+    - Level-3 `CloudSelectionStage`, `VisionSelectProtocol` (JSON), `VisionSelectTransport`;
+    - OCR text is never sent as a label; only Redactor-masked accessibility labels travel;
+    - the result keeps device geometry and still needs `CandidateValidator`.
+  - `net/VisionSelectHttpTransport.kt`: draws marks and encodes JPEG, stepping quality down until ≤ 300 KB, else sends nothing.
+- Phone files modified:
+  - `OcrEngine.verifiedForRedaction` (default false);
+  - `BackendClient.visionSelectBlocking`;
+  - `NativeSettings` and `SaarthiHostApiImpl`: additive Cloud Vision keys and the `applyCloudVisionConsent` channel method; voice keys untouched;
+  - `SaarthiAccessibilityService`: Circle-to-Ask no longer uploads images (they were blurred by the older, insufficient helper). A pixel-needing Circle selection keeps its local explanation; accessibility-only Circle asks are unchanged.
+- Flutter:
+  - added `lib/core/cloud_vision_consent.dart` (store, versioned EN/TA/HI disclosure naming Groq and Qwen 3.8 27B and the redaction limits);
+  - Settings has a separate Cloud Vision switch with an explicit "I agree" dialog; revoking is instant and phone-first, even offline;
+  - `backend_api.updateCloudVisionConsent`, `SaarthiBridge.applyCloudVisionConsent`;
+  - Smart sight wording (Settings and onboarding) now says pictures stay on the phone.
+- Docs: `PRIVACY.md` (Smart sight and Cloud Vision rows replace the old Gemini row; voice rows untouched), `CONFIG.md`, `.env.example` (vision keys).
+- Not done by design: guided-flow wiring (Phase 4). The old graph `vision_fallback` route is kept as is: it is unreachable because nothing sets `visual_image_bytes`, and its existing tests still pass. `/vision/select` is the supported route.
+- Tests executed:
+  - backend `pytest`: 355 passed (19 new in `tests/vision`).
+    - One earlier full run had 1 failure in `tests/llm/test_groq_reliability.py::test_session_cost_counter_and_health_metrics_exposed`.
+    - It is a pre-existing timing flake: two health calls compare `tokens_remaining` while the bucket refills.
+    - The same test failed 2 of 16 runs on an export of `491caaa` and 1 of 6 runs on this code.
+  - `ruff check` and `ruff format --check` (new/changed files): clean. `mypy --strict` (vision package, groq, devices): clean.
+  - Android `testDebugUnitTest`: 426 tests in 72 classes, 0 failures (11 new in `CloudVisionTest`).
+  - Flutter `flutter test`: 431 passed, 6 failed (5 new consent tests pass).
+    - The 6 failures are `golden/screens_golden_test.dart` settings en/ta/hi × light/dark.
+    - They are PRE-EXISTING: the stored goldens predate the Natural voice row added in `68ee271`, and the diff starts at that row.
+    - Not re-recorded here, so frozen voice UI is not baked in by this phase.
+  - `scripts/check_guide_only.sh`: OK. `scripts/check_secrets.sh`: OK.
+- APK: arm64 release 19,495,464 B vs baseline 19,495,360 B (+104 B). New perception classes are stripped until wired.
+- Not executed / not verified:
+  - any live Groq call (all provider tests use the mock);
+  - a real device;
+  - real OCR/redaction quality;
+  - Postgres-vs-SQLite concurrency beyond the test DB in use;
+  - the Tamil/Hindi consent copy has no native-speaker review (DONE-UNVERIFIED).
+- Known limitations:
+  - the uncovered-text check is deliberately strict (`VISION_MAX_UNCOVERED_TEXT_RATIO=0`), so most real screens with images or dividers would be refused until it is tuned on genuine screenshots;
+  - the cost estimate uses published price and the mock reports 2,048 + 12 tokens;
+  - the server cannot prove the phone redacted: the attestation is defense in depth.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
+- Commit: the commit that adds this entry ("visual intelligence phase 3").

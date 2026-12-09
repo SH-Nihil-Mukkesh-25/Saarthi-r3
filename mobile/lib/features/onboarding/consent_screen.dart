@@ -53,9 +53,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
   String _visionLabel(AppLanguage lang) => pickLang(
         lang,
-        en: 'Allow blurred screen photo for hard apps (optional, off by default)',
-        ta: 'கடினமான ஆப்களுக்கு மங்கலான திரைப் படம் (விருப்பம், இயல்பாக அணைவு)',
-        hi: 'कठिन ऐप्स के लिए धुंधली स्क्रीन फ़ोटो की अनुमति दें (वैकल्पिक, डिफ़ॉल्ट बंद)',
+        en: 'Smart sight: let Saarthi look at your screen on this phone for hard apps (optional, off by default)',
+        ta: 'ஸ்மார்ட் பார்வை: கடினமான ஆப்களுக்கு சாரதி இந்த ஃபோனிலேயே திரையைப் பார்க்கட்டும் (விருப்பம், இயல்பாக அணைவு)',
+        hi: 'स्मार्ट दृष्टि: कठिन ऐप्स के लिए सारथी को इसी फ़ोन पर स्क्रीन देखने दें (वैकल्पिक, डिफ़ॉल्ट बंद)',
       );
 
   String _readAloudLabel(AppLanguage lang) => pickLang(

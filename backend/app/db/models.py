@@ -237,6 +237,47 @@ class UsageVoice(Base):
     install: Mapped[Install] = relationship(back_populates="usage")
 
 
+class VisionConsent(Base):
+    """Cloud Vision consent (visual intelligence Phase 3).
+
+    Separate from Smart sight (`visual_fallback`). Default is no row = not consented.
+    Revocation keeps the row with granted=False and revoked_at set.
+    """
+
+    __tablename__ = "vision_consent"
+
+    install_id: Mapped[str] = mapped_column(
+        ForeignKey("installs.install_id", ondelete="CASCADE"), primary_key=True
+    )
+    granted: Mapped[bool] = mapped_column(Boolean, default=False)
+    disclosure_version: Mapped[str] = mapped_column(String(32), default="")
+    granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class VisionUsage(Base):
+    """Cloud vision escalation counters per day (IST). scope: 'global' | 'install' | 'task'.
+
+    scope_key: '' for global, install_id for install, '<install_id>:<task_key>' for task.
+    Counts only; never image, prompt or OCR text.
+    """
+
+    __tablename__ = "vision_usage"
+    __table_args__ = (
+        UniqueConstraint("scope", "scope_key", "day", name="uq_vision_usage_scope_day"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    scope: Mapped[str] = mapped_column(String(16))
+    scope_key: Mapped[str] = mapped_column(String(192), default="")
+    day: Mapped[str] = mapped_column(String(10))  # YYYY-MM-DD in vision_day_timezone
+    escalations: Mapped[int] = mapped_column(Integer, default=0)
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    est_cost_micro_usd: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class LangGraphCheckpoint(Base):
     __tablename__ = "langgraph_checkpoints"
 

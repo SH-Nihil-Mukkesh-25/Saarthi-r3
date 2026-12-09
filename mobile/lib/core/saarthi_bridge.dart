@@ -90,6 +90,21 @@ class SaarthiBridge {
     } catch (_) {}
   }
 
+  /// Visual intelligence Phase 3: Cloud Vision consent for native code (separate from Smart sight).
+  static Future<void> applyCloudVisionConsent({
+    required bool granted,
+    required String? disclosureVersion,
+    required bool serverEnabled,
+  }) async {
+    try {
+      await _channel.invokeMethod<bool>('applyCloudVisionConsent', {
+        'granted': granted,
+        'disclosureVersion': disclosureVersion,
+        'serverEnabled': serverEnabled,
+      });
+    } catch (_) {}
+  }
+
   /// U15: on-device task outcomes, newest first (label, package, outcome, time).
   static Future<List<Map<dynamic, dynamic>>> getTaskOutcomes() async {
     try {

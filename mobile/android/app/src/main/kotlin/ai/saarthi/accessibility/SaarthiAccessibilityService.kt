@@ -72,7 +72,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
-import android.util.Base64
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -3236,14 +3235,12 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     val client = backendClient
                     val sid = backendSessionId
                     if (client != null && sid != null && snapshot != null && route !is ModelRouter.Route.Unavailable) {
-                        val imgB64 = if (ctx.strategy.needsPixels && visualFallbackEnabled && ctx.bitmap != null) {
-                            val marks = VisionFallbackHelper.assignNumberedMarks(snapshot.elements)
-                            val bytes = VisionFallbackHelper.blurAndAnnotateForUpload(ctx.bitmap, snapshot.elements, marks)
-                            Base64.encodeToString(bytes, Base64.NO_WRAP)
-                        } else {
-                            null
-                        }
-                        if (!ctx.strategy.needsPixels || imgB64 != null) {
+                        // Visual intelligence Phase 3: Smart sight is on-device only. A Circle image may leave the
+                        // phone only through the fail-closed cloud path (Cloud Vision consent + verified on-device
+                        // redaction, CloudVisionGate.circleImageAllowed). Circle has no verified redaction yet, so no
+                        // image is sent and a pixel-needing selection keeps its local explanation only.
+                        val imgB64: String? = null
+                        if (!ctx.strategy.needsPixels) {
                             val gen = circleSession.generation
                             serviceScope.launch {
                                 val remote = client.circleAsk(
