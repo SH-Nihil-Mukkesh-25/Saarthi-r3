@@ -184,3 +184,27 @@ def test_schedule_warm_is_a_no_op_without_providers(tmp_path: Path) -> None:
 @pytest.mark.parametrize("lang", ["en", "ta", "hi"])
 def test_ack_text_exists_for_each_language(lang: str) -> None:
     assert ack_text(lang)
+
+
+async def test_startup_warm_caches_ack_and_filler_lines_per_language(tmp_path: Path) -> None:
+    from app.integrations.voice.service import startup_lines, warm_startup_lines
+
+    provider = FakeProvider("sarvam")
+    svc = _service(tmp_path, provider)
+
+    tasks = warm_startup_lines(svc)
+    for task in tasks:
+        await task
+
+    assert len(tasks) == 3
+    spoken = {c["text"] for c in provider.calls}
+    assert "One moment, let me check…" in spoken or "One moment, let me check..." in spoken
+    assert any("நிமிடம்" in t for t in spoken)
+    assert all(len(startup_lines(lang)) >= 3 for lang in ("en", "ta", "hi"))
+    assert await svc.cached_clip(svc.key_for(startup_lines("hi")[0], "hi")) is not None
+
+
+def test_startup_warm_is_a_no_op_without_providers(tmp_path: Path) -> None:
+    from app.integrations.voice.service import warm_startup_lines
+
+    assert warm_startup_lines(_service(tmp_path)) == []

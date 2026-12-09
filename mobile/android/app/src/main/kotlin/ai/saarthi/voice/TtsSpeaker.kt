@@ -4,14 +4,17 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 /**
- * TtsSpeaker (P9, 02 §9) — pre-warmed Android TextToSpeech for ta-IN / en-IN.
+ * TtsSpeaker (P9, 02 §9) — speaks guidance in en-IN / ta-IN / hi-IN.
+ * - Natural voice first (Sarvam / ElevenLabs via [NeuralVoicePlayer]) when online and enabled;
+ *   the pre-warmed Android TextToSpeech takes the line if no audio arrives within 1.2 s or offline.
  * - Default rate 0.85f (SLOWER -0.1f down to 0.6f)
  * - AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK so background media ducks without stopping
  * - Sentence chunking (<= 2 sentences per utterance)
@@ -19,6 +22,12 @@ import java.util.Locale
  */
 class TtsSpeaker(
     private val context: Context,
+    private val neural: NeuralVoicePlayer = NeuralVoicePlayer(
+        cache = sharedClipCache,
+        endpoint = {
+            if (OfflinePromptPlayer.isOnline(context)) NeuralVoicePlayer.configuredEndpoint() else null
+        },
+    ),
     private val isListeningCheck: () -> Boolean = { VoiceController.isAnyListening },
 ) {
 
@@ -34,7 +43,7 @@ class TtsSpeaker(
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var focusRequest: AudioFocusRequest? = null
-    private var mediaPlayer: MediaPlayer? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     fun init(onReady: (Boolean) -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
@@ -75,53 +84,40 @@ class TtsSpeaker(
 
     fun isHindiAvailable(): Boolean = isLocaleAvailable(Locale("hi", "IN"))
 
-    fun speak(text: String, locale: Locale = lastLocale, audioUrl: String? = null) {
+    fun speak(text: String, locale: Locale = lastLocale) {
         if (text.isBlank()) return
         lastSpokenText = text
         lastLocale = locale
         if (isListeningCheck()) return
 
-        if (!audioUrl.isNullOrBlank() && tryPlayCachedAudio(audioUrl)) {
+        tts?.stop()
+        if (ai.saarthi.settings.NativeSettings.naturalVoice(context) && speakNeural(text, locale)) {
             return
         }
+        neural.stop()
         speakViaAndroidTts(text, locale)
     }
 
-    private fun tryPlayCachedAudio(audioUrl: String): Boolean {
-        return try {
-            stopMediaPlayer()
-            requestDuckFocus()
-            val player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build(),
-                )
-                setDataSource(audioUrl)
-                setOnPreparedListener { it.start() }
-                setOnCompletionListener { abandonFocus() }
-                setOnErrorListener { _, _, _ ->
-                    abandonFocus()
-                    lastSpokenText?.let { speakViaAndroidTts(it, lastLocale) }
-                    true
-                }
-                prepareAsync()
+    /** True when the natural voice took the line (it may still hand it back via onFallback). */
+    private fun speakNeural(text: String, locale: Locale): Boolean {
+        val language = NeuralVoicePlayer.languageFor(IndianLanguageScript.safeTtsLocale(text, locale))
+        return neural.play(text, language, speechRate, object : NeuralVoicePlayer.Listener {
+            override fun onStart() {
+                requestDuckFocus()
+                onSpeakingStateChanged?.invoke(true)
             }
-            mediaPlayer = player
-            true
-        } catch (_: Exception) {
-            stopMediaPlayer()
-            false
-        }
-    }
 
-    private fun stopMediaPlayer() {
-        runCatching {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-        }
-        mediaPlayer = null
+            override fun onDone() {
+                abandonFocus()
+                onSpeakingStateChanged?.invoke(false)
+            }
+
+            override fun onFallback() {
+                mainHandler.post {
+                    if (lastSpokenText == text && !isListeningCheck()) speakViaAndroidTts(text, locale)
+                }
+            }
+        })
     }
 
     private fun speakViaAndroidTts(text: String, locale: Locale) {
@@ -152,8 +148,7 @@ class TtsSpeaker(
 
     /** True while Android TTS or cached audio is still playing. */
     fun isSpeaking(): Boolean =
-        tts?.isSpeaking == true || runCatching { mediaPlayer?.isPlaying == true }.getOrDefault(false) ||
-            pendingText != null
+        tts?.isSpeaking == true || neural.isPlaying || pendingText != null
 
     fun repeat() {
         lastSpokenText?.let { speak(it, lastLocale) }
@@ -172,7 +167,7 @@ class TtsSpeaker(
 
     fun stop() {
         pendingText = null
-        stopMediaPlayer()
+        neural.stop()
         tts?.stop()
         abandonFocus()
         onSpeakingStateChanged?.invoke(false)
@@ -180,6 +175,7 @@ class TtsSpeaker(
 
     fun shutdown() {
         stop()
+        neural.shutdown()
         tts?.shutdown()
     }
 
@@ -202,6 +198,11 @@ class TtsSpeaker(
             focusRequest = req
             audioManager.requestAudioFocus(req)
         }
+    }
+
+    companion object {
+        /** One clip cache for every speaker (service, overlay, app), so REPEAT works across them. */
+        val sharedClipCache = PcmClipCache()
     }
 
     private fun abandonFocus() {

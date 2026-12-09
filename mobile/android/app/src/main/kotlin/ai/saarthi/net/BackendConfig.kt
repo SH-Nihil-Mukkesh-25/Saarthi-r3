@@ -16,8 +16,18 @@ object BackendConfig {
         }
     }
 
+    /** Device token from /v1/devices/register, pushed by Flutter. Memory only, never persisted. */
+    @Volatile
+    var deviceJwt: String? = null
+        private set
+
+    fun setDeviceJwt(jwt: String?) {
+        deviceJwt = jwt?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
     fun clear() {
         baseUrl = null
+        deviceJwt = null
     }
 
     fun deriveWsUrl(

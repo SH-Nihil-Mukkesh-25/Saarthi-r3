@@ -227,6 +227,23 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 onChanged: (v) => _update(_settings.copyWith(alwaysConfirm: v)),
               ),
               SwitchListTile(
+                key: const Key('settings_natural_voice'),
+                secondary: Icon(Icons.record_voice_over_outlined, color: p.inkMuted),
+                title: Text(
+                  pickLang(lang, en: 'Natural voice', ta: 'இயல்பான குரல்', hi: 'स्वाभाविक आवाज़'),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'On: a clearer, human-like voice. The words Saarthi speaks are sent to our server and a voice service (Sarvam or ElevenLabs). Off, or without internet: the phone voice.',
+                    ta: 'இயக்கினால்: தெளிவான, மனிதர் போன்ற குரல். சாரதி பேசும் வார்த்தைகள் எங்கள் சேவையகத்துக்கும் குரல் சேவைக்கும் (Sarvam அல்லது ElevenLabs) அனுப்பப்படும். அணைத்தால் அல்லது இணையம் இல்லையெனில்: தொலைபேசியின் குரல்.',
+                    hi: 'चालू: साफ़, इंसान जैसी आवाज़। सारथी जो शब्द बोलता है वे हमारे सर्वर और आवाज़ सेवा (Sarvam या ElevenLabs) को भेजे जाते हैं। बंद, या इंटरनेट न हो तो: फ़ोन की आवाज़।',
+                  ),
+                ),
+                value: _settings.naturalVoice,
+                onChanged: (v) => _update(_settings.copyWith(naturalVoice: v)),
+              ),
+              SwitchListTile(
                 key: const Key('settings_orb_always'),
                 secondary: Icon(Icons.bubble_chart_outlined, color: p.inkMuted),
                 title: Text(

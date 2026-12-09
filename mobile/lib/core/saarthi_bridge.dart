@@ -73,12 +73,14 @@ class SaarthiBridge {
     required bool smartSight,
     required double speechRate,
     bool orbAlwaysAvailable = false,
+    bool naturalVoice = true,
   }) async {
     try {
       await _channel.invokeMethod<bool>('applySettings', {
         'smartSight': smartSight,
         'speechRate': speechRate,
         'orbAlwaysAvailable': orbAlwaysAvailable,
+        'naturalVoice': naturalVoice,
       });
     } catch (_) {}
   }
@@ -170,6 +172,13 @@ class SaarthiBridge {
     } catch (_) {
       return true;
     }
+  }
+
+  /// Device token for the phone side's natural voice requests. Memory only; null clears it.
+  static Future<void> setDeviceJwt(String? jwt) async {
+    try {
+      await _channel.invokeMethod<void>('setDeviceJwt', {'deviceJwt': jwt});
+    } catch (_) {}
   }
 
   static Future<void> setBackendBaseUrl(String baseUrl) async {

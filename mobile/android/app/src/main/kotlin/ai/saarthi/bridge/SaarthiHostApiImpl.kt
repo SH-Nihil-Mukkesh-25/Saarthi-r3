@@ -297,6 +297,11 @@ class SaarthiHostApiImpl(
                         context,
                         call.argument<Boolean>("orbAlwaysAvailable") ?: false,
                     )
+                    ai.saarthi.settings.NativeSettings.saveNaturalVoice(
+                        context,
+                        call.argument<Boolean>("naturalVoice")
+                            ?: ai.saarthi.settings.NativeSettings.DEFAULT_NATURAL_VOICE,
+                    )
                     SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
                     ttsSpeaker.setRate(rate)
                     result.success(true)
@@ -319,6 +324,10 @@ class SaarthiHostApiImpl(
                 }
                 "isOnline" -> {
                     result.success(OfflinePromptPlayer.isOnline(context))
+                }
+                "setDeviceJwt" -> {
+                    BackendConfig.setDeviceJwt(call.argument<String>("deviceJwt"))
+                    result.success(null)
                 }
                 "setBackendBaseUrl" -> {
                     val baseUrl = call.argument<String>("baseUrl")

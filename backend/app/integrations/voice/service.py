@@ -44,6 +44,25 @@ _ACKS = {
 }
 
 
+_STARTUP_LANGUAGES = ("en", "ta", "hi")
+# Lines spoken while the user waits: they must play from cache, never wait on a provider.
+_STARTUP_MESSAGE_KEYS = ("filler_slow_path",)
+
+
+def startup_lines(language: str) -> list[str]:
+    """Ack and filler lines for one language, warmed at startup so they play instantly."""
+    from app.agent.prompts.messages import get_message
+
+    lines = list(_ACKS.get(language, []))
+    lines += [get_message(key, language)["speech"] for key in _STARTUP_MESSAGE_KEYS]
+    return lines
+
+
+def warm_startup_lines(service: TtsService) -> list[asyncio.Task[None]]:
+    tasks = [service.schedule_warm(startup_lines(lang), lang) for lang in _STARTUP_LANGUAGES]
+    return [t for t in tasks if t is not None]
+
+
 def ack_text(language: str) -> str:
     lang = "ta" if language.startswith("ta") else language if language in _ACKS else "en"
     return random.choice(_ACKS[lang])

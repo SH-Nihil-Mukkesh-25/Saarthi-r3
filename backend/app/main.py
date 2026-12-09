@@ -29,6 +29,7 @@ from app.core.tracing import configure_tracing
 from app.db.database import get_session_factory, init_db
 from app.db.models import NavDestinationRow
 from app.integrations.embedder import warm_embedder
+from app.integrations.voice.service import get_tts_service, warm_startup_lines
 from app.llm.factory import get_llm_client
 from app.nav.importer import import_all_recipes
 from app.nav.seed_importer import import_kb_seed
@@ -80,6 +81,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                     )
         except Exception as exc:
             log.warning("saarthi_kb_autoseed_failed", error=type(exc).__name__)
+        warm_startup_lines(get_tts_service())
     yield
 
 

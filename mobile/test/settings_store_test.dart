@@ -30,6 +30,14 @@ void main() {
     expect(s.orbAlwaysAvailable, isFalse);
   });
 
+  test('natural voice defaults on, is saved and sent to the phone', () async {
+    expect((await SettingsStore.load()).naturalVoice, isTrue);
+    await SettingsStore.save(const SaarthiSettings(naturalVoice: false));
+    expect((await SettingsStore.load()).naturalVoice, isFalse);
+    final apply = calls.where((c) => c.method == 'applySettings').last;
+    expect((apply.arguments as Map)['naturalVoice'], isFalse);
+  });
+
   test('orb setting is saved and sent to the phone (U17c)', () async {
     await SettingsStore.save(const SaarthiSettings(orbAlwaysAvailable: true));
     expect((await SettingsStore.load()).orbAlwaysAvailable, isTrue);

@@ -317,7 +317,7 @@ class SaarthiBackendApi {
   void resetConnectionCache() {
     _unreachableUntil = null;
     _activeBase = null;
-    _deviceJwt = null;
+    _setDeviceJwt(null);
     _sessionId = null;
     _sessionLang = null;
     _status = BackendStatus.unreachable;
@@ -327,7 +327,7 @@ class SaarthiBackendApi {
 
   void _invalidateActiveHost() {
     _activeBase = null;
-    _deviceJwt = null;
+    _setDeviceJwt(null);
     _sessionId = null;
     _sessionLang = null;
     _status = BackendStatus.unreachable;
@@ -460,6 +460,12 @@ class SaarthiBackendApi {
 
   String? get activeBase => _activeBase;
   String? get deviceJwt => _deviceJwt;
+
+  /// Keeps the phone side's copy (used for natural voice) in step with ours.
+  void _setDeviceJwt(String? token) {
+    _deviceJwt = token;
+    unawaited(SaarthiBridge.setDeviceJwt(token));
+  }
   String? get sessionId => _sessionId;
   int get eventSeq => _eventSeq;
 
@@ -510,7 +516,7 @@ class SaarthiBackendApi {
             resp.statusCode == 404 ||
             resp.statusCode == 401) {
           if (resp.statusCode == 401) {
-            _deviceJwt = null;
+            _setDeviceJwt(null);
           }
           _sessionId = null;
           _eventSeq = 0;
@@ -1378,7 +1384,7 @@ class SaarthiBackendApi {
       final token = (jsonDecode(reg.body)
           as Map<String, dynamic>)['device_token'] as String?;
       if (token == null) return false;
-      _deviceJwt = token;
+      _setDeviceJwt(token);
 
       final sess = await _client
           .post(

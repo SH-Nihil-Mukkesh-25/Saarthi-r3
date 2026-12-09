@@ -13,6 +13,7 @@ class SaarthiSettings {
     this.smartSight = false,
     this.shareContactNames = false,
     this.orbAlwaysAvailable = false,
+    this.naturalVoice = true,
   });
 
   /// Spoken guidance speed (0.6–1.2).
@@ -32,6 +33,9 @@ class SaarthiSettings {
   /// U17: show the Saarthi bubble in other apps even when no guide is running. Off by default.
   final bool orbAlwaysAvailable;
 
+  /// Natural voice (Sarvam / ElevenLabs) when online. Off, or offline: the phone's own voice.
+  final bool naturalVoice;
+
   static const minRate = 0.6, maxRate = 1.2;
 
   double get clampedRate => speechRate.clamp(minRate, maxRate).toDouble();
@@ -43,6 +47,7 @@ class SaarthiSettings {
     bool? smartSight,
     bool? shareContactNames,
     bool? orbAlwaysAvailable,
+    bool? naturalVoice,
   }) =>
       SaarthiSettings(
         speechRate: speechRate ?? this.speechRate,
@@ -51,6 +56,7 @@ class SaarthiSettings {
         smartSight: smartSight ?? this.smartSight,
         shareContactNames: shareContactNames ?? this.shareContactNames,
         orbAlwaysAvailable: orbAlwaysAvailable ?? this.orbAlwaysAvailable,
+        naturalVoice: naturalVoice ?? this.naturalVoice,
       );
 }
 
@@ -61,6 +67,7 @@ class SettingsStore {
   static const _smartSight = 'settings_smart_sight';
   static const _contacts = 'settings_share_contact_names';
   static const _orb = 'settings_orb_always_available';
+  static const _naturalVoice = 'settings_natural_voice';
 
   /// Latest settings for screens that react to them (e.g. the Smart sight indicator).
   static final ValueNotifier<SaarthiSettings> current = ValueNotifier(const SaarthiSettings());
@@ -76,6 +83,7 @@ class SettingsStore {
         smartSight: p.getBool(_smartSight) ?? false,
         shareContactNames: p.getBool(_contacts) ?? false,
         orbAlwaysAvailable: p.getBool(_orb) ?? false,
+        naturalVoice: p.getBool(_naturalVoice) ?? s.naturalVoice,
       );
     } catch (_) {
       // Storage unavailable (tests without mocks): defaults.
@@ -94,11 +102,13 @@ class SettingsStore {
       await p.setBool(_smartSight, s.smartSight);
       await p.setBool(_contacts, s.shareContactNames);
       await p.setBool(_orb, s.orbAlwaysAvailable);
+      await p.setBool(_naturalVoice, s.naturalVoice);
     } catch (_) {}
     await SaarthiBridge.applySettings(
       smartSight: s.smartSight,
       speechRate: s.clampedRate,
       orbAlwaysAvailable: s.orbAlwaysAvailable,
+      naturalVoice: s.naturalVoice,
     );
   }
 }
