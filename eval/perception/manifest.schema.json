@@ -26,6 +26,7 @@
         "id": {"type": "string", "minLength": 1},
         "source": {"enum": ["GENUINE", "SYNTHETIC"]},
         "image": {"type": ["string", "null"], "description": "GENUINE only: lossless .png path, absolute or relative to the manifest, outside the repository."},
+        "snapshot": {"type": ["string", "null"], "description": "Optional path to redacted 5c .snapshot.json (outside the repository for GENUINE items)."},
         "generator": {"type": "string", "description": "SYNTHETIC only: name of the code generator, e.g. SyntheticFrames.screen."},
         "width": {"type": "integer", "minimum": 1, "maximum": 10000},
         "height": {"type": "integer", "minimum": 1, "maximum": 10000},

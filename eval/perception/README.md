@@ -88,7 +88,9 @@ cd mobile/android; .\gradlew.bat :app:testDebugUnitTest --tests "ai.saarthi.perc
 
 The harness reads `manifest.json` from that folder, runs the detector on each image on the JVM, and writes `metrics.json` **into the same private folder**. It refuses a dataset folder inside the repository. Without the variable the genuine-data test is skipped; the synthetic test always runs.
 
-What `metrics.json` holds now: region precision and recall at IoU ≥ 0.5 (overall, per kind, and split by accessibility node present or absent), per-item counts, and JVM detector time. JVM time is **not** phone latency. OCR CER/WER and grounding figures need an OCR engine and accessibility snapshots; they are reported as `NOT MEASURED` until then.
+What `metrics.json` holds now: region precision and recall at IoU ≥ 0.5 (overall, per kind, and split by accessibility node present or absent), per-item counts, JVM detector time, per-script OCR CER/WER (`text_lines`) + `ocr_ms_jvm` when an `OcrEngine` is supplied, and end-to-end `PerceptionCoordinator` grounding outcomes when an item references a redacted 5c `snapshot` (`.snapshot.json`). JVM time is **not** phone latency. Without an OCR engine or `.snapshot.json` files, those fields stay reported as `NOT MEASURED`.
+
+For read-only on-device metrics (`meminfo`, `batterystats`, `gfxinfo`, and 5c `timings.jsonl`), run `tools/device/measure.ps1 -OutDir <private-dir-outside-repo>`.
 
 ## 6. Reporting rules
 

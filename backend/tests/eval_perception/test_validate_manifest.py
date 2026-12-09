@@ -158,3 +158,24 @@ def test_cli_check_files_and_exit_codes(tmp_path: Path, capsys: pytest.CaptureFi
     assert main([str(tmp_path / "missing.json")]) == 2
     out = capsys.readouterr().out
     assert "Settings" not in out  # label text is never printed
+
+
+def test_snapshot_field_validation(tmp_path: Path) -> None:
+    item = _genuine_item("a.png")
+    item["snapshot"] = "shots/a.snapshot.json"
+    manifest = tmp_path / "m.json"
+    assert validate_manifest(_manifest(item), manifest) == []
+    assert any(
+        "snapshot file not found" in e
+        for e in validate_manifest(_manifest(item), manifest, check_files=True)
+    )
+
+    snap_file = tmp_path / "shots" / "a.snapshot.json"
+    snap_file.parent.mkdir(parents=True, exist_ok=True)
+    snap_file.write_text("{}", encoding="utf-8")
+    (tmp_path / "a.png").write_bytes(b"\x89PNG")
+    assert validate_manifest(_manifest(item), manifest, check_files=True) == []
+
+    bad = _genuine_item("a.png")
+    bad["snapshot"] = "../outside.snapshot.json"
+    assert any("dataset directory" in e for e in validate_manifest(_manifest(bad), manifest))

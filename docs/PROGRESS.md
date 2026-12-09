@@ -1504,3 +1504,19 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Android `:app:testDebugUnitTest` 506 tests (87 classes), 0 failures, 1 skipped (pre-existing). New `PerceptionCalibrationTest`: 5 tests (bundled JSON equals `DEFAULT`, malformed JSON throws cleanly while loader falls back, reliability curve/ECE math, sweep lowers false-highlight rate with per-language/per-control-type splits, `writeProposedThresholds` refuses in-repo path).
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
 - NOT MEASURED: calibrated thresholds, genuine ECE, false-highlight rate, abstention rate, and per-language/control-type accuracy splits (requires reviewed dataset; thresholds remain at defaults).
+
+---
+
+## Visual intelligence P7 — Evaluation framework completion & read-only ADB collector (DONE; genuine dataset NOT MEASURED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `703e5be`.
+- Summary:
+  - Manifest validator (`eval/perception/manifest.schema.json`, `eval/perception/validate_manifest.py`): added optional `snapshot` relative `.json` path field per item, enforcing repo-outside path rules for GENUINE items and preventing dataset-directory traversal.
+  - Android eval harness (`PerceptionEval`): now computes per-script OCR CER/WER (`latin`, `tamil`, `devanagari`) from manifest `text_lines`, captures `ocr_ms_jvm` (p50/p95/mean), and runs end-to-end grounding (`PerceptionCoordinator` + `LocalVisualPipeline` + `EvidenceFuser` + `ConfidenceEvaluator` + `GuidanceVisualPolicy`) over stored redacted 5c `.snapshot.json` files. Leaves `ocr_cer_wer` / `grounding` explicitly `NOT MEASURED` when no engine or snapshot is supplied.
+  - Added read-only ADB collector `tools/device/measure.ps1` (`dumpsys meminfo`, `batterystats --charged`, `gfxinfo`, and `files/perception_eval/timings.jsonl` → CSV in an explicit private folder strictly outside the repo).
+  - Updated `docs/evals/PERCEPTION_EVAL.md` and `eval/perception/README.md` with measured synthetic/JVM + P3 APK figures only.
+- Verification:
+  - Python: `ruff check eval/perception backend/tests/eval_perception` clean; `mypy --strict eval/perception/validate_manifest.py` clean; `pytest backend/tests/eval_perception -q` 21 passed.
+  - PowerShell AST check on `tools/device/measure.ps1`: valid.
+  - Android `:app:testDebugUnitTest` 507 tests (87 classes), 0 failures, 1 skipped (pre-existing). `PerceptionEvalTest`: added end-to-end OCR CER/WER + `ocr_ms_jvm` + 5c snapshot coordinator grounding test.
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+- NOT MEASURED: genuine dataset OCR CER/WER, grounding accuracy, and live device `measure.ps1` metrics (no reviewed genuine dataset or attached device).

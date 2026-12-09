@@ -1,5 +1,10 @@
 package ai.saarthi.perception.eval
 
+import ai.saarthi.perception.MockOcrEngine
+import ai.saarthi.perception.OcrLine
+import ai.saarthi.perception.OcrScript
+import ai.saarthi.perception.SyntheticFrames
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,5 +96,81 @@ class PerceptionEvalTest {
     fun repositoryFoldersAreRecognisedAsInside() {
         assertTrue(PerceptionEval.isInside(File(repo, "eval/perception"), repo))
         assertFalse(PerceptionEval.isInside(tmp.root, repo))
+    }
+
+    @Test
+    fun ocrCerWerTimingsAndCoordinatorGroundingFrom5cSnapshot() {
+        val dir = tmp.newFolder("eval_p7")
+        val px = IntArray(540 * 1200) { 0xFFFFFFFF.toInt() }
+        for (y in 700 until 760) for (x in 120 until 420) px[y * 540 + x] = 0xFF202020.toInt()
+        PngImages.write(File(dir, "screen.png"), 540, 1200, px)
+
+        // Stored redacted 5c .snapshot.json carrying an unlabelled clickable node over the button,
+        // so Level 1 Accessibility abstains and Level 2 OCR+Visual Coordinator resolves it.
+        File(dir, "screen.snapshot.json").writeText(
+            JSONObject()
+                .put("format", "saarthi.perception_capture.v1")
+                .put(
+                    "snapshot",
+                    JSONObject()
+                        .put("snapshot_id", 1L)
+                        .put("package", "com.example.settings")
+                        .put("ime", false)
+                        .put("windows", JSONArray())
+                        .put(
+                            "nodes",
+                            JSONArray().put(
+                                JSONObject()
+                                    .put("id", "n1")
+                                    .put("role", "button")
+                                    .put("bounds", JSONArray(listOf(120.0 / 540.0, 700.0 / 1200.0, 420.0 / 540.0, 760.0 / 1200.0)))
+                                    .put("clickable", true)
+                                    .put("enabled", true)
+                                    .put("scrollable", false)
+                                    .put("window", "APPLICATION"),
+                            ),
+                        ),
+                )
+                .toString(2),
+            Charsets.UTF_8,
+        )
+
+        File(dir, "manifest.json").writeText(
+            """
+            {"schema_version":1,"dataset_id":"p7-syn","items":[
+              {"id":"s1","source":"GENUINE","image":"screen.png","snapshot":"screen.snapshot.json",
+               "width":540,"height":1200,"languages":["en"],
+               "text_lines":[
+                 {"text":"Wi-Fi","box":[140,705,400,755],"script":"latin"},
+                 {"text":"அமைப்புகள்","box":[140,100,400,150],"script":"tamil"}
+               ],
+               "controls":[
+                 {"id":"wifi_btn","box":[120,700,420,760],"kind":"BUTTON","a11y_node":true,"label":null}
+               ],
+               "target":{"label":"Wi-Fi","control_id":"wifi_btn"}}
+            ]}
+            """.trimIndent(),
+            Charsets.UTF_8,
+        )
+
+        val ocr = MockOcrEngine(
+            lines = listOf(
+                OcrLine("Wi-Fi", SyntheticFrames.box(140, 705, 400, 755), 0.96f, OcrScript.LATIN),
+                OcrLine("அமைப்புகள்", SyntheticFrames.box(140, 100, 400, 150), 0.94f, OcrScript.TAMIL),
+            ),
+        )
+        val eval = PerceptionEval(ocr = ocr)
+        val report = eval.run(File(dir, "manifest.json"))
+        val json = eval.toJson(report)
+
+        val ocrMetrics = json.getJSONObject("ocr_cer_wer")
+        assertEquals(0.0, ocrMetrics.getJSONObject("latin").getDouble("cer"), 1e-6)
+        assertEquals(0.0, ocrMetrics.getJSONObject("tamil").getDouble("cer"), 1e-6)
+        assertEquals(1, json.getJSONObject("ocr_ms_jvm").getInt("n"))
+
+        val grounding = json.getJSONObject("grounding")
+        assertEquals(1, grounding.getInt("n"))
+        assertEquals(1.0, grounding.getDouble("accuracy"), 1e-6)
+        assertEquals(0.0, grounding.getDouble("false_highlight_rate"), 1e-6)
     }
 }

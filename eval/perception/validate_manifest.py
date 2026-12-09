@@ -121,6 +121,36 @@ def _check_image(
         errors.append(f"item {item_id}: image file not found")
 
 
+def _check_snapshot(
+    item_id: str,
+    item: dict[str, Any],
+    *,
+    source: Any,
+    base_dir: Path,
+    check_files: bool,
+    errors: list[str],
+) -> None:
+    snap = item.get("snapshot")
+    if snap is None:
+        return
+    if not _nonempty_str(snap):
+        errors.append(f"item {item_id}: snapshot must be a non-empty path or null")
+        return
+    raw_path = Path(snap)
+    resolved = raw_path if raw_path.is_absolute() else (base_dir / raw_path)
+    if source == "GENUINE" and is_inside(resolved, REPO_ROOT):
+        errors.append(
+            f"item {item_id}: snapshot lies inside the repository; "
+            "keep genuine snapshots outside Git"
+        )
+    if not is_inside(resolved, base_dir):
+        errors.append(f"item {item_id}: snapshot path must stay inside the dataset directory")
+    if resolved.suffix.lower() != ".json":
+        errors.append(f"item {item_id}: snapshot must be a .json file")
+    if check_files and not resolved.is_file():
+        errors.append(f"item {item_id}: snapshot file not found")
+
+
 def _check_controls(
     item_id: str, item: dict[str, Any], w: int, h: int, errors: list[str]
 ) -> set[str]:
@@ -211,6 +241,7 @@ def validate_item(item: Any, index: int, base_dir: Path, check_files: bool) -> l
                 errors.append(f"item {item_id}: {key} is required for GENUINE items")
         _check_review(item_id, item.get("review"), errors)
     _check_image(item_id, item, base_dir, check_files, errors)
+    _check_snapshot(item_id, item, source=item.get("source"), base_dir=base_dir, check_files=check_files, errors=errors)
     _check_text_lines(item_id, item, w, h, errors)
     control_ids = _check_controls(item_id, item, w, h, errors)
     _check_target(item_id, item.get("target"), control_ids, errors)

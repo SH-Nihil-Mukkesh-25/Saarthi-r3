@@ -1,7 +1,7 @@
 # Perception evaluation report (visual intelligence Phase 5)
 
-Status: **template**. Every figure below is NOT MEASURED until it is filled from a recorded run.
-Tooling: `eval/perception/` (protocol, manifest validator) and `ai.saarthi.perception.eval.PerceptionEvalTest` (harness).
+Status: **updated in P7** — automated synthetic/JVM harness checks & P3 build size recorded; all genuine-screenshot, emulator, and physical-device cells remain **NOT MEASURED**.
+Tooling: `eval/perception/` (protocol, manifest validator), `tools/device/measure.ps1` (read-only ADB collector), and `ai.saarthi.perception.eval.PerceptionEvalTest` / `PerceptionCalibrationTest` (harness).
 Device checklist: `docs/DEVICE_CHECKS.md` §8 (D-39 … D-47).
 
 Rules:
@@ -16,8 +16,10 @@ Proves the harness, not accuracy.
 
 | Check | Result | Date / commit |
 |---|---|---|
-| `PerceptionEvalTest` on `eval/perception/synthetic/manifest.json` (2 items) | harness wiring OK | see `docs/PROGRESS.md` Phase 5 entry |
-| `PerceptionMetricsTest` (matching, CER/WER, grounding, percentiles) | pass | see `docs/PROGRESS.md` Phase 5 entry |
+| `PerceptionEvalTest` on `eval/perception/synthetic/manifest.json` (2 items, origin: synthetic / JVM) | 3/3 controls matched (recall 1.0, precision 1.0 on synthetic frames; harness wiring only) | P7 / `PerceptionEvalTest` |
+| `PerceptionEvalTest.ocrCerWerTimingsAndCoordinatorGroundingFrom5cSnapshot` (1 synthetic 5c snapshot, `MockOcrEngine`) | latin CER 0.0, tamil CER 0.0, grounding accuracy 1.0, false highlight 0.0 (wiring proof only) | P7 / `PerceptionEvalTest` |
+| `PerceptionCalibrationTest` (2 synthetic sweep cases) | sweep eliminates synthetic false highlight at recall floor 1.0 | P6 / `PerceptionCalibrationTest` |
+| `PerceptionMetricsTest` (matching, CER/WER, grounding, percentiles) | pass | Phase 5b / P7 |
 
 ## 2. Genuine screenshots (offline harness)
 
@@ -29,8 +31,8 @@ Dataset: NOT MEASURED (no genuine dataset exists yet). Fill: number of screens, 
 | Region recall (IoU ≥ 0.5) | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
 | Recall, controls with an accessibility node | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
 | Recall, controls without an accessibility node | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
-| OCR CER / WER | NOT MEASURED (no OCR engine) | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
-| Grounding accuracy | NOT MEASURED (needs accessibility snapshots) | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
+| OCR CER / WER | NOT MEASURED (no genuine dataset or converted model run on eval set) | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
+| Grounding accuracy | NOT MEASURED (no genuine snapshot dataset) | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
 | False-highlight rate | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
 | Abstention rate | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED | NOT MEASURED |
 | Detector time, JVM p50 / p95 (not phone latency) | NOT MEASURED | | | | | NOT MEASURED |
@@ -58,7 +60,9 @@ NOT MEASURED. No emulator run has taken place.
 
 | Build | Size | Source |
 |---|---|---|
-| arm64-v8a release APK | 19,528,232 B | `docs/PROGRESS.md`, Phase 4.5 (`843daf0`) |
+| arm64-v8a release APK (P3 w/ NCNN OCR native lib) | 25,763,521 B (+5,436,708 B vs 20,326,813 B baseline) | `docs/PROGRESS.md`, P3 (`2b9b6e7`) |
+| armeabi-v7a release APK (P3) | 20,684,393 B | `docs/PROGRESS.md`, P3 (`2b9b6e7`) |
+| `lib/arm64-v8a/libsaarthi_ocr.so` / `armeabi-v7a` | 5,325,616 B / 2,671,312 B | `docs/PROGRESS.md`, P3 (`2b9b6e7`) |
 | Installed size | NOT MEASURED | D-46 |
 
 ## 6. Cloud escalation
@@ -70,6 +74,6 @@ NOT MEASURED. No emulator run has taken place.
 
 ## 7. Limitations
 
-- Thresholds (0.55 / 0.15 / 0.6) are uncalibrated placeholders.
-- The detector is heuristic; it never highlights alone.
-- No OCR engine exists, so text-only and icon-only targets are not resolved locally.
+- Thresholds in `mobile/android/app/src/main/assets/perception_thresholds.json` (0.55 / 0.15 / 0.3) are uncalibrated defaults until reviewed data exists.
+- Learned PP-PicoDet detector is wired behind `PerceptionFeatureFlags.learnedDetectorEnabled = false` (`not enabled: no evidence`).
+- `PpOcrV5Engine` is wired (`MODEL_NOT_AVAILABLE` until the owner sets `saarthi.ocrModelBaseUrl` and models download after Smart Sight consent).
