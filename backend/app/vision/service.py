@@ -27,9 +27,23 @@ log = get_logger(__name__)
 _COORD_KEYS = {"x", "y", "bbox", "box", "bounds", "coordinates", "point", "x1", "y1", "x2", "y2"}
 
 
+def _has_coord_key(obj: Any) -> bool:
+    """True when any dict (top-level or nested) contains a forbidden coordinate key."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if str(k).lower() in _COORD_KEYS or _has_coord_key(v):
+                return True
+    elif isinstance(obj, list):
+        return any(_has_coord_key(item) for item in obj)
+    return False
+
+
 def build_prompt(req: VisionSelectRequest) -> str:
     lines = [
-        f"[{c.mark}] id={c.id} kind={c.kind} label={c.label or '(none)'}"
+        (
+            f"[{c.mark}] id={c.id} kind={c.kind} "
+            f"label={json.dumps(c.label or '(none)', ensure_ascii=False)}"
+        )
         for c in sorted(req.candidates, key=lambda c: c.mark)
     ]
     return (
@@ -54,7 +68,8 @@ def parse_selection(text: str, submitted: set[str]) -> tuple[str | None, float |
         return None, None, "malformed_response"
     if not isinstance(data, dict) or "candidate_id" not in data:
         return None, None, "malformed_response"
-    coords = bool(_COORD_KEYS & {str(k).lower() for k in data})
+    if _has_coord_key(data):
+        return None, None, "coordinates_present"
     cid = data.get("candidate_id")
     conf_raw = data.get("confidence")
     conf = (
@@ -65,10 +80,10 @@ def parse_selection(text: str, submitted: set[str]) -> tuple[str | None, float |
     if conf is not None:
         conf = min(1.0, max(0.0, conf))
     if cid is None:
-        return None, None, "model_abstained_coordinates_ignored" if coords else "model_abstained"
+        return None, None, "model_abstained"
     if not isinstance(cid, str) or cid not in submitted:
         return None, None, "unknown_candidate"
-    return cid, conf, "selected_coordinates_ignored" if coords else "selected"
+    return cid, conf, "selected"
 
 
 async def select(

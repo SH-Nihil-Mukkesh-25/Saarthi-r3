@@ -34,7 +34,7 @@ class CloudVisionTest {
         ),
     )
 
-    private fun okOcr() = OcrResult.Success(listOf(textLine), "mock-ocr")
+    private fun okOcr(obsId: ObservationId = o) = OcrResult.Success(listOf(textLine), "mock-ocr", obsId)
 
     private fun inputs(
         consent: Boolean = true,
@@ -76,7 +76,7 @@ class CloudVisionTest {
     @Test
     fun textMissedByOcrBlocksTheUpload() {
         // Same screen, but OCR found nothing: the striped label inside the button is uncovered text.
-        val r = ScreenshotRedactor.redact(canvas().frame(o), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr"), fused().candidates)
+        val r = ScreenshotRedactor.redact(canvas().frame(o), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr", o), fused().candidates)
         assertEquals(ScreenshotRedactor.BlockReason.TEXT_NOT_COVERED, (r as ScreenshotRedactor.Result.Blocked).reason)
     }
 
@@ -109,7 +109,7 @@ class CloudVisionTest {
             big, emptyList(), emptyList(),
             listOf(VisualRegion(box(100, 100, 160, 160), VisualRegion.Kind.ICON, 0.45f), VisualRegion(box(900, 2200, 960, 2260), VisualRegion.Kind.ICON, 0.45f)),
         )
-        val r = ScreenshotRedactor.redact(c.frame(big), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr"), f.candidates)
+        val r = ScreenshotRedactor.redact(c.frame(big), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr", big), f.candidates)
         r as ScreenshotRedactor.Result.Redacted
         assertEquals(768, maxOf(r.width, r.height))
     }
@@ -244,7 +244,7 @@ class CloudVisionTest {
         val f = EvidenceFuser.fuse(o, listOf(a11y), emptyList(), emptyList())
         val t = FakeTransport { null }
         CloudVisionSelector(
-            f, SyntheticFrames.Canvas(540, 1200).frame(o), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr"),
+            f, SyntheticFrames.Canvas(540, 1200).frame(o), MockOcrEngine(verified = true), OcrResult.Success(emptyList(), "mock-ocr", o),
             emptyList(), { inputs() }, { true }, t, "t1", "en",
         ).select(spec, notFound, o)
         assertEquals("[phone]", t.last!!.candidates.single().label)

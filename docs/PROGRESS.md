@@ -1520,3 +1520,16 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Android `:app:testDebugUnitTest` 507 tests (87 classes), 0 failures, 1 skipped (pre-existing). `PerceptionEvalTest`: added end-to-end OCR CER/WER + `ocr_ms_jvm` + 5c snapshot coordinator grounding test.
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
 - NOT MEASURED: genuine dataset OCR CER/WER, grounding accuracy, and live device `measure.ps1` metrics (no reviewed genuine dataset or attached device).
+
+---
+
+## Visual intelligence P8 — Cloud vision hardening, still OFF (BUILT-OFF)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `13df210`.
+- Summary:
+  - Cloud master switch, server upload, and consent defaults remain OFF; live Groq image calls remain disabled (`PpOcrV5Engine.verifiedForRedaction = false` until owner defines D16 verification criterion).
+  - Android `OcrRedactionCoverage` (new): requires `engine.verifiedForRedaction == true`, `OcrResult.Success`, exact matching `ObservationId` on both `OcrResult` and every `OcrLine`, and every line `confidence >= thresholds.ocrMinConfidence`; fails closed otherwise. Masks all non-candidate OCR boxes with solid opaque fill (`0xFF000000`, never blur). Wired into `ScreenshotRedactor`.
+  - Backend `backend/app/vision/service.py`: added recursive `_has_coord_key` check across top-level and nested dicts/lists; `parse_selection` now abstains (`(None, None, "coordinates_present")`) whenever any coordinate key appears instead of selecting while ignoring coordinates. `build_prompt` JSON-escapes candidate labels inside the untrusted UI block.
+- Verification:
+  - Backend: `ruff check app/vision tests/vision` clean; `mypy --strict app/vision` clean (6 source files); `pytest tests/vision -q` 20 passed (updated coordinate abstain expectations + new nested coord & prompt-injection tests).
+  - Android `:app:testDebugUnitTest` 510 tests (88 classes), 0 failures, 1 skipped (pre-existing). New `OcrRedactionCoverageTest`: 3 tests (solid opaque fill over non-candidate boxes, fail closed on OCR timeout/stale observation/low confidence, `PpOcrV5Engine.verifiedForRedaction = false` + consent OFF -> zero upload).
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.

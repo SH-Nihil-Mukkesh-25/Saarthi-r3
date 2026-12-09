@@ -67,13 +67,17 @@ object ScreenshotRedactor {
         if (!engine.verifiedForRedaction) return Result.Blocked(BlockReason.OCR_ENGINE_NOT_VERIFIED)
         if (ocr !is OcrResult.Success) return Result.Blocked(BlockReason.OCR_FAILED)
 
+        val cands = candidates.filter { BoxMath.isValid(it.boundsPx) && it.visible }
+        if (cands.isEmpty()) return Result.Blocked(BlockReason.NO_CANDIDATES)
+        val coverage = OcrRedactionCoverage.verify(frame, engine, ocr, cands)
+        if (coverage !is OcrRedactionCoverage.CoverageResult.Verified) {
+            return Result.Blocked(BlockReason.OCR_FAILED)
+        }
+
         // Display px → frame px.
         val sx = frame.width.toFloat() / frame.observation.displayWidthPx.coerceAtLeast(1)
         val sy = frame.height.toFloat() / frame.observation.displayHeightPx.coerceAtLeast(1)
         fun toFrame(r: CardPlacement.RectF) = CardPlacement.RectF(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy)
-
-        val cands = candidates.filter { BoxMath.isValid(it.boundsPx) && it.visible }
-        if (cands.isEmpty()) return Result.Blocked(BlockReason.NO_CANDIDATES)
         val candBoxes = cands.map { toFrame(it.boundsPx!!) }
 
         val union = CardPlacement.RectF(
@@ -101,18 +105,18 @@ object ScreenshotRedactor {
         val uncovered = uncoveredEdgeRatio(frame, cx, cy, cw, ch, textBoxes + protectedFrame + iconBoxes, outlines)
         if (uncovered > maxUncoveredRatio) return Result.Blocked(BlockReason.TEXT_NOT_COVERED)
 
-        // 2. Copy the crop and pixelate every text line and protected region (no allowlist).
+        // 2. Copy the crop; solid-fill non-candidate OCR boxes (no blur) and pixelate candidate OCR / protected regions.
         val px = IntArray(cw * ch)
         for (y in 0 until ch) System.arraycopy(frame.argb, (cy + y) * frame.width + cx, px, y * cw, cw)
-        var redactedLines = 0
-        for (b in textBoxes + protectedFrame) {
+        var redactedLines = OcrRedactionCoverage.solidFillBoxes(px, cw, ch, coverage.nonCandidateBoxes, cx, cy)
+        for (b in coverage.candidateBoxes + protectedFrame) {
             val l = (b.left - cx).toInt()
             val t = (b.top - cy).toInt()
             val r = ceil(b.right - cx).toInt()
             val btm = ceil(b.bottom - cy).toInt()
             if (r <= 0 || btm <= 0 || l >= cw || t >= ch) continue
             pixelate(px, cw, ch, l, t, r, btm)
-            if (b in textBoxes) redactedLines++
+            if (b in coverage.candidateBoxes) redactedLines++
         }
 
         // 3. Downscale to the long-edge cap.

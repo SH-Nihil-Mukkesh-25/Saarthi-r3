@@ -27,6 +27,9 @@ class MockOcrEngine(
         failure?.let { return OcrResult.Failure(it, id) }
         if (!frame.isValid) return OcrResult.Failure(OcrFailure.INVALID_INPUT, id)
         val wanted = scripts.ifEmpty { supported }
-        return OcrResult.Success(lines.filter { it.script in wanted && it.script in supported }, id)
+        val linesOut = lines
+            .filter { it.script in wanted && it.script in supported }
+            .map { it.copy(observationId = frame.observation) }
+        return OcrResult.Success(linesOut, id, frame.observation)
     }
 }
