@@ -169,6 +169,13 @@ class SaarthiAccessibilityService : AccessibilityService() {
             return hintText?.trim()?.takeIf { it.isNotEmpty() }
         }
 
+        /**
+         * Real home apps among the HOME intent handlers ([pkg] to [activity class]). Settings'
+         * FallbackHome only runs during direct boot; counting it made Settings look like a launcher.
+         */
+        fun launcherPackagesFrom(handlers: List<Pair<String, String>>): Set<String> =
+            handlers.filterNot { (_, activity) -> activity.endsWith(".FallbackHome") }.map { it.first }.toSet()
+
         fun computeInitialStepIndex(
             steps: List<GuidedStepSpec>,
             targetPackage: String?,
@@ -1155,6 +1162,13 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 "verdict=${decision.verdict?.kind ?: "none"} click=$clickBeforeReset step=${ctrl.index} top3=[$top3]"
             )
         }
+        if (isDebuggable() && decision.verdict == ai.saarthi.resolve.PathVerifier.Verdict.Completed) {
+            // Debug builds only: why the session counted as done (device J1_en_fix2). Roles and
+            // states only, never node text (a Wi-Fi list holds other people's network names).
+            val toggles = snap.appNodes().filter { it.checked != null && it.role in setOf("switch", "checkbox") }
+                .joinToString(" ") { "${it.role}=${it.checked}" }
+            Log.d(TAG_V2, "completed pkg=${snap.packageName} goal=${goalPostJson?.take(200)} toggles=[$toggles]")
+        }
         applyV2Effects(decision.effects, snap)
         decision.recheckAtMs?.let { at ->
             mainHandler.removeCallbacks(v2RecheckRunnable)
@@ -1487,7 +1501,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun resolveLauncherPackages(): Set<String> = runCatching {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        packageManager.queryIntentActivities(home, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
+        launcherPackagesFrom(
+            packageManager.queryIntentActivities(home, 0).mapNotNull { r -> r.activityInfo?.let { it.packageName to it.name } },
+        )
     }.getOrDefault(emptySet())
 
     private fun detectNavMode(): BackNavigation.NavMode {
