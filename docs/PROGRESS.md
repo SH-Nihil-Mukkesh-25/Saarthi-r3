@@ -1404,3 +1404,19 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `check_guide_only.sh`: OK. `check_secrets.sh`: OK.
 - Not verified on a device: back gesture on the launcher (Android 13+ predictive back and Android 8–12).
 - Roadmap items not implemented, because the roadmap requires an owner decision, data or a device first: OCR engine choice (A), threshold calibration (B), learned detector (C), device validation (D), cloud activation (E), user studies and native-speaker review (F), golden re-recording.
+
+
+---
+
+## Visual intelligence P1 — PP-OCRv5 provenance, licence review, and conversion tooling (DONE; real weight conversion on developer machine with Paddle/PNNX pending)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `f990e65`.
+- Summary:
+  - Added [docs/ocr/LICENCE_REVIEW.md](docs/ocr/LICENCE_REVIEW.md) documenting full verified licence texts and redistribution terms for Tencent NCNN `20261020` (`BSD-3-Clause` + embedded `zlib`/`BSD-2-Clause` headers, SHA-256 `62a9edb493ceb42a5c9cbf2d3a79b3f44bff06c625134ffb64d183dcc42c25fc`), PP-OCRv5 mobile models & dictionaries (`PaddleOCR` / `PaddleX` `Apache-2.0`), AndroidX WorkManager (`Apache-2.0`), ONNX Runtime fallback (`MIT`, not bundled), and P5 detector/dataset exclusion of AGPL (`PP-PicoDet` `Apache-2.0`, AitW/AndroidControl `Apache-2.0`, Rico `CC-BY-4.0`).
+  - Added developer-only [tools/ocr/convert_ppocrv5.py](tools/ocr/convert_ppocrv5.py) downloading canonical `paddle3.0.0` inference tars (`PP-OCRv5_mobile_det`, `en_PP-OCRv5_mobile_rec`, `ta_PP-OCRv5_mobile_rec`, `devanagari_PP-OCRv5_mobile_rec`), extracting dictionaries from `inference.yml`, exporting ONNX (`paddle2onnx`), converting to NCNN (`pnnx` FP32/FP16 + optional `ncnn2int8`) without overwriting originals, checking ONNX/NCNN CER parity, and generating `ocr_models.manifest.json` using owner-configured `--model-base-url` (HTTPS enforced, never hardcoded).
+  - Added unit tests in [backend/tests/tools/test_convert_ppocrv5.py](backend/tests/tools/test_convert_ppocrv5.py).
+- Verification:
+  - `ruff check tools/ocr backend/tests/tools`: clean.
+  - `mypy --strict tools/ocr`: clean (2 source files).
+  - `pytest backend/tests/tools/test_convert_ppocrv5.py -q`: 6 passed.
+  - `scripts/check_guide_only.sh`: OK; `scripts/check_secrets.sh`: OK.
+- Not verified here: live `paddlepaddle`/`paddle2onnx`/`pnnx` execution against real weights (developer machine conversion toolchain).
