@@ -55,8 +55,6 @@ from app.agent.schemas import (
     StreamUtteranceMsg,
     TargetSelector,
     TargetSpec,
-    VoiceLimits,
-    VoiceToken,
 )
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures" / "directives"
@@ -178,7 +176,7 @@ def test_event_variants_roundtrip() -> None:
         assert Event.model_validate_json(model.model_dump_json()) == model
 
 
-def test_error_prefs_voicetoken_roundtrip() -> None:
+def test_error_prefs_roundtrip() -> None:
     err = ErrorBody(
         error=ErrorDetail(code="STALE_EVENT", message="Old seq", retryable=False)
     )
@@ -186,15 +184,6 @@ def test_error_prefs_voicetoken_roundtrip() -> None:
 
     prefs = Preferences()
     assert Preferences.model_validate_json(prefs.model_dump_json()) == prefs
-
-    vt = VoiceToken(
-        ws_url="wss://platform-api.wisprflow.ai/api/v1/dash/client_ws",
-        token="tok",
-        expires_at="2026-11-28T10:15:00Z",
-        languages=["ta", "en"],
-        limits=VoiceLimits(max_utterance_s=20, remaining_daily_s=1080),
-    )
-    assert VoiceToken.model_validate_json(vt.model_dump_json()) == vt
 
 
 def test_nav_kb_schemas_roundtrip_and_ordered_selectors() -> None:

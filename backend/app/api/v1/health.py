@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -13,6 +12,7 @@ from app.core.config import get_settings
 from app.db.database import get_session_factory
 from app.integrations.embedder import get_embedder_status
 from app.integrations.voice.service import get_tts_service
+from app.integrations.voice.stt import get_stt_chain
 from app.llm.factory import get_llm_client
 
 router = APIRouter(tags=["health"])
@@ -50,21 +50,11 @@ async def _check_llm() -> str:
     return state.status
 
 
-async def _check_wispr() -> str:
+async def _check_stt() -> str:
     settings = get_settings()
     if settings.app_env == "test":
         return "skipped_test"
-    org_key = (settings.wispr_org_key or "").strip()
-    if not org_key or org_key == "dev-placeholder":
-        return "unconfigured"
-    if not settings.wispr_base_url:
-        return "unconfigured"
-    try:
-        async with httpx.AsyncClient(timeout=_HEALTH_CHECK_TIMEOUT_S) as client:
-            resp = await client.head(settings.wispr_base_url)
-            return "ok" if resp.status_code < 500 else "down"
-    except Exception:
-        return "down"
+    return "ok" if get_stt_chain().configured else "unconfigured"
 
 
 async def _check_tts() -> str:
@@ -87,17 +77,17 @@ async def health_live() -> dict[str, str]:
 @router.get("/health/ready", summary="Readiness probe")
 async def health_ready() -> JSONResponse:
     """Concurrent dependency check with 1s timeout per probe. 503 only when DB is down."""
-    db_res, llm_res, wispr_res, tts_res, emb_res = await asyncio.gather(
+    db_res, llm_res, stt_res, tts_res, emb_res = await asyncio.gather(
         _check_db(),
         _check_llm(),
-        _check_wispr(),
+        _check_stt(),
         _check_tts(),
         _check_embedder(),
     )
     checks: dict[str, str] = {
         "db": db_res,
         "llm": llm_res,
-        "wispr": wispr_res,
+        "stt": stt_res,
         "tts": tts_res,
         "embedder": emb_res,
     }

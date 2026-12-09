@@ -12,7 +12,7 @@ enum class AssistantUiState {
     /** Card open showing an instruction or response, no voice surface. */
     EXPANDED,
 
-    /** Capturing speech via Wispr Flow; waveform driven by live mic RMS. */
+    /** Capturing speech (streamed to Sarvam / ElevenLabs); waveform driven by live mic RMS. */
     LISTENING,
 
     /** Utterance committed, waiting for planner/backend response. */

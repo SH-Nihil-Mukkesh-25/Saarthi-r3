@@ -231,6 +231,8 @@ class UsageVoice(Base):
     utterances: Mapped[int] = mapped_column(Integer, default=0)
     token_mints: Mapped[int] = mapped_column(Integer, default=0)
     fallbacks: Mapped[int] = mapped_column(Integer, default=0)
+    stt_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    tts_chars: Mapped[int] = mapped_column(Integer, default=0)
 
     install: Mapped[Install] = relationship(back_populates="usage")
 

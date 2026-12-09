@@ -58,6 +58,10 @@ class ListenSession:
         self._last_partial: Transcript | None = None
 
     @property
+    def duration_s(self) -> float:
+        return len(self._pcm) / BYTES_PER_SECOND
+
+    @property
     def full(self) -> bool:
         return len(self._pcm) >= self._max_bytes
 

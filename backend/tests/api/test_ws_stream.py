@@ -265,7 +265,7 @@ def test_whatsapp_font_size_full_session_websocket_disconnect_resume_and_otel(
                         "seq": 1,
                         "text": "WhatsApp-la font size perusa maathanum",
                         "detected_language": "ta_mixed",
-                        "stt_provider": "wispr",
+                        "stt_provider": "sarvam",
                         "audio_seconds": 2.4,
                     }
                 )

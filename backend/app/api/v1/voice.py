@@ -1,11 +1,10 @@
-"""Voice endpoints: neural TTS, batch and streaming speech-to-text, Wispr token minting."""
+"""Voice endpoints: neural TTS and batch / streaming speech-to-text (Sarvam, ElevenLabs)."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import (
@@ -19,16 +18,13 @@ from fastapi import (
 )
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent.schemas import VoiceLimits, VoiceToken
 from app.core.auth import get_current_install_id, verify_ws_install_id
 from app.core.config import get_settings
-from app.core.errors import rate_limited, upstream_unavailable
+from app.core.errors import ApiError, upstream_unavailable
 from app.core.logging import get_logger
 from app.db.database import get_db
-from app.db.models import UsageVoice
 from app.integrations.voice.listen import ListenSession
 from app.integrations.voice.providers import SAMPLE_RATE, TtsProviderError
 from app.integrations.voice.service import (
@@ -38,65 +34,10 @@ from app.integrations.voice.service import (
     get_tts_service,
 )
 from app.integrations.voice.stt import SttUnavailableError, transcribe_wav
-from app.integrations.wispr import mint_client_token
+from app.integrations.voice.usage import charge_stt, charge_tts, ensure_stt_allowed
 
 router = APIRouter(prefix="/voice", tags=["voice"])
 log = get_logger(__name__)
-
-
-@router.post("/token", response_model=VoiceToken)
-async def mint_voice_token(
-    install_id: Annotated[str, Depends(get_current_install_id)],
-    db: AsyncSession = Depends(get_db),  # noqa: B008
-) -> VoiceToken:
-    """
-    Calls Wispr generate_access_token with org key from config.
-    Rate-limited: 60 mints/day, 20 min (1200 s) audio/day per install.
-    """
-    settings = get_settings()
-    today = datetime.now(tz=UTC).strftime("%Y-%m-%d")
-
-    result = await db.execute(
-        select(UsageVoice).where(
-            UsageVoice.install_id == install_id,
-            UsageVoice.day == today,
-        )
-    )
-    usage = result.scalar_one_or_none()
-    if usage is None:
-        usage = UsageVoice(install_id=install_id, day=today, seconds=0, utterances=0, token_mints=0)
-        db.add(usage)
-
-    if usage.token_mints >= settings.wispr_daily_mint_cap:
-        log.warning("voice_mint_rate_limited", install_id=install_id)
-        raise rate_limited("Daily voice token mint limit reached")
-
-    if usage.seconds >= settings.wispr_daily_audio_seconds_cap:
-        log.warning("voice_audio_rate_limited", install_id=install_id)
-        raise rate_limited("Daily voice audio limit reached")
-
-    try:
-        wispr_data = await mint_client_token(install_id)
-    except Exception as exc:
-        log.error("wispr_mint_failed", error_type=type(exc).__name__)
-        raise upstream_unavailable("Wispr token mint failed") from exc
-
-    usage.token_mints += 1
-    await db.commit()
-
-    remaining_s = max(0, settings.wispr_daily_audio_seconds_cap - usage.seconds)
-    default_exp = (
-        datetime.now(tz=UTC) + timedelta(seconds=settings.wispr_token_duration_seconds)
-    ).isoformat()
-
-    return VoiceToken(
-        provider="wispr",
-        ws_url=str(wispr_data.get("ws_url", "wss://platform-api.wisprflow.ai/api/v1/dash/ws")),
-        token=str(wispr_data["token"]),
-        expires_at=str(wispr_data.get("expires_at", default_exp)),
-        languages=["ta", "hi", "en"],
-        limits=VoiceLimits(max_utterance_s=20, remaining_daily_s=remaining_s),
-    )
 
 
 class TtsSynthesizeRequest(BaseModel):
@@ -125,10 +66,12 @@ _IMMUTABLE = "public, max-age=31536000, immutable"
 @router.post("/tts", response_model=TtsSynthesizeResponse)
 async def synthesize_tts(
     body: TtsSynthesizeRequest,
-    _install_id: Annotated[str, Depends(get_current_install_id)],
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> TtsSynthesizeResponse:
     """Synthesize (or reuse) a whole clip and return its URL. Used for prefetch."""
     service = get_tts_service()
+    await _charge_uncached(db, install_id, body)
     try:
         clip = await service.synthesize(body.text, body.language, body.speech_rate)
     except (TtsUnavailableError, TtsProviderError) as exc:
@@ -179,10 +122,18 @@ async def _pcm_response(text: str, language: str, rate: float | None) -> Streami
 @router.post("/tts/stream")
 async def stream_tts(
     body: TtsSynthesizeRequest,
-    _install_id: Annotated[str, Depends(get_current_install_id)],
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> StreamingResponse:
     """Neural TTS as streamed PCM: playback can start on the first chunk (~200 ms from Sarvam)."""
+    await _charge_uncached(db, install_id, body)
     return await _pcm_response(body.text, body.language, body.speech_rate)
+
+
+async def _charge_uncached(db: AsyncSession, install_id: str, body: TtsSynthesizeRequest) -> None:
+    """Count characters against the daily cap unless the clip is already cached (free)."""
+    if not await get_tts_service().is_cached(body.text, body.language, body.speech_rate):
+        await charge_tts(db, install_id, len(body.text))
 
 
 @router.post("/ack")
@@ -219,6 +170,7 @@ async def transcribe_voice(
     request: Request,
     install_id: Annotated[str, Depends(get_current_install_id)],
     language: str | None = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> TranscribeResponse:
     """
     Speech-to-text via Sarvam (ElevenLabs fallback). Body: raw WAV bytes (16 kHz mono PCM16).
@@ -230,11 +182,13 @@ async def transcribe_voice(
         raise HTTPException(status_code=400, detail="Body must be a WAV clip")
     if len(audio) > settings.stt_max_audio_bytes:
         raise HTTPException(status_code=413, detail="Audio clip too long")
+    await ensure_stt_allowed(db, install_id)
     try:
         result = await transcribe_wav(audio, language=language)
     except SttUnavailableError as exc:
         raise upstream_unavailable("Speech-to-text unavailable") from exc
     seconds = (len(audio) - _WAV_HEADER_BYTES) / _PCM16_MONO_16K_BYTES_PER_S
+    await charge_stt(db, install_id, seconds)
     log.info(
         "voice_transcribed",
         install_id=install_id,
@@ -272,6 +226,13 @@ async def voice_listen(
     async def send(msg: dict[str, Any]) -> None:
         await websocket.send_json({**msg, "turn_id": turn_id})
 
+    try:
+        await ensure_stt_allowed(db, install_id)
+    except ApiError:
+        await send({"type": "error", "code": "rate_limited"})
+        await websocket.close()
+        return
+
     async def transcribe(wav: bytes, lang: str | None) -> Any:
         return await transcribe_wav(wav, language=lang)
 
@@ -279,6 +240,8 @@ async def voice_listen(
     try:
         await _receive_turn(websocket, session)
         result = await session.finish()
+        if session.duration_s > 0:
+            await charge_stt(db, install_id, session.duration_s)
         await send(
             {
                 "type": "final",

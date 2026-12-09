@@ -123,7 +123,7 @@ class SessionStreamClient(
     fun sendUtterance(
         text: String,
         detectedLanguage: String? = null,
-        sttProvider: String? = "wispr",
+        sttProvider: String? = "sarvam",
         sttLatencyMs: Int? = null,
         audioSeconds: Double = 0.0,
         screen: RedactedSnapshot? = null,

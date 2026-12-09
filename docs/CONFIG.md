@@ -11,21 +11,24 @@ Loaded via `pydantic-settings` (`Settings`) from environment variables or `.env`
 | Variable | Default | Required | Purpose |
 |---|---|---|---|
 | `DATABASE_URL` | — | Yes | Async SQLAlchemy DSN (`postgresql+asyncpg://...`). Overridden to `sqlite+aiosqlite:///./test.db` when `APP_ENV=test` and URL contains `postgresql`. |
-| `WISPR_ORG_KEY` | — | Yes | Organization-level Wispr Flow API key (Secret Manager in production; never shipped in APK). |
+| `SARVAM_API_KEY` | — | For voice | Sarvam key: primary neural TTS (`bulbul`) and speech-to-text (`saaras`). Backend only, never in the APK. |
+| `ELEVENLABS_API_KEY` | — | For voice | ElevenLabs key: fallback TTS and speech-to-text (Scribe). Backend only. |
+| `TTS_PROVIDER_ORDER` | `sarvam,elevenlabs` | No | TTS providers tried in order; the next one takes a line only if the previous failed before any audio. |
+| `SARVAM_TTS_MODEL` | `bulbul:v4-flash` | No | Sarvam TTS model (fastest first audio in docs/evals/VOICE_LAB.md). |
+| `SARVAM_TTS_SPEAKER_EN` / `TA` / `HI` | `shalini_en_companion` / `vijay_ta_narration` / `roopa_hi_companion` | No | Sarvam speaker per language. |
+| `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_TTS_FALLBACK_MODEL` | `eleven_flash_v2_5` / `eleven_flash_v2_5` | No | ElevenLabs model; with `eleven_v3` a first byte slower than `ELEVENLABS_V3_FIRST_BYTE_S` (2.0) falls back to the second model. |
+| `ELEVENLABS_VOICE_EN` / `TA` / `HI` | `Xb7hH8MSUJpSbSDYk0k2` | No | ElevenLabs voice ID per language. |
+| `TTS_CACHE_MAX_MB` / `TTS_TIMEOUT_SECONDS` | `500` / `10.0` | No | Disk cache size (LRU) and provider timeout. |
+| `STT_PROVIDER_ORDER` | `sarvam,elevenlabs` | No | Speech-to-text providers in order; a provider failing 3 times in a row is skipped for 60 s. |
+| `SARVAM_STT_MODEL` / `SARVAM_STT_MODE` | `saaras:v4` / `codemix` | No | Sarvam speech-to-text model; `codemix` keeps English words (WhatsApp, OTP) in Latin script. |
+| `ELEVENLABS_STT_MODEL` | `scribe_v1` | No | ElevenLabs fallback model (`scribe_v1` read digits better than `scribe_v2` in the voice lab). |
+| `VOICE_DAILY_STT_SECONDS_CAP` / `VOICE_DAILY_TTS_CHARS_CAP` | `1200` / `20000` | No | Per-phone daily caps on paid voice calls; over a cap the API returns 429 (cached TTS clips are free). |
 | `GROQ_API_KEY` | — | Yes | Groq API key for LLM calls (`ci-placeholder` triggers canned responses in `sessions.py`). |
-| `TTS_API_KEY` | — | No | Optional dedicated Google Cloud TTS API key (falls back when absent). |
 | `JWT_SECRET` | — | Yes | HMAC secret used to sign device JWTs (`HS256`). |
 | `JWT_ALGORITHM` | `HS256` | No | JWT signing algorithm. |
 | `JWT_EXPIRE_DAYS` | `30` | No | Device JWT lifetime in days. |
-| `WISPR_BASE_URL` | `https://platform-api.wisprflow.ai` | No | Wispr Flow API base URL for `/v1/token/generate` and `/v1/token/revoke`. |
-| `WISPR_TOKEN_DURATION_SECONDS` | `900` | No | Lifetime (seconds) of minted short-lived Wispr client tokens. |
-| `WISPR_SILENCE_COMMIT_MS` | `800` | No | Silence duration (ms) before client auto-commits Wispr utterance. |
-| `WISPR_DAILY_MINT_CAP` | `60` | No | Per-install daily limit on Wispr token mints. |
-| `WISPR_DAILY_AUDIO_SECONDS_CAP` | `1200` | No | Per-install daily voice audio cap in seconds (20 minutes). |
-| `TTS_PROVIDER` | `google_cloud` | No | Cloud neural TTS backend (`google_cloud` or swappable provider). |
-| `TTS_CDN_BASE_URL` | `http://localhost:8000/v1/voice/tts` | No | CDN / object-storage base URL serving cached `<sha256>.mp3` TTS audio. |
+| `TTS_CDN_BASE_URL` | `http://localhost:8000/v1/voice/tts` | No | CDN / object-storage base URL serving cached `<sha256>.pcm` TTS clips (16 kHz mono PCM16). |
 | `TTS_CACHE_DIR` | `.tts_cache` | No | Local/object cache directory for synthesized TTS audio files. |
-| `TTS_VOICE_EN` / `TA` / `HI` | `en-IN-Neural2-A` / `ta-IN-Neural2-A` / `hi-IN-Neural2-A` | No | Neural voice IDs per language. |
 | `TTS_SPEECH_RATE` | `0.85` | No | Elderly-friendly slower speech rate (`0.5`–`1.5`). |
 | `LLM_FAST_MODEL` | `openai/gpt-oss-20b` | No | Fast Groq text tier for intent classification and step disambiguation (`intent_node`, `resolve_node`). |
 | `LLM_REASONING_MODEL` | `openai/gpt-oss-120b` | No | Reasoning Groq tier for structured multi-step planning (`plan_node`, `live_agent_node`, `labeller.py`). |
@@ -72,7 +75,8 @@ Loaded via `pydantic-settings` (`Settings`) from environment variables or `.env`
 | Backend candidate URLs | `http://10.0.2.2:8000`, `http://localhost:8000` | `mobile/lib/core/backend_api.dart` | Dev endpoints probed in order when registering a device and starting a session. |
 | `minSdk` / `compileSdk` / `targetSdk` | `26` / `flutter.compileSdkVersion` / `flutter.targetSdkVersion` | `mobile/android/app/build.gradle.kts` | Android SDK targets (Java 17, Kotlin 2.2.20). |
 | `android.enableJetifier` / `android.jetifier.ignorelist` | `true` / `bcprov-jdk18on` | `mobile/android/gradle.properties` | Excludes Java-25 multi-release `bcprov-jdk18on` jar from legacy Jetifier so `:app:lintDebug` succeeds. |
-| `VAD` defaults | `energyThreshold=0.02f`, `noSpeechRepromptMs=6000`, `noSpeechStopMs=12000`, `endSilenceMs=1400`, `maxUtteranceMs=20000`, `minVoicedMs=300` | `mobile/android/app/src/main/kotlin/ai/saarthi/voice/Vad.kt` | Voice endpointing thresholds. |
+| Voice endpointing | `END_SILENCE_MS=1100`, `NO_SPEECH_TIMEOUT_MS=7000`, `MAX_CLIP_MS=20000`, `MIN_SPEECH_MS=240` | `mobile/android/app/src/main/kotlin/ai/saarthi/voice/VoiceClipRecorder.kt` | Energy-based end of speech; noise suppressor, echo canceller and gain control on where available. |
+| Natural voice playback | first audio within `1200` ms else phone voice; 8 MB clip LRU | `NeuralVoicePlayer.kt`, `PcmClipCache.kt` | Streams `/v1/voice/tts/stream`; Settings > Natural voice turns it off. |
 | `SettleDetector` / `GuidanceConfig` | `SETTLE_QUIET_MS=350`, `SETTLE_CAP_MS=1500`, `SLOW_LOADING_MS=3000`, scaled by `accessibility_interactive_ui_timeout_ms` | `SettleDetector.kt`, `GuidanceConfig.kt` | On-device screen settle & slow-user grace delays. |
 | `ScreenNormalizer.MAX_ELEMENTS` / `MAX_TEXT_LEN` | `60` / `80` (`GuidanceConfig.MAX_SCAN_NODES=600`) | `ScreenNormalizer.kt`, `GuidanceConfig.kt` | Snapshot element cap and per-field text length cap. |
 | Sensitive package denylist & SafetyConfigCache | Seeded UPI/banking packages + remote `/v1/safety/config` refresh | `SaarthiAccessibilityService.kt`, `SafetyConfigCache.kt` | On-device sensitive screen & scam halt protection. |

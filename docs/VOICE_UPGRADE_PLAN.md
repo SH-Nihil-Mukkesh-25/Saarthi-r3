@@ -1,6 +1,6 @@
 # Voice upgrade plan: Sarvam + ElevenLabs only
 
-Status: draft v2, awaiting approval. Date: 2026-12-09.
+Status: implemented (phases 0-5) on branch feat/voice-sarvam-elevenlabs. Date: 2026-12-09.
 v2 change: cloud providers limited to Sarvam and ElevenLabs. Proven parts of the Maga voice pipeline
 (`d:/Dakshin_learn/saAAAARTHIIIIII/maga/server/voice/`) are ported where they fit Saarthi.
 

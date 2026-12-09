@@ -150,6 +150,12 @@ class TtsService:
     async def cached_clip(self, key: str) -> bytes | None:
         return await self._cache.get(key)
 
+    async def is_cached(self, text: str, language: str, rate: float | None = None) -> bool:
+        """True when the first provider's clip for this line is already on disk (costs nothing)."""
+        if not self._providers:
+            return False
+        return await self._cache.get(self.key_for(text, language, rate)) is not None
+
     async def stream(
         self, text: str, language: str, rate: float | None = None, meta: TtsMeta | None = None
     ) -> AsyncIterator[bytes]:

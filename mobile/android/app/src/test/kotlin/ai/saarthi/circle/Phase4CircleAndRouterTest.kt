@@ -56,7 +56,7 @@ class Phase4CircleAndRouterTest {
         assertTrue(PerceptionStrategy.isSatisfiable(visionDecision, visionAvailable = true))
 
         assertTrue(ModelRouter.route(ModelRouter.Task.TARGET_RESOLUTION) is ModelRouter.Route.OnDevice)
-        assertTrue(ModelRouter.route(ModelRouter.Task.VOICE_INTERACTION) is ModelRouter.Route.WisprFlow)
+        assertTrue(ModelRouter.route(ModelRouter.Task.VOICE_INTERACTION) is ModelRouter.Route.StreamingStt)
         assertTrue(
             ModelRouter.route(
                 ModelRouter.Task.AGENT_PLANNING,

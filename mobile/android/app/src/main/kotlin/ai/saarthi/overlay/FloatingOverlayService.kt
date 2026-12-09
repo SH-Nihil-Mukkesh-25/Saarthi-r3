@@ -13,7 +13,7 @@ import android.provider.Settings
 import ai.saarthi.MainActivity
 import ai.saarthi.accessibility.SaarthiAccessibilityService
 import ai.saarthi.voice.TtsSpeaker
-import ai.saarthi.voice.VoiceController
+import ai.saarthi.voice.ListeningState
 import org.json.JSONArray
 
 /**
@@ -241,7 +241,7 @@ class FloatingOverlayService : Service() {
     }
 
     private fun ensureTts(): TtsSpeaker {
-        return ttsSpeaker ?: TtsSpeaker(this) { VoiceController.isAnyListening }.also {
+        return ttsSpeaker ?: TtsSpeaker(this) { ListeningState.active }.also {
             it.init()
             ttsSpeaker = it
         }

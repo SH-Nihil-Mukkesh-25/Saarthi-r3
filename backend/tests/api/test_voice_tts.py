@@ -1,4 +1,4 @@
-"""Voice API tests: neural TTS service, Wispr token URL, quick-reply fast path."""
+"""Voice API tests: neural TTS service, usage caps, quick-reply fast path."""
 
 from __future__ import annotations
 
@@ -143,27 +143,6 @@ async def test_unknown_clip_is_404(fake_tts: _FakeTtsProvider) -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get(f"/v1/voice/tts/{'0' * 64}.pcm")
         assert resp.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_voice_token_returns_client_auth_wispr_ws_url() -> None:
-    await init_db()
-    with patch(
-        "app.api.v1.voice.mint_client_token",
-        new=AsyncMock(return_value={"token": "wispr_short_tok"}),
-    ):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            reg = await client.post(
-                "/v1/devices/register",
-                json={"app_version": "0.1.0", "android_sdk": 34, "device_model": "Pixel 7"},
-            )
-            headers = {"Authorization": f"Bearer {reg.json()['device_token']}"}
-            tok_resp = await client.post("/v1/voice/token", headers=headers)
-            assert tok_resp.status_code == 200
-            data = tok_resp.json()
-            assert data["ws_url"] == "wss://platform-api.wisprflow.ai/api/v1/dash/ws"
-            assert data["token"] == "wispr_short_tok"
-            assert set(data["languages"]) >= {"ta", "hi", "en"}
 
 
 @pytest.mark.asyncio

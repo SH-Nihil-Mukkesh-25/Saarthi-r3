@@ -11,7 +11,7 @@ This document describes the production deployment topology for Saarthi AI's clou
 - **Compute:** Cloud Run (or GKE Autopilot) running [backend/Dockerfile](file:///d:/Hachaton_projects/ScalerXwispr_Harrington/Saarthi/backend/Dockerfile) on port `8000` with session affinity / WebSocket support (`--timeout=3600` on Cloud Run so persistent `/v1/sessions/{id}/stream` sockets stay open).
 - **Database:** Cloud SQL for PostgreSQL 16 with `pgvector` extension enabled (`CREATE EXTENSION IF NOT EXISTS vector;`) inside private VPC (`asia-south1`).
 - **Session Store:** Memorystore for Redis (Standard tier HA in `asia-south1`) storing `SessionState` JSON under `saarthi:session:{session_id}` with sliding TTL (`SESSION_STATE_TTL_SECONDS=3600`). Sessions survive Cloud Run instance restarts and client reconnects.
-- **Secrets:** Google Secret Manager (`WISPR_ORG_KEY`, `GEMINI_API_KEY`, `JWT_SECRET`, DB password) mounted as runtime env vars — never baked into Docker images or committed to Git.
+- **Secrets:** Google Secret Manager (`SARVAM_API_KEY`, `ELEVENLABS_API_KEY`, `GEMINI_API_KEY`, `JWT_SECRET`, DB password) mounted as runtime env vars — never baked into Docker images or committed to Git.
 - **Observability:** OpenTelemetry spans (`OTEL_ENABLED=true`, `OTEL_EXPORTER_OTLP_ENDPOINT`) exported to Cloud Trace / OTLP collector. Span attributes are strictly allowlisted (`backend/app/core/tracing.py`) so transcripts and screen text never appear in traces.
 
 ---

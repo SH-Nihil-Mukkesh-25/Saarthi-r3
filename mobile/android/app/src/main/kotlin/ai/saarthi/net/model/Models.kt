@@ -478,20 +478,6 @@ data class PreferencesDto(
     val consentTrace: Boolean = false,
 )
 
-data class VoiceLimitsDto(
-    val maxUtteranceS: Int,
-    val remainingDailyS: Int,
-)
-
-data class VoiceTokenDto(
-    val provider: String = "wispr",
-    val wsUrl: String,
-    val token: String,
-    val expiresAt: String,
-    val languages: List<String>,
-    val limits: VoiceLimitsDto,
-)
-
 data class ErrorDetailDto(
     val code: String,
     val message: String,

@@ -28,7 +28,7 @@ class TtsSpeaker(
             if (OfflinePromptPlayer.isOnline(context)) NeuralVoicePlayer.configuredEndpoint() else null
         },
     ),
-    private val isListeningCheck: () -> Boolean = { VoiceController.isAnyListening },
+    private val isListeningCheck: () -> Boolean = { ListeningState.active },
 ) {
 
     private var tts: TextToSpeech? = null

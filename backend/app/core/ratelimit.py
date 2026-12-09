@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.db.models import Install, UsageVoice
-from app.integrations.wispr import revoke_client_token
 
 log = get_logger(__name__)
 
@@ -74,7 +73,6 @@ async def check_and_enforce_usage_anomaly(
             .values(status="revoked")
         )
         await db.commit()
-        await revoke_client_token(install_id)
         log.warning("usage_anomaly_revoked", install_id=install_id)
         return True
     return False

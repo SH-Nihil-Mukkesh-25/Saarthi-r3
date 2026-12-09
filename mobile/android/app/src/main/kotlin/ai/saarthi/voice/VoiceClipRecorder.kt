@@ -77,6 +77,7 @@ class VoiceClipRecorder(
         var noise = 0.0
         var calibrated = 0
         var speechStarted = false
+        ListeningState.active = true
         try {
             record.startRecording()
             while (!stopRequested && elapsedMs < MAX_CLIP_MS) {
@@ -108,6 +109,7 @@ class VoiceClipRecorder(
             runCatching { record.stop() }
             effects.forEach { runCatching { it.release() } }
             record.release()
+            ListeningState.active = false
             onLevel(0f)
         }
         // A manual stop after some speech still counts as an utterance.

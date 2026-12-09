@@ -78,6 +78,10 @@ async def init_db(*, drop_first: bool = False) -> None:
                     for ddl in (
                         "ALTER TABLE preferences ADD COLUMN IF NOT EXISTS "
                         "consent_trace BOOLEAN NOT NULL DEFAULT FALSE",
+                        "ALTER TABLE usage_voice ADD COLUMN IF NOT EXISTS "
+                        "stt_seconds INTEGER NOT NULL DEFAULT 0",
+                        "ALTER TABLE usage_voice ADD COLUMN IF NOT EXISTS "
+                        "tts_chars INTEGER NOT NULL DEFAULT 0",
                         "ALTER TABLE nav_screens ADD COLUMN IF NOT EXISTS page_key VARCHAR(128)",
                         "ALTER TABLE nav_screens ADD COLUMN IF NOT EXISTS page_description TEXT",
                         "ALTER TABLE nav_screens ADD COLUMN IF NOT EXISTS page_summary_json TEXT",
@@ -146,6 +150,13 @@ async def init_db(*, drop_first: bool = False) -> None:
                                 ("verified_os_build", "VARCHAR(128)"),
                                 ("recent_outcomes_json", "TEXT NOT NULL DEFAULT '[]'"),
                                 ("synthetic_utterances_json", "TEXT"),
+                            ),
+                        ),
+                        (
+                            "usage_voice",
+                            (
+                                ("stt_seconds", "INTEGER NOT NULL DEFAULT 0"),
+                                ("tts_chars", "INTEGER NOT NULL DEFAULT 0"),
                             ),
                         ),
                         (

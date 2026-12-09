@@ -82,12 +82,8 @@ async def test_usage_anomaly_revokes_tokens_and_forces_reregistration() -> None:
 
             # Record 500 s today (> 3 * 100 s)
             await record_voice_usage(db, install_id, 500.0)
-            with patch(
-                "app.core.ratelimit.revoke_client_token", new=AsyncMock()
-            ) as mock_revoke:
-                revoked = await check_and_enforce_usage_anomaly(db, install_id)
-                assert revoked is True
-                mock_revoke.assert_awaited_once_with(install_id)
+            revoked = await check_and_enforce_usage_anomaly(db, install_id)
+            assert revoked is True
 
             inst = (
                 await db.execute(

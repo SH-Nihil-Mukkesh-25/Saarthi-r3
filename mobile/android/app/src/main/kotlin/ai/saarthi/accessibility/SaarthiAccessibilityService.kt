@@ -57,7 +57,7 @@ import ai.saarthi.session.SessionResumeStore
 import ai.saarthi.session.TeachingHintPolicy
 import ai.saarthi.voice.ControlGrammar
 import ai.saarthi.voice.TtsSpeaker
-import ai.saarthi.voice.VoiceController
+import ai.saarthi.voice.ListeningState
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
@@ -93,7 +93,7 @@ typealias GuidedStepSpec = GuidanceStepNavigator.StepSpec
  *
  * - Scans topmost application/popup windows (C9) so overflow menus and dialogs are always seen.
  * - Draws highlight box + dark-outlined golden arrow + top instruction banner via TYPE_ACCESSIBILITY_OVERLAY.
- * - Speaks each step once in en-IN / ta-IN / hi-IN via TtsSpeaker (never talking over VoiceController).
+ * - Speaks each step once in en-IN / ta-IN / hi-IN via TtsSpeaker (never talking over the user while the mic records).
  * - Debounces scroll/content/window updates at 150 ms, shows off-screen scroll arrows, handles wrong taps
  *   gently without error sounds, hits backend recover.py fallback after 3 s missing target, escalates pulse
  *   + repeats voice once after 15 s idle, honors SENSITIVE_HOLD, and auto-dismisses completion after 4 s.
@@ -430,7 +430,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun ensureTtsInitialized() {
         if (!::ttsSpeaker.isInitialized) {
-            ttsSpeaker = TtsSpeaker(this) { VoiceController.isAnyListening }.apply {
+            ttsSpeaker = TtsSpeaker(this) { ListeningState.active }.apply {
                 onSpeakingStateChanged = { speaking ->
                     if (::overlayManager.isInitialized) {
                         overlayManager.setUiState(
@@ -3027,7 +3027,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private fun speakInLanguage(text: String) {
         if (!::ttsSpeaker.isInitialized || text.isBlank()) return
         if (guideControls.paused) return
-        if (VoiceController.isAnyListening) return
+        if (ListeningState.active) return
         ttsSpeaker.speak(text, GuidedStrings.localeFor(language))
     }
 

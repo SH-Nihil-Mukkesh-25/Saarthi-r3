@@ -1,7 +1,7 @@
 package ai.saarthi.ai
 
 /**
- * Routes tasks across on-device deterministic resolution vs. Saarthi's Groq + Wispr backend.
+ * Routes tasks across on-device deterministic resolution vs. Saarthi's backend (Groq LLM, Sarvam / ElevenLabs voice).
  */
 object ModelRouter {
 
@@ -23,7 +23,7 @@ object ModelRouter {
     sealed interface Route {
         data class OnDevice(val reason: String) : Route
         data class BackendGroq(val reason: String) : Route
-        data class WisprFlow(val reason: String) : Route
+        data class StreamingStt(val reason: String) : Route
         data class Unavailable(val reason: String) : Route
     }
 
@@ -39,7 +39,7 @@ object ModelRouter {
             Task.INTENT_CLASSIFICATION ->
                 Route.OnDevice("on-device fast grammar / intent check")
             Task.VOICE_INTERACTION ->
-                Route.WisprFlow("Wispr Flow streaming STT + Android fallback")
+                Route.StreamingStt("Sarvam streaming STT, ElevenLabs fallback, batch upload if streaming fails")
             Task.VISUAL_IDENTIFICATION ->
                 if (req.visualFallbackEnabled) {
                     Route.BackendGroq("blurred screenshot + numbered marks via Groq vision")

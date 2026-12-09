@@ -47,23 +47,8 @@ async def _register(client: AsyncClient) -> tuple[str, dict[str, str]]:
 
 @pytest.mark.asyncio
 async def test_happy_path_lifecycle(client: AsyncClient) -> None:
-    """register -> token -> session -> event -> end -> delete."""
+    """register -> session -> event -> end -> delete."""
     install_id, headers = await _register(client)
-
-    # 1. Mint voice token (mocking Wispr upstream)
-    with patch(
-        "app.api.v1.voice.mint_client_token",
-        new=AsyncMock(
-            return_value={
-                "ws_url": "wss://platform-api.wisprflow.ai/api/v1/dash/client_ws",
-                "token": "wispr-jwt-123",
-                "expires_at": "2026-11-28T10:15:00Z",
-            }
-        ),
-    ):
-        tok_resp = await client.post("/v1/voice/token", headers=headers)
-        assert tok_resp.status_code == 200
-        assert tok_resp.json()["token"] == "wispr-jwt-123"
 
     # 2. Preferences GET + PUT
     pref_get = await client.get("/v1/preferences", headers=headers)
@@ -117,12 +102,10 @@ async def test_happy_path_lifecycle(client: AsyncClient) -> None:
         )
         assert cp_count == 0
 
-    # 6. Delete device — calls Wispr revoke and removes all rows
-    with patch("app.api.v1.devices.revoke_client_token", new=AsyncMock()) as mock_revoke:
-        del_resp = await client.delete("/v1/devices/me", headers=headers)
-        assert del_resp.status_code == 200
-        assert del_resp.json()["deleted"] is True
-        mock_revoke.assert_awaited_once_with(install_id)
+    # 6. Delete device — removes all rows
+    del_resp = await client.delete("/v1/devices/me", headers=headers)
+    assert del_resp.status_code == 200
+    assert del_resp.json()["deleted"] is True
 
     async with get_session_factory()() as db:
         assert (
@@ -183,11 +166,10 @@ async def test_auth_missing_or_expired_jwt(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_voice_token_rate_limit(client: AsyncClient) -> None:
-    """61st token mint in a day -> 429 RATE_LIMITED."""
+async def test_voice_daily_caps_return_429(client: AsyncClient) -> None:
+    """A phone past today's speech or natural-voice cap gets 429 before any provider call."""
     install_id, headers = await _register(client)
-
-    # Pre-seed usage_voice at 60 mints for today
+    settings = get_settings()
     today = datetime.now(tz=UTC).strftime("%Y-%m-%d")
     async with get_session_factory()() as db:
         db.add(
@@ -196,14 +178,39 @@ async def test_voice_token_rate_limit(client: AsyncClient) -> None:
                 day=today,
                 seconds=0,
                 utterances=0,
-                token_mints=60,
+                token_mints=0,
+                stt_seconds=settings.voice_daily_stt_seconds_cap,
+                tts_chars=settings.voice_daily_tts_chars_cap,
             )
         )
         await db.commit()
 
-    resp = await client.post("/v1/voice/token", headers=headers)
+    wav = b"RIFF" + b"\x00" * 40 + b"\x01\x00" * 1600
+    with patch("app.api.v1.voice.transcribe_wav", new=AsyncMock()) as stt:
+        resp = await client.post("/v1/voice/transcribe", headers=headers, content=wav)
+        assert resp.status_code == 429
+        assert resp.json()["error"]["code"] == "RATE_LIMITED"
+        stt.assert_not_awaited()
+
+    resp = await client.post(
+        "/v1/voice/tts/stream", headers=headers, json={"text": "Tap", "language": "en"}
+    )
     assert resp.status_code == 429
-    assert resp.json()["error"]["code"] == "RATE_LIMITED"
+
+
+@pytest.mark.asyncio
+async def test_transcribe_charges_speech_seconds(client: AsyncClient) -> None:
+    from app.integrations.voice.stt import Transcript
+
+    install_id, headers = await _register(client)
+    wav = b"RIFF" + b"\x00" * 40 + b"\x01\x00" * 16000 * 3  # 3 s
+    fake = AsyncMock(return_value=Transcript(text="open settings", language="en"))
+    with patch("app.api.v1.voice.transcribe_wav", new=fake):
+        resp = await client.post("/v1/voice/transcribe", headers=headers, content=wav)
+    assert resp.status_code == 200
+    async with get_session_factory()() as db:
+        row = await db.scalar(select(UsageVoice).where(UsageVoice.install_id == install_id))
+        assert row is not None and row.stt_seconds == 3
 
 
 @pytest.mark.asyncio

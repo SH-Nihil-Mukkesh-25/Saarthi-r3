@@ -592,24 +592,6 @@ class Preferences(BaseModel):
     consent_trace: bool = False
 
 
-class VoiceLimits(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    max_utterance_s: int = Field(ge=1)
-    remaining_daily_s: int = Field(ge=0)
-
-
-class VoiceToken(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    provider: str = "wispr"
-    ws_url: str
-    token: str
-    expires_at: str
-    languages: list[str]
-    limits: VoiceLimits
-
-
 class NavRegionHint(StrEnum):
     upper_half = "upper_half"
     lower_half = "lower_half"

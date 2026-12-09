@@ -17,7 +17,7 @@ import kotlin.math.sqrt
 
 /**
  * 27-bar voice waveform surface covering IDLE, LISTENING, THINKING, and SPEAKING.
- * Rendering-only: accepts normalized 0..1 perceptual RMS levels from VoiceController's existing PCM loop.
+ * Rendering-only: accepts normalized 0..1 perceptual RMS levels from the voice recorder's PCM loop.
  */
 class VoiceWaveformView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
@@ -146,7 +146,7 @@ class VoiceWaveformView(context: Context, attrs: AttributeSet? = null) : View(co
 
         /**
          * Perceptual log-scale dBFS RMS (-60 dBFS floor -> 0f, full scale -> 1f).
-         * Computed directly on the 16-bit mono PCM frame inside VoiceController.
+         * Computed directly on the 16-bit mono PCM frame inside the voice recorder.
          */
         fun computePerceptualRms(samples: ShortArray, count: Int = samples.size): Float {
             val n = minOf(count, samples.size)

@@ -5,11 +5,13 @@
 set -euo pipefail
 
 PATTERNS=(
-  'fl-[A-Za-z0-9_-]{20,}'    # Wispr org key prefix
   'AIza[0-9A-Za-z_-]{35}'    # Google API key
   'sk-[A-Za-z0-9]{20,}'      # OpenAI-style key
+  '(^|[^A-Za-z0-9_])sk_[A-Za-z0-9]{30,}'  # ElevenLabs key
+  '(^|[^A-Za-z0-9_])sk_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}'  # Sarvam key
   'GEMINI_API_KEY\s*=\s*[A-Za-z0-9_-]{10,}'
-  'WISPR_ORG_KEY\s*=\s*[A-Za-z0-9_-]{10,}'
+  'SARVAM_API_KEY\s*=\s*[A-Za-z0-9_-]{10,}'
+  'ELEVENLABS_API_KEY\s*=\s*[A-Za-z0-9_-]{10,}'
 )
 
 FOUND=0

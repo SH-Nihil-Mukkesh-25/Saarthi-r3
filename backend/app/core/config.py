@@ -11,7 +11,6 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(description="Async Postgres DSN, e.g. postgresql+asyncpg://...")
     # Secrets
-    wispr_org_key: str = Field(description="Wispr org-level API key — from Secret Manager in prod")
     groq_api_key: str = ""
     sarvam_api_key: str = ""
     elevenlabs_api_key: str = ""
@@ -19,13 +18,9 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(description="HMAC secret for device JWTs")
     jwt_algorithm: str = "HS256"
     jwt_expire_days: int = 30
-    # Wispr settings
-    wispr_base_url: str = "https://platform-api.wisprflow.ai"
-    wispr_token_duration_seconds: int = 900
-    wispr_silence_commit_ms: int = 800
-    # Rate limits
-    wispr_daily_mint_cap: int = 60
-    wispr_daily_audio_seconds_cap: int = 1200  # 20 min
+    # Voice usage caps per install per day (cached TTS clips are free)
+    voice_daily_stt_seconds_cap: int = 1200  # 20 min of speech
+    voice_daily_tts_chars_cap: int = 20000
     # Neural TTS (Sarvam primary, ElevenLabs fallback; defaults from docs/evals/VOICE_LAB.md)
     tts_provider_order: str = "sarvam,elevenlabs"
     tts_cdn_base_url: str = "http://localhost:8000/v1/voice/tts"
