@@ -259,6 +259,11 @@ def _build_providers(settings: Settings, client: httpx.AsyncClient) -> list[TtsP
             client,
             api_key=settings.sarvam_api_key,
             model=settings.sarvam_tts_model,
+            models={
+                "en-IN": settings.sarvam_tts_model_en,
+                "ta-IN": settings.sarvam_tts_model_ta,
+                "hi-IN": settings.sarvam_tts_model_hi,
+            },
             speakers={
                 "en-IN": settings.sarvam_tts_speaker_en,
                 "ta-IN": settings.sarvam_tts_speaker_ta,

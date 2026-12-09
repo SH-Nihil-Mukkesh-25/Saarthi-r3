@@ -70,6 +70,43 @@ def test_sarvam_settings_tag_covers_model_speaker_and_pace() -> None:
     assert tts.settings_tag("hi-IN", 0.9) == "bulbul:v4-flash|roopa_hi_companion|0.9"
 
 
+async def test_sarvam_uses_per_locale_model_override() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=b"\x01\x02")
+
+    tts = SarvamTts(
+        _client(handler),
+        api_key="k",
+        model="bulbul:v4-flash",
+        models={"ta-IN": "bulbul:v3", "hi-IN": ""},
+        speakers={**SPEAKERS, "ta-IN": "kavitha"},
+        base_url="https://sarvam.test",
+    )
+    await _collect(tts.stream("வணக்கம்", "ta-IN", 0.85))
+    await _collect(tts.stream("नमस्ते", "hi-IN", 0.85))
+
+    ta, hi = (json.loads(r.content) for r in seen)
+    assert (ta["model"], ta["speaker"]) == ("bulbul:v3", "kavitha")
+    assert (hi["model"], hi["speaker"]) == ("bulbul:v4-flash", "roopa_hi_companion")
+    assert tts.settings_tag("ta-IN", 0.85) == "bulbul:v3|kavitha|0.85"
+
+
+def test_sarvam_locale_without_speaker_uses_english_voice_and_model() -> None:
+    tts = SarvamTts(
+        httpx.AsyncClient(),
+        api_key="k",
+        model="bulbul:v4-flash",
+        models={"en-IN": "bulbul:v3", "ta-IN": "bulbul:v3"},
+        speakers={"en-IN": "roopa", "ta-IN": ""},
+        base_url="https://sarvam.test",
+    )
+    assert tts.settings_tag("ta-IN", 1.0) == "bulbul:v3|roopa|1.0"
+    assert tts.settings_tag("bn-IN", 1.0) == "bulbul:v3|roopa|1.0"
+
+
 async def test_sarvam_http_error_raises_provider_error() -> None:
     tts = SarvamTts(
         _client(lambda r: httpx.Response(429, json={"error": "rate"})),

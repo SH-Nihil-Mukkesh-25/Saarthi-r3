@@ -48,9 +48,31 @@ Findings:
 | Setting | Value |
 |---|---|
 | TTS primary | Sarvam `bulbul:v4-flash`, streaming, 16 kHz linear16 |
-| Sarvam speakers | en `shalini_en_companion`, hi `roopa_hi_companion`, ta `vijay_ta_narration` |
-| TTS fallback | ElevenLabs `eleven_flash_v2_5`, voice alice `Xb7hH8MSUJpSbSDYk0k2` |
+| Sarvam speakers | en `roopa_en_conversational`, hi `roopa_hi_conversational` (v4-flash); ta `kavitha` (`bulbul:v3`) |
+| TTS fallback | ElevenLabs `eleven_multilingual_v2` (then `eleven_flash_v2_5`), voice alice `Xb7hH8MSUJpSbSDYk0k2` |
 | STT primary | Sarvam `saaras:v4`, `mode=codemix` |
 | STT fallback | ElevenLabs `scribe_v1` |
 
-Open item: listen to `eval/voice_lab/out/aud_*` and pick the Tamil voice (male native narrator vs. the female `shalini_en_companion` used for English).
+## Natural voice pass (2026-12-09)
+
+Goal: the most natural voice per language. Speech rate 0.85, streaming. Every clip below round-tripped
+through `saaras:v4` exactly (digits kept). Clips: `eval/voice_lab/out/natural/` (local only).
+
+| Lang | Model | Speaker | First byte |
+|---|---|---|---|
+| en-IN | v4-flash | `shalini_en_companion` (old) | 377 ms |
+| en-IN | v4-flash | **`roopa_en_conversational`** | 207 ms |
+| en-IN | v4-flash | `simran_en_conversation` / `sophia_en_conversational` / `dev_en_conversational` | 198–214 ms |
+| hi-IN | v4-flash | `roopa_hi_companion` (old) | 324 ms |
+| hi-IN | v4-flash | **`roopa_hi_conversational`** | 198 ms |
+| hi-IN | v4-flash | `ritu_hi_conversation` / `simran_hi_conversation` / `shreya_hi_conversational` | 197–232 ms |
+| ta-IN | v4-flash | `vijay_ta_narration` (old) / `gokul_ta_narration` | 206–210 ms |
+| ta-IN | v3 | **`kavitha`** | 359 ms |
+| ta-IN | v3 | `shruti` / `roopa` / `vijay` / `gokul` | 317–388 ms |
+
+Choice:
+- Conversational speakers over narration, ads and companion styles: a guide speaks to one person.
+- en and hi share the Roopa persona, so the app keeps one voice when the user switches language.
+- v4-flash has only male narrator and ads voices for Tamil. `bulbul:v3` `kavitha` is a native Tamil
+  conversational voice; ~150 ms slower first byte, still well under the 1.2 s phone-voice fallback.
+- Picked by style and latency, not by ear. To swap, set `SARVAM_TTS_SPEAKER_*` / `SARVAM_TTS_MODEL_*`.

@@ -15,8 +15,9 @@ Loaded via `pydantic-settings` (`Settings`) from environment variables or `.env`
 | `ELEVENLABS_API_KEY` | — | For voice | ElevenLabs key: fallback TTS and speech-to-text (Scribe). Backend only. |
 | `TTS_PROVIDER_ORDER` | `sarvam,elevenlabs` | No | TTS providers tried in order; the next one takes a line only if the previous failed before any audio. |
 | `SARVAM_TTS_MODEL` | `bulbul:v4-flash` | No | Sarvam TTS model (fastest first audio in docs/evals/VOICE_LAB.md). |
-| `SARVAM_TTS_SPEAKER_EN` / `TA` / `HI` | `shalini_en_companion` / `vijay_ta_narration` / `roopa_hi_companion` | No | Sarvam speaker per language. |
-| `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_TTS_FALLBACK_MODEL` | `eleven_flash_v2_5` / `eleven_flash_v2_5` | No | ElevenLabs model; with `eleven_v3` a first byte slower than `ELEVENLABS_V3_FIRST_BYTE_S` (2.0) falls back to the second model. |
+| `SARVAM_TTS_MODEL_EN` / `TA` / `HI` | blank / `bulbul:v3` / blank | No | Per-language model override; blank uses `SARVAM_TTS_MODEL`. |
+| `SARVAM_TTS_SPEAKER_EN` / `TA` / `HI` | `roopa_en_conversational` / `kavitha` / `roopa_hi_conversational` | No | Sarvam speaker per language (most natural conversational voice; see docs/evals/VOICE_LAB.md). |
+| `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_TTS_FALLBACK_MODEL` | `eleven_multilingual_v2` / `eleven_flash_v2_5` | No | ElevenLabs model; with `eleven_v3` a first byte slower than `ELEVENLABS_V3_FIRST_BYTE_S` (2.0) falls back to the second model. |
 | `ELEVENLABS_VOICE_EN` / `TA` / `HI` | `Xb7hH8MSUJpSbSDYk0k2` | No | ElevenLabs voice ID per language. |
 | `TTS_CACHE_MAX_MB` / `TTS_TIMEOUT_SECONDS` | `500` / `10.0` | No | Disk cache size (LRU) and provider timeout. |
 | `STT_PROVIDER_ORDER` | `sarvam,elevenlabs` | No | Speech-to-text providers in order; a provider failing 3 times in a row is skipped for 60 s. |
