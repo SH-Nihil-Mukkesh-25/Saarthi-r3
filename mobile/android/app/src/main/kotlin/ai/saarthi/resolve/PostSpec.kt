@@ -95,7 +95,7 @@ object PostSpecEvaluator {
         val nodes = snap.appNodes().filter { it.visible }
         val labels = nodes.filter { SignatureScorer.labelMatches(c.labelAny, listOfNotNull(it.text, it.desc)) }
         if (labels.isEmpty()) return false
-        val toggles = nodes.filter { it.checked != null && (c.role == null || it.role == c.role) }
+        val toggles = nodes.filter { it.checked != null && (c.role == null || SignatureScorer.roleMatches(c.role, it.role)) }
         return labels.any { label ->
             toggles.any { t ->
                 SignatureScorer.sameRow(label, t) && (c.checked == null || t.checked == c.checked)

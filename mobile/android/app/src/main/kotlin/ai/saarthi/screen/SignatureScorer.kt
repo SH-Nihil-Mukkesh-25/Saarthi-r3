@@ -143,11 +143,20 @@ object SignatureScorer {
             val cls = n.className.orEmpty()
             if (m.classAny.none { c -> cls == c || cls.endsWith(".$c") || cls.endsWith(c) }) return false
         }
-        m.role?.let { specified = true; if (n.role != it) return false }
+        m.role?.let { specified = true; if (!roleMatches(it, n.role)) return false }
         m.checked?.let { specified = true; if (n.checked != it) return false }
         m.enabled?.let { specified = true; if (n.enabled != it) return false }
         return specified
     }
+
+    private val TOGGLE_ROLES = setOf("switch", "checkbox")
+
+    /**
+     * Role equality, except that on/off controls count as one role: MIUI Settings draws its
+     * switches as android.widget.CheckBox (device run J1_en_fix4).
+     */
+    fun roleMatches(wanted: String, actual: String?): Boolean =
+        wanted == actual || (wanted in TOGGLE_ROLES && actual in TOGGLE_ROLES)
 
     fun labelMatches(wanted: List<String>, actual: List<String>): Boolean {
         val w = wanted.map { StepResolver.normalizeForLocaleMatch(it) }.filter { it.isNotEmpty() }
