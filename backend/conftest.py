@@ -9,3 +9,6 @@ os.environ.setdefault("WISPR_ORG_KEY", "ci-placeholder")
 os.environ.setdefault("GROQ_API_KEY", "ci-placeholder")
 os.environ.setdefault("JWT_SECRET", "ci-test-secret-32chars-padded!!")
 os.environ.setdefault("APP_ENV", "test")
+# Tests never call paid voice APIs: blank keys override any real ones in backend/.env.
+os.environ["SARVAM_API_KEY"] = ""
+os.environ["ELEVENLABS_API_KEY"] = ""

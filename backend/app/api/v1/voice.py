@@ -1,11 +1,12 @@
 """Voice token minting endpoint with per-install daily rate limits."""
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,13 @@ from app.core.logging import get_logger
 from app.db.database import get_db
 from app.db.models import UsageVoice
 from app.integrations.groq_stt import SttUnavailableError, transcribe_wav
-from app.integrations.tts import LocalObjectTtsCache, get_tts_service
+from app.integrations.voice.providers import SAMPLE_RATE, TtsProviderError
+from app.integrations.voice.service import (
+    TtsMeta,
+    TtsUnavailableError,
+    ack_text,
+    get_tts_service,
+)
 from app.integrations.wispr import mint_client_token
 
 router = APIRouter(prefix="/voice", tags=["voice"])
@@ -89,7 +96,6 @@ async def mint_voice_token(
 class TtsSynthesizeRequest(BaseModel):
     text: str = Field(min_length=1, max_length=300)
     language: str = "en"
-    voice: str | None = None
     speech_rate: float | None = Field(default=None, ge=0.5, le=1.5)
 
 
@@ -98,8 +104,16 @@ class TtsSynthesizeResponse(BaseModel):
     audio_url: str
     cached: bool
     language: str
-    voice: str
+    provider: str
     speech_rate: float
+
+
+class AckRequest(BaseModel):
+    language: str = "en"
+
+
+_PCM_MEDIA_TYPE = f"audio/L16;rate={SAMPLE_RATE};channels=1"
+_IMMUTABLE = "public, max-age=31536000, immutable"
 
 
 @router.post("/tts", response_model=TtsSynthesizeResponse)
@@ -107,40 +121,78 @@ async def synthesize_tts(
     body: TtsSynthesizeRequest,
     _install_id: Annotated[str, Depends(get_current_install_id)],
 ) -> TtsSynthesizeResponse:
-    """Synthesize or return CDN-cached neural TTS audio URL."""
+    """Synthesize (or reuse) a whole clip and return its URL. Used for prefetch."""
     service = get_tts_service()
     try:
-        res = await service.synthesize_or_cached(
-            text=body.text,
-            language=body.language,
-            voice=body.voice,
-            speech_rate=body.speech_rate,
-        )
-    except Exception as exc:
+        clip = await service.synthesize(body.text, body.language, body.speech_rate)
+    except (TtsUnavailableError, TtsProviderError) as exc:
         log.error("tts_synthesis_failed", error_type=type(exc).__name__)
         raise upstream_unavailable("TTS synthesis failed") from exc
     return TtsSynthesizeResponse(
-        cache_key=res.cache_key,
-        audio_url=res.audio_url,
-        cached=res.cached,
-        language=res.language,
-        voice=res.voice,
-        speech_rate=res.speech_rate,
+        cache_key=clip.key,
+        audio_url=service.audio_url(clip.key),
+        cached=clip.cached,
+        language=clip.language,
+        provider=clip.provider,
+        speech_rate=clip.speech_rate,
     )
 
 
-@router.get("/tts/{cache_key}.mp3")
+async def _pcm_response(text: str, language: str, rate: float | None) -> StreamingResponse:
+    """Stream raw 16 kHz mono s16le. The first chunk is pulled before responding so a total
+    provider failure is a 503, not a 200 with an empty body."""
+    meta = TtsMeta()
+    audio = get_tts_service().stream(text, language, rate, meta)
+    try:
+        first = await anext(audio)
+    except StopAsyncIteration:
+        raise upstream_unavailable("TTS synthesis returned no audio") from None
+    except (TtsUnavailableError, TtsProviderError) as exc:
+        log.error("tts_stream_failed", error_type=type(exc).__name__)
+        raise upstream_unavailable("TTS synthesis failed") from exc
+
+    async def body() -> AsyncIterator[bytes]:
+        yield first
+        try:
+            async for chunk in audio:
+                yield chunk
+        except TtsProviderError as exc:  # headers are already sent: end the stream early
+            log.warning("tts_stream_cut", provider=exc.provider, status=exc.status)
+
+    return StreamingResponse(
+        body(),
+        media_type=_PCM_MEDIA_TYPE,
+        headers={"X-Tts-Cache-Key": meta.key, "X-Tts-Provider": meta.provider,
+                 "X-Tts-Cached": str(meta.cached).lower()},
+    )
+
+
+@router.post("/tts/stream")
+async def stream_tts(
+    body: TtsSynthesizeRequest,
+    _install_id: Annotated[str, Depends(get_current_install_id)],
+) -> StreamingResponse:
+    """Neural TTS as streamed PCM: playback can start on the first chunk (~200 ms from Sarvam)."""
+    return await _pcm_response(body.text, body.language, body.speech_rate)
+
+
+@router.post("/ack")
+async def acknowledgement(
+    body: AckRequest,
+    _install_id: Annotated[str, Depends(get_current_install_id)],
+) -> StreamingResponse:
+    """A short 'okay, one moment' clip in the user's language, played while a request is planned."""
+    return await _pcm_response(ack_text(body.language), body.language, None)
+
+
+@router.get("/tts/{cache_key}.pcm")
 async def get_cached_tts_audio(cache_key: str) -> Response:
-    """Serve cached neural TTS MP3 bytes with immutable CDN cache headers."""
-    settings = get_settings()
-    cache = LocalObjectTtsCache(Path(settings.tts_cache_dir), settings.tts_cdn_base_url)
-    audio = cache.get_bytes(cache_key)
+    """Serve a cached clip (raw 16 kHz mono s16le) with immutable cache headers."""
+    audio = await get_tts_service().cached_clip(cache_key)
     if audio is None:
         raise HTTPException(status_code=404, detail="TTS clip not found")
     return Response(
-        content=audio,
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        content=audio, media_type=_PCM_MEDIA_TYPE, headers={"Cache-Control": _IMMUTABLE}
     )
 
 

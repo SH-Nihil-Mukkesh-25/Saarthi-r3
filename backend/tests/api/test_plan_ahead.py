@@ -58,7 +58,7 @@ async def test_layer1_plan_includes_selectors_multilang_tts_url_and_signature() 
         assert step.instructions_by_lang
         assert {"en", "ta", "hi", "ta_mixed"} <= set(step.instructions_by_lang.keys())
         assert step.tts_audio_url is not None
-        assert step.tts_audio_url.endswith(".mp3")
+        assert step.tts_audio_url.endswith(".pcm")
     nav_steps = [s for s in plan.steps if s.target_selector is not None]
     assert len(nav_steps) >= 1
     assert nav_steps[0].expected_after_signature is not None

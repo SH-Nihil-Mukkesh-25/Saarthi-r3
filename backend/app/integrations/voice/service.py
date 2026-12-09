@@ -1,0 +1,293 @@
+"""Neural TTS service: text prep -> cache -> providers in order (Sarvam, then ElevenLabs).
+
+A provider that fails before its first audio byte hands the line to the next one.
+A failure after audio started is raised (switching voice mid-sentence is worse
+than stopping), and nothing partial is cached.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import random
+import time
+from collections.abc import AsyncIterator, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+
+from app.core.config import Settings, get_settings
+from app.core.latency import record_stage_latency
+from app.core.logging import get_logger
+from app.integrations.voice.cache import TtsDiskCache, clip_key
+from app.integrations.voice.providers import (
+    ElevenTts,
+    NoCache,
+    SarvamTts,
+    TtsProvider,
+    TtsProviderError,
+)
+from app.integrations.voice.text import (
+    locale_for,
+    normalize_for_tts,
+    reconcile_tts_language,
+    tone_for,
+)
+
+log = get_logger(__name__)
+
+# Short, gender-neutral acknowledgements played while a request is being planned.
+_ACKS = {
+    "en": ["Okay, let me check.", "One moment."],
+    "ta": ["சரி, பார்க்கிறேன்.", "ஒரு நிமிடம்."],
+    "hi": ["ठीक है, एक मिनट।", "अच्छा, अभी देखते हैं।"],
+}
+
+
+def ack_text(language: str) -> str:
+    lang = "ta" if language.startswith("ta") else language if language in _ACKS else "en"
+    return random.choice(_ACKS[lang])
+
+
+class TtsUnavailableError(RuntimeError):
+    """No provider could synthesize the line (none configured, or all failed before any audio)."""
+
+
+@dataclass
+class TtsMeta:
+    """Filled in by TtsService.stream once audio starts: which clip and provider served it."""
+
+    key: str = ""
+    provider: str = ""
+    cached: bool = False
+
+
+@dataclass(frozen=True)
+class TtsClip:
+    key: str
+    provider: str
+    pcm: bytes
+    cached: bool
+    language: str
+    speech_rate: float
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    language: str
+    locale: str
+    spoken: str
+    tone: str
+    rate: float
+
+
+class TtsService:
+    def __init__(
+        self,
+        providers: list[TtsProvider],
+        cache: TtsDiskCache,
+        *,
+        cdn_base: str,
+        default_rate: float,
+    ) -> None:
+        self._providers = providers
+        self._cache = cache
+        self._cdn_base = cdn_base.rstrip("/")
+        self._default_rate = default_rate
+        self._tasks: set[asyncio.Task[None]] = set()
+
+    @property
+    def configured(self) -> bool:
+        return bool(self._providers)
+
+    def _prepare(self, text: str, language: str, rate: float | None) -> _Prepared:
+        lang = reconcile_tts_language(text, language)
+        locale = locale_for(lang)
+        spoken = normalize_for_tts(text.strip(), locale)
+        chosen_rate = round(rate if rate is not None else self._default_rate, 2)
+        return _Prepared(lang, locale, spoken, tone_for(spoken), chosen_rate)
+
+    @staticmethod
+    def _key(provider: TtsProvider, prep: _Prepared) -> str:
+        tone = prep.tone if provider.uses_tone else ""
+        return clip_key(
+            provider.name,
+            provider.settings_tag(prep.locale, prep.rate),
+            prep.locale,
+            tone,
+            prep.spoken,
+        )
+
+    def key_for(self, text: str, language: str, rate: float | None = None) -> str:
+        """Key of the clip the primary provider would produce (used for precomputed step URLs)."""
+        prep = self._prepare(text, language, rate)
+        if not self._providers:
+            return clip_key("unconfigured", prep.locale, str(prep.rate), prep.spoken)
+        return self._key(self._providers[0], prep)
+
+    def audio_url(self, key: str) -> str:
+        return f"{self._cdn_base}/{key}.pcm"
+
+    async def cached_clip(self, key: str) -> bytes | None:
+        return await self._cache.get(key)
+
+    async def stream(
+        self, text: str, language: str, rate: float | None = None, meta: TtsMeta | None = None
+    ) -> AsyncIterator[bytes]:
+        meta = meta if meta is not None else TtsMeta()
+        prep = self._prepare(text, language, rate)
+        if not self._providers:
+            raise TtsUnavailableError("no TTS provider configured")
+        errors: list[str] = []
+        for provider in self._providers:
+            key = self._key(provider, prep)
+            cached = await self._cache.get(key)
+            if cached is not None:
+                meta.key, meta.provider, meta.cached = key, provider.name, True
+                yield cached
+                return
+            started = False
+            async for chunk in self._synth(provider, prep, key, meta, errors):
+                started = True
+                yield chunk
+            if started:
+                return
+        raise TtsUnavailableError("; ".join(errors) or "no audio")
+
+    async def _synth(
+        self, provider: TtsProvider, prep: _Prepared, key: str, meta: TtsMeta, errors: list[str]
+    ) -> AsyncIterator[bytes]:
+        """One provider attempt. Swallows a failure before the first byte (recorded in `errors`)."""
+        t0 = time.monotonic()
+        out, keep, started = bytearray(), True, False
+        tone = prep.tone if provider.uses_tone else None
+        try:
+            async for chunk in provider.stream(prep.spoken, prep.locale, prep.rate, tone):
+                if not started:
+                    started = True
+                    meta.key, meta.provider, meta.cached = key, provider.name, False
+                    record_stage_latency(
+                        "tts_first_byte",
+                        (time.monotonic() - t0) * 1000.0,
+                        provider=provider.name,
+                        outcome="ok",
+                    )
+                keep = keep and not isinstance(chunk, NoCache)
+                out += chunk
+                yield bytes(chunk)
+        except TtsProviderError as exc:
+            if started:
+                raise
+            log.warning("tts_provider_failed", provider=provider.name, status=exc.status)
+            record_stage_latency(
+                "tts_first_byte",
+                (time.monotonic() - t0) * 1000.0,
+                provider=provider.name,
+                outcome=f"error_{exc.status}",
+            )
+            errors.append(str(exc))
+            return
+        if not started:
+            errors.append(f"{provider.name}: empty audio")
+            return
+        if keep:
+            await self._cache.put(key, bytes(out))
+
+    async def synthesize(self, text: str, language: str, rate: float | None = None) -> TtsClip:
+        meta = TtsMeta()
+        pcm = b"".join([chunk async for chunk in self.stream(text, language, rate, meta)])
+        prep = self._prepare(text, language, rate)
+        return TtsClip(meta.key, meta.provider, pcm, meta.cached, prep.language, prep.rate)
+
+    def schedule_warm(
+        self, texts: Iterable[str], language: str, rate: float | None = None
+    ) -> asyncio.Task[None] | None:
+        """Synthesize lines in the background so they play from cache.
+
+        No-op without providers or a running loop.
+        """
+        if not self._providers:
+            return None
+        unique = list(dict.fromkeys(t for t in texts if t and t.strip()))
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return None
+        task = loop.create_task(self._warm(unique, language, rate))
+        self._tasks.add(task)  # keep a reference until done
+        task.add_done_callback(self._tasks.discard)
+        return task
+
+    async def _warm(self, texts: list[str], language: str, rate: float | None) -> None:
+        for text in texts:
+            try:
+                async for _ in self.stream(text, language, rate):
+                    pass
+            except (TtsUnavailableError, TtsProviderError) as exc:
+                log.warning("tts_warm_failed", error=type(exc).__name__)
+
+
+def _build_providers(settings: Settings, client: httpx.AsyncClient) -> list[TtsProvider]:
+    available: dict[str, TtsProvider] = {}
+    if settings.sarvam_api_key:
+        available["sarvam"] = SarvamTts(
+            client,
+            api_key=settings.sarvam_api_key,
+            model=settings.sarvam_tts_model,
+            speakers={
+                "en-IN": settings.sarvam_tts_speaker_en,
+                "ta-IN": settings.sarvam_tts_speaker_ta,
+                "hi-IN": settings.sarvam_tts_speaker_hi,
+            },
+            base_url=settings.sarvam_base_url,
+        )
+    if settings.elevenlabs_api_key:
+        available["elevenlabs"] = ElevenTts(
+            client,
+            api_key=settings.elevenlabs_api_key,
+            model=settings.elevenlabs_tts_model,
+            fallback_model=settings.elevenlabs_tts_fallback_model,
+            voices={
+                "en-IN": settings.elevenlabs_voice_en,
+                "ta-IN": settings.elevenlabs_voice_ta,
+                "hi-IN": settings.elevenlabs_voice_hi,
+            },
+            base_url=settings.elevenlabs_base_url,
+            first_byte_s=settings.elevenlabs_v3_first_byte_s,
+        )
+    providers: list[TtsProvider] = []
+    for name in (n.strip() for n in settings.tts_provider_order.split(",") if n.strip()):
+        if name in available:
+            providers.append(available[name])
+        else:
+            log.warning("tts_provider_skipped", provider=name, reason="no API key or unknown name")
+    return providers
+
+
+_override_tts_service: TtsService | None = None
+_default_tts_service: TtsService | None = None
+
+
+def set_tts_service(service: TtsService | None) -> None:
+    """Override the process-wide TTS service (tests)."""
+    global _override_tts_service
+    _override_tts_service = service
+
+
+def get_tts_service() -> TtsService:
+    global _default_tts_service
+    if _override_tts_service is not None:
+        return _override_tts_service
+    if _default_tts_service is None:
+        settings = get_settings()
+        client = httpx.AsyncClient(
+            timeout=httpx.Timeout(settings.tts_timeout_seconds, connect=3.0),
+            limits=httpx.Limits(keepalive_expiry=600),  # keep TLS warm between steps
+        )
+        _default_tts_service = TtsService(
+            _build_providers(settings, client),
+            TtsDiskCache(Path(settings.tts_cache_dir), settings.tts_cache_max_mb * 1024 * 1024),
+            cdn_base=settings.tts_cdn_base_url,
+            default_rate=settings.tts_speech_rate,
+        )
+    return _default_tts_service

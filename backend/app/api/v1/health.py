@@ -12,6 +12,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.db.database import get_session_factory
 from app.integrations.embedder import get_embedder_status
+from app.integrations.voice.service import get_tts_service
 from app.llm.factory import get_llm_client
 
 router = APIRouter(tags=["health"])
@@ -70,8 +71,7 @@ async def _check_tts() -> str:
     settings = get_settings()
     if settings.app_env == "test":
         return "skipped_test"
-    tts_key = (settings.tts_api_key or "").strip()
-    return "ok" if tts_key else "unconfigured"
+    return "ok" if get_tts_service().configured else "unconfigured"
 
 
 async def _check_embedder() -> str:

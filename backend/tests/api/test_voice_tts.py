@@ -1,7 +1,8 @@
-"""Phase 3 tests: Cloud neural TTS caching, Wispr token URL, and quick-reply fast path."""
+"""Voice API tests: neural TTS service, Wispr token URL, quick-reply fast path."""
+
 from __future__ import annotations
 
-import hashlib
+from collections.abc import AsyncIterator
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -10,97 +11,138 @@ from httpx import ASGITransport, AsyncClient
 
 from app.agent.nodes.intent import intent_node, match_quick_reply
 from app.agent.state import SessionState
-from app.core import config as app_config
 from app.db.database import init_db
-from app.integrations.tts import (
-    CloudNeuralTtsService,
-    LocalObjectTtsCache,
-    set_tts_service,
-    tts_cache_key,
-)
+from app.integrations.voice.cache import TtsDiskCache
+from app.integrations.voice.providers import TtsProviderError
+from app.integrations.voice.service import TtsService, set_tts_service
 from app.main import app
 
 
 class _FakeTtsProvider:
-    def __init__(self, payload: bytes = b"ID3FAKE_MP3_BYTES") -> None:
+    name = "sarvam"
+    uses_tone = False
+
+    def __init__(self, payload: bytes = b"PCM_TEST_CLIP", *, fail: bool = False) -> None:
         self.payload = payload
+        self.fail = fail
         self.calls: list[dict[str, object]] = []
 
-    async def synthesize(
-        self, *, text: str, language_code: str, voice: str, speech_rate: float
-    ) -> bytes:
-        self.calls.append(
-            {
-                "text": text,
-                "language_code": language_code,
-                "voice": voice,
-                "speech_rate": speech_rate,
-            }
-        )
-        return self.payload
+    def settings_tag(self, locale: str, rate: float) -> str:
+        return f"fake|{rate}"
+
+    async def stream(
+        self, text: str, locale: str, rate: float, tone: str | None = None
+    ) -> AsyncIterator[bytes]:
+        self.calls.append({"text": text, "locale": locale, "rate": rate})
+        if self.fail:
+            raise TtsProviderError(self.name, 503, "down")
+        yield self.payload
 
 
-def test_tts_cache_key_is_sha256_of_language_voice_and_text() -> None:
-    expected = hashlib.sha256(b"ta:ta-IN-Neural2-A:Tap Settings").hexdigest()
-    assert tts_cache_key("ta", "ta-IN-Neural2-A", "Tap Settings") == expected
-    assert tts_cache_key("hi", "hi-IN-Neural2-A", "Tap Settings") != expected
+@pytest.fixture
+def fake_tts(tmp_path: Path):  # type: ignore[no-untyped-def]
+    provider = _FakeTtsProvider()
+    service = TtsService(
+        [provider],
+        TtsDiskCache(tmp_path, max_bytes=1_000_000),
+        cdn_base="http://test/v1/voice/tts",
+        default_rate=0.85,
+    )
+    set_tts_service(service)
+    yield provider
+    set_tts_service(None)
+
+
+async def _auth(client: AsyncClient) -> dict[str, str]:
+    await init_db()
+    reg = await client.post(
+        "/v1/devices/register",
+        json={"app_version": "0.1.0", "android_sdk": 34, "device_model": "Pixel 7"},
+    )
+    assert reg.status_code == 201
+    return {"Authorization": f"Bearer {reg.json()['device_token']}"}
 
 
 @pytest.mark.asyncio
-async def test_cloud_tts_caches_audio_and_serves_over_http(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("TTS_CACHE_DIR", str(tmp_path))
-    monkeypatch.setenv("TTS_CDN_BASE_URL", "http://test/v1/voice/tts")
-    old_settings = app_config._settings
-    app_config._settings = None
+async def test_tts_caches_clip_and_serves_pcm_over_http(fake_tts: _FakeTtsProvider) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        headers = await _auth(client)
 
-    provider = _FakeTtsProvider(b"MP3_TEST_CLIP")
-    cache = LocalObjectTtsCache(tmp_path, "http://test/v1/voice/tts")
-    service = CloudNeuralTtsService(provider=provider, cache=cache)
-    set_tts_service(service)
+        r1 = await client.post(
+            "/v1/voice/tts", json={"text": "Tap on Settings", "language": "en"}, headers=headers
+        )
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["cached"] is False
+        assert d1["provider"] == "sarvam"
+        assert d1["speech_rate"] == 0.85
+        assert d1["audio_url"] == f"http://test/v1/voice/tts/{d1['cache_key']}.pcm"
+        assert len(fake_tts.calls) == 1
 
-    try:
-        await init_db()
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            reg = await client.post(
-                "/v1/devices/register",
-                json={"app_version": "0.1.0", "android_sdk": 34, "device_model": "Pixel 7"},
-            )
-            assert reg.status_code == 201
-            headers = {"Authorization": f"Bearer {reg.json()['device_token']}"}
+        r2 = await client.post(
+            "/v1/voice/tts", json={"text": "Tap on Settings", "language": "en"}, headers=headers
+        )
+        assert r2.json()["cached"] is True
+        assert r2.json()["cache_key"] == d1["cache_key"]
+        assert len(fake_tts.calls) == 1
 
-            # First synthesis misses cache and calls provider once
-            r1 = await client.post(
-                "/v1/voice/tts",
-                json={"text": "Tap on Settings", "language": "en"},
-                headers=headers,
-            )
-            assert r1.status_code == 200
-            d1 = r1.json()
-            assert d1["cached"] is False
-            assert d1["speech_rate"] == 0.85
-            assert len(provider.calls) == 1
+        audio = await client.get(f"/v1/voice/tts/{d1['cache_key']}.pcm")
+        assert audio.status_code == 200
+        assert audio.content == b"PCM_TEST_CLIP"
+        assert audio.headers["content-type"].startswith("audio/L16")
+        assert "immutable" in audio.headers["cache-control"]
 
-            # Second identical request hits cache without calling provider
-            r2 = await client.post(
-                "/v1/voice/tts",
-                json={"text": "Tap on Settings", "language": "en"},
-                headers=headers,
-            )
-            assert r2.status_code == 200
-            assert r2.json()["cached"] is True
-            assert r2.json()["cache_key"] == d1["cache_key"]
-            assert len(provider.calls) == 1
 
-            # Cached MP3 is served with immutable CDN cache headers
-            audio_resp = await client.get(f"/v1/voice/tts/{d1['cache_key']}.mp3")
-            assert audio_resp.status_code == 200
-            assert audio_resp.content == b"MP3_TEST_CLIP"
-            assert "immutable" in audio_resp.headers["cache-control"]
-    finally:
-        set_tts_service(None)
-        app_config._settings = old_settings
+@pytest.mark.asyncio
+async def test_tts_stream_returns_pcm_with_cache_key_header(fake_tts: _FakeTtsProvider) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        headers = await _auth(client)
+        resp = await client.post(
+            "/v1/voice/tts/stream",
+            json={"text": "நன்றி", "language": "ta", "speech_rate": 0.9},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        assert resp.content == b"PCM_TEST_CLIP"
+        assert resp.headers["content-type"].startswith("audio/L16")
+        assert len(resp.headers["x-tts-cache-key"]) == 64
+        assert fake_tts.calls[0]["locale"] == "ta-IN"
+        assert fake_tts.calls[0]["rate"] == 0.9
+
+
+@pytest.mark.asyncio
+async def test_tts_stream_is_503_when_every_provider_fails(fake_tts: _FakeTtsProvider) -> None:
+    fake_tts.fail = True
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        headers = await _auth(client)
+        resp = await client.post(
+            "/v1/voice/tts/stream", json={"text": "Tap", "language": "en"}, headers=headers
+        )
+        assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_ack_returns_short_pcm_clip(fake_tts: _FakeTtsProvider) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        headers = await _auth(client)
+        resp = await client.post("/v1/voice/ack", json={"language": "hi"}, headers=headers)
+        assert resp.status_code == 200
+        assert resp.content == b"PCM_TEST_CLIP"
+        assert fake_tts.calls[0]["locale"] == "hi-IN"
+
+
+@pytest.mark.asyncio
+async def test_tts_requires_auth(fake_tts: _FakeTtsProvider) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post("/v1/voice/tts/stream", json={"text": "Tap", "language": "en"})
+        assert resp.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_unknown_clip_is_404(fake_tts: _FakeTtsProvider) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get(f"/v1/voice/tts/{'0' * 64}.pcm")
+        assert resp.status_code == 404
 
 
 @pytest.mark.asyncio

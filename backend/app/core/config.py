@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     # Secrets
     wispr_org_key: str = Field(description="Wispr org-level API key — from Secret Manager in prod")
     groq_api_key: str = ""
-    tts_api_key: str = ""
+    sarvam_api_key: str = ""
+    elevenlabs_api_key: str = ""
     # JWT
     jwt_secret: str = Field(description="HMAC secret for device JWTs")
     jwt_algorithm: str = "HS256"
@@ -25,14 +26,25 @@ class Settings(BaseSettings):
     # Rate limits
     wispr_daily_mint_cap: int = 60
     wispr_daily_audio_seconds_cap: int = 1200  # 20 min
-    # Neural TTS & CDN cache
-    tts_provider: str = "google_cloud"
+    # Neural TTS (Sarvam primary, ElevenLabs fallback; defaults from docs/evals/VOICE_LAB.md)
+    tts_provider_order: str = "sarvam,elevenlabs"
     tts_cdn_base_url: str = "http://localhost:8000/v1/voice/tts"
     tts_cache_dir: str = ".tts_cache"
-    tts_voice_en: str = "en-IN-Neural2-A"
-    tts_voice_ta: str = "ta-IN-Neural2-A"
-    tts_voice_hi: str = "hi-IN-Neural2-A"
+    tts_cache_max_mb: int = 500
+    tts_timeout_seconds: float = 10.0
     tts_speech_rate: float = 0.85
+    sarvam_base_url: str = "https://api.sarvam.ai"
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_tts_speaker_en: str = "shalini_en_companion"
+    sarvam_tts_speaker_ta: str = "vijay_ta_narration"
+    sarvam_tts_speaker_hi: str = "roopa_hi_companion"
+    elevenlabs_base_url: str = "https://api.elevenlabs.io"
+    elevenlabs_tts_model: str = "eleven_flash_v2_5"
+    elevenlabs_tts_fallback_model: str = "eleven_flash_v2_5"
+    elevenlabs_v3_first_byte_s: float = 2.0
+    elevenlabs_voice_en: str = "Xb7hH8MSUJpSbSDYk0k2"
+    elevenlabs_voice_ta: str = "Xb7hH8MSUJpSbSDYk0k2"
+    elevenlabs_voice_hi: str = "Xb7hH8MSUJpSbSDYk0k2"
     # LLM provider & model tiers
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_stt_model: str = "whisper-large-v3-turbo"

@@ -26,9 +26,8 @@ from app.agent.schemas import (
     StepSpec,
     TargetSpec,
 )
-from app.core.config import get_settings
 from app.db.models import NavElementRow
-from app.integrations.tts import resolve_voice_for_language, tts_cache_key
+from app.integrations.voice.service import get_tts_service
 from app.nav.graph import (
     NavPathResult,
     NavPathStep,
@@ -41,6 +40,8 @@ from app.nav.search import (
     search_destinations,
 )
 from app.safety.policy import compute_risk_tier
+
+_WARM_STEPS = 2  # step clips synthesized as soon as a plan is built
 
 _VALID_TARGET_ROLES: frozenset[str] = frozenset({
     "button",
@@ -313,9 +314,10 @@ def nav_path_to_plan(
         )
     )
 
-    settings = get_settings()
-    _, tts_voice = resolve_voice_for_language(lang)
-    cdn_base = settings.tts_cdn_base_url.rstrip("/")
+    tts = get_tts_service()
+
+    def clip_url(speech_text: str) -> str:
+        return tts.audio_url(tts.key_for(speech_text, lang))
 
     if needs_open_prefix:
         speech, caption = _format_step_copy(display_name, lang, is_open_app=True)
@@ -337,7 +339,7 @@ def nav_path_to_plan(
                 caption_text=caption,
                 risk="none",
                 instructions_by_lang=by_lang,
-                tts_audio_url=f"{cdn_base}/{tts_cache_key(lang, tts_voice, speech)}.mp3",
+                tts_audio_url=clip_url(speech),
                 assist=AssistSpec(type="OPEN_APP", package=pkg),
             )
         )
@@ -406,7 +408,7 @@ def nav_path_to_plan(
                 risk=risk,
                 target_selector=nav_step.target,
                 instructions_by_lang=by_lang,
-                tts_audio_url=f"{cdn_base}/{tts_cache_key(lang, tts_voice, speech)}.mp3",
+                tts_audio_url=clip_url(speech),
                 expected_after_signature=nav_step.to_signature,
                 assist=AssistSpec(type="OPEN_APP", package=pkg) if is_open else None,
             )
@@ -418,6 +420,9 @@ def nav_path_to_plan(
         if dest_labels
         else PostconditionPackage(package=pkg)
     )
+
+    # The first steps are spoken right away: synthesize them now so their URLs play from cache.
+    tts.schedule_warm([s.speech_text for s in steps[:_WARM_STEPS]], lang)
 
     return Plan(
         plan_id=f"plan_{uuid.uuid4().hex[:12]}",
