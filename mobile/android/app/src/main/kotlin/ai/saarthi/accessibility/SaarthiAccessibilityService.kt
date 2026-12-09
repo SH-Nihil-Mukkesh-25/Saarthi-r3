@@ -3,6 +3,21 @@ package ai.saarthi.accessibility
 import ai.saarthi.MainActivity
 import ai.saarthi.ai.ModelRouter
 import ai.saarthi.ai.PerceptionStrategy
+import ai.saarthi.net.VisionSelectHttpTransport
+import ai.saarthi.perception.AccessibilityCandidates
+import ai.saarthi.perception.CandidateValidator
+import ai.saarthi.perception.CloudVisionGate
+import ai.saarthi.perception.CloudVisionSelector
+import ai.saarthi.perception.EvidenceFuser
+import ai.saarthi.perception.GuidanceVisualPolicy
+import ai.saarthi.perception.HeuristicRegionProposer
+import ai.saarthi.perception.LocalVisualPipeline
+import ai.saarthi.perception.ObservationId
+import ai.saarthi.perception.PerceptionCoordinator
+import ai.saarthi.perception.PerceptionResolution
+import ai.saarthi.perception.PixelFrame
+import ai.saarthi.perception.StaleReason
+import ai.saarthi.settings.NativeSettings
 import ai.saarthi.circle.CircleSession
 import ai.saarthi.device.DeviceContextProvider
 import ai.saarthi.net.BackendClient
@@ -1258,9 +1273,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
                     sayV2(GuidedStrings.forMsg(language, GuidanceSessionController.Msg.RESUMED))
                 }
                 GuidanceSessionController.Effect.RequestReplan -> snap?.let(::requestReplanFromSnapshot)
-                GuidanceSessionController.Effect.RequestVision -> snap?.let { s ->
-                    redactForBackend(s)?.let(::captureVisionFallbackIfSparse)
-                }
+                GuidanceSessionController.Effect.RequestVision -> snap?.let(::runLocalPerception)
                 GuidanceSessionController.Effect.RequestResettle -> requestV2Evaluation()
                 GuidanceSessionController.Effect.OfferRestart -> {
                     val restart = GuidedStrings.restartChip(language)
@@ -2393,6 +2406,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 matchedBounds = v2.first
                 matchedLabel = v2.second
             }
+            if (matchedBounds != null) {
+                visualTarget = null // accessibility found it; it owns the step again
+            } else if (offScreenDirection == OverlayManager.OffScreenDirection.NONE) {
+                visualTargetForRender()?.let { (box, label) ->
+                    matchedBounds = box
+                    matchedLabel = label
+                }
+            }
         }
 
         if (latestFastSnap != null) {
@@ -3405,25 +3426,197 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 }
 
                 override fun onFailure(errorCode: Int) {
-                    if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) {
-                        // Secure window -> immediate local sensitive halt without retry
-                        mainHandler.post {
-                            if (sessionActive) {
-                                stopGuidance()
-                                val client = backendClient
-                                val sid = backendSessionId
-                                if (client != null && sid != null) {
-                                    val seq = ++backendEventSeq
-                                    serviceScope.launch(Dispatchers.IO) {
-                                        client.sendSensitiveHalt(sid, seq, "SECURE_SCREENSHOT")
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) haltForSecureScreenshot()
                 }
             },
         )
+    }
+
+    /** Secure window -> immediate local sensitive halt without retry (shared by every screenshot path). */
+    private fun haltForSecureScreenshot() {
+        mainHandler.post {
+            if (sessionActive) {
+                stopGuidance()
+                val client = backendClient
+                val sid = backendSessionId
+                if (client != null && sid != null) {
+                    val seq = ++backendEventSeq
+                    serviceScope.launch(Dispatchers.IO) {
+                        client.sendSensitiveHalt(sid, seq, "SECURE_SCREENSHOT")
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Visual intelligence Phase 4: local perception wired into guidance ----------------------------
+    //
+    // Runs only at the EscalationLadder VISION rung (Smart sight ON, API 30+, not sensitive), off the main
+    // thread. OCR is null: no verified production engine exists, so only model-free visual regions are used.
+    // A result becomes a highlight only via GuidanceVisualPolicy.accept and is revalidated against a fresh
+    // observation immediately before every draw (visualTargetForRender). Cloud selection is built but stays
+    // fail-closed: without a verified OCR engine ScreenshotRedactor blocks, so no image is ever sent.
+
+    private val visualPipeline by lazy {
+        LocalVisualPipeline(ocr = null, proposer = HeuristicRegionProposer(), sdkInt = Build.VERSION.SDK_INT)
+    }
+    @Volatile private var visualTarget: GuidanceVisualPolicy.VisualTarget? = null
+    private var visualPerceptionInFlight = false
+    private var visualGen = 0
+    private var cloudEscalationsThisStep = 0
+    private var cloudEscalationsStep = -1
+
+    private fun currentRotationDegrees(): Int = runCatching {
+        (getSystemService(android.hardware.display.DisplayManager::class.java)
+            .getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0) * 90
+    }.getOrDefault(0)
+
+    private fun observationFor(snap: ScreenSnapshot, overlayInFrame: Boolean = false): ObservationId {
+        val (w, h) = AndroidSnapshotSource.readPhysicalScreenSize(this)
+        return ObservationId.from(snap, null, currentRotationDegrees(), w, h, overlayInFrame = overlayInFrame)
+    }
+
+    /** VISION rung: capture once, run local perception (+ fail-closed cloud) on a worker, accept or drop. */
+    private fun runLocalPerception(snap: ScreenSnapshot) {
+        if (!visualFallbackEnabled || !PixelFrame.screenshotsSupported(Build.VERSION.SDK_INT)) {
+            count("visual:unavailable")
+            return
+        }
+        val ctrl = guidance ?: return
+        val spec = ctrl.currentTarget() ?: return
+        if (visualPerceptionInFlight) return
+        val redacted = redactForBackend(snap) ?: return
+        if (redacted.isSensitive) return
+        visualPerceptionInFlight = true
+        val gen = ++visualGen
+        val step = currentStep
+        // API 34+: screenshot of the app window only (our overlays excluded). Below 34 the display
+        // screenshot may contain Saarthi's overlay, so pixel evidence is marked contaminated and the
+        // freshness check refuses to highlight from it (fail-safe).
+        val appWindowId = if (Build.VERSION.SDK_INT >= 34) {
+            windows.firstOrNull {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == snap.packageName
+            }?.id
+        } else {
+            null
+        }
+        val obs = observationFor(snap, overlayInFrame = appWindowId == null && ::overlayManager.isInitialized)
+        val callback = object : TakeScreenshotCallback {
+            override fun onSuccess(screenshot: ScreenshotResult) {
+                val hw = screenshot.hardwareBuffer
+                val bmp = Bitmap.wrapHardwareBuffer(hw, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                hw.close()
+                if (bmp == null) {
+                    visualPerceptionInFlight = false
+                    return
+                }
+                serviceScope.launch(Dispatchers.Default) {
+                    val res = runCatching {
+                        val px = IntArray(bmp.width * bmp.height)
+                        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                        val frame = PixelFrame(bmp.width, bmp.height, px, obs)
+                        bmp.recycle()
+                        val a11y = AccessibilityCandidates.fromSnapshot(redacted, obs)
+                        val analysis = visualPipeline.analyze(frame, a11y, obs, now(), emptySet())
+                        val cloud = analysis.fused?.let { buildCloudStage(it, frame, step) }
+                        PerceptionCoordinator(visualPipeline.stageFor(analysis), cloud).resolve(spec, redacted, obs, cachedOemFamily)
+                    }.onFailure { if (!bmp.isRecycled) bmp.recycle() }.getOrNull()
+                    withContext(Dispatchers.Main) {
+                        visualPerceptionInFlight = false
+                        if (gen != visualGen || step != currentStep || !sessionActive || res == null) return@withContext
+                        acceptVisualResolution(res, step)
+                    }
+                }
+            }
+
+            override fun onFailure(errorCode: Int) {
+                visualPerceptionInFlight = false
+                if (VisionFallbackHelper.isSecureScreenshotError(errorCode)) haltForSecureScreenshot() else count("visual:screenshot_failed")
+            }
+        }
+        if (appWindowId != null && Build.VERSION.SDK_INT >= 34) {
+            takeScreenshotOfWindow(appWindowId, mainExecutor, callback)
+        } else {
+            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, callback)
+        }
+    }
+
+    /** Cloud stage: only with Cloud Vision consent and the server switch; redaction then decides (fail-closed). */
+    private fun buildCloudStage(fused: EvidenceFuser.Fused, frame: PixelFrame, step: Int): PerceptionCoordinator.CloudSelectionStage? {
+        val consent = NativeSettings.cloudVisionConsent(this)
+        if (!consent.granted || !consent.serverEnabled) return null
+        val client = backendClient ?: return null
+        val sid = backendSessionId ?: return null
+        if (cloudEscalationsStep != step) {
+            cloudEscalationsStep = step
+            cloudEscalationsThisStep = 0
+        }
+        return CloudVisionSelector(
+            fused = fused,
+            frame = frame,
+            ocrEngine = null, // no verified production engine: ScreenshotRedactor blocks every upload
+            ocrResult = null,
+            protectedBoxesPx = emptyList(),
+            gateInputs = {
+                CloudVisionGate.Inputs(
+                    consentGranted = consent.granted,
+                    consentDisclosureVersion = consent.disclosureVersion,
+                    serverCloudEnabled = consent.serverEnabled,
+                    sdkInt = Build.VERSION.SDK_INT,
+                    sensitiveScreen = false,
+                    secureWindow = false,
+                    networkAvailable = true,
+                    taskEscalations = cloudEscalationsThisStep,
+                )
+            },
+            consentStillGranted = { NativeSettings.cloudVisionConsent(this).granted },
+            transport = { payload ->
+                cloudEscalationsThisStep++
+                VisionSelectHttpTransport(client, sid).select(payload)
+            },
+            taskKey = "s${sid.takeLast(12).filter { it.isLetterOrDigit() }}-$step",
+            language = language,
+            onOutcome = { count("visual_cloud:$it") },
+        )
+    }
+
+    private fun acceptVisualResolution(res: PerceptionResolution, step: Int) {
+        when (val d = GuidanceVisualPolicy.accept(res)) {
+            is GuidanceVisualPolicy.Decision.Reject -> count("visual_reject:${d.reason.name.lowercase()}")
+            is GuidanceVisualPolicy.Decision.Accept -> {
+                val target = GuidanceVisualPolicy.VisualTarget(d.candidate, step)
+                val snap = latestSettledSnap ?: return
+                // Fresh-screen check right away; the render path checks again before every draw.
+                val check = GuidanceVisualPolicy.revalidate(target, currentStep, observationFor(snap), now())
+                if (check is CandidateValidator.Result.Validated) {
+                    visualTarget = target
+                    count("visual_accept:${res.level.name.lowercase()}")
+                    requestV2Evaluation()
+                } else {
+                    count("visual_reject:stale_on_accept")
+                }
+            }
+        }
+    }
+
+    /** Called while rendering a step with no accessibility match: box only if still valid on the current screen. */
+    private fun visualTargetForRender(): Pair<RectF, String>? {
+        val vt = visualTarget ?: return null
+        // Fresh tree capture now (own overlay windows are excluded), not a cached snapshot.
+        val fresh = snapshotSource?.capture(lastWindowStateClass, now()) ?: latestSettledSnap ?: return null
+        return when (val r = GuidanceVisualPolicy.revalidate(vt, currentStep, observationFor(fresh), now())) {
+            is CandidateValidator.Result.Validated -> {
+                val b = r.box
+                RectF(b.left, b.top, b.right, b.bottom) to (vt.candidate.label ?: steps.getOrNull(currentStep)?.caption.orEmpty())
+            }
+            is CandidateValidator.Result.Rejected -> {
+                visualTarget = null
+                count("visual_drop:${(r.stale?.name ?: r.geometry?.name ?: r.reason.name).lowercase()}")
+                // Old pixel evidence on an otherwise unchanged screen: look again instead of redrawing it.
+                if (r.stale == StaleReason.TOO_OLD) mainHandler.post { runLocalPerception(fresh) }
+                null
+            }
+        }
     }
 
     private fun mapRole(className: String?): String {

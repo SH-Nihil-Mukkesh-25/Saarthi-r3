@@ -1250,3 +1250,43 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - the server cannot prove the phone redacted: the attestation is defense in depth.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
 - Commit: the commit that adds this entry ("visual intelligence phase 3").
+
+---
+
+## Visual intelligence Phase 4 — Guidance integration (DONE in code and tests; device behaviour DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `5cff552` (Phase 3).
+- Scope: local perception wired into guidance at the existing `EscalationLadder` VISION rung. Accessibility guidance, StepResolver, ladder order, overlays and voice are unchanged.
+- How it runs (`SaarthiAccessibilityService`):
+  1. `Effect.RequestVision` now calls `runLocalPerception(snap)` instead of `captureVisionFallbackIfSparse`, whose output was discarded.
+     - Preconditions: Smart sight ON, API ≥ 30, a current step target, a non-sensitive redacted snapshot, and no run in flight.
+  2. Capture:
+     - API 34+: `takeScreenshotOfWindow` on the app window, which excludes Saarthi's overlays.
+     - API 30–33: a display screenshot, marked `overlayInFrame` (fail-safe: pixel evidence from it is never highlighted).
+     - A secure-window error triggers the same sensitive halt as before, now via `haltForSecureScreenshot()`.
+  3. Off the main thread (`Dispatchers.Default`): `LocalVisualPipeline` (OCR `null`: no verified production engine; model-free regions only) → `PerceptionCoordinator` (Level 1 StepResolver, Level 2 local, Level 3 cloud stage).
+  4. Main thread: results from an old run, an old step or a stopped session are dropped. `GuidanceVisualPolicy.accept` keeps only RESOLVED Level-2/3 targets with device geometry, no rivals, and local confidence ≥ 0.55 (cloud: local evidence plus selection confidence ≥ 0.6). The target is revalidated at once against a fresh observation.
+  5. Every render with no accessibility match:
+     - `visualTargetForRender()` captures a fresh tree (own overlay windows excluded) and revalidates the target (same step, freshness, geometry) immediately before `showStep`.
+     - Any rejection drops the target. TOO_OLD triggers a new capture instead of redrawing old pixels.
+     - An accessibility match always takes precedence and clears the visual target.
+- Cloud: `buildCloudStage` exists only with Cloud Vision consent and the server switch. It passes `ocrEngine = null`, so `ScreenshotRedactor` blocks (`NO_OCR_ENGINE`) and nothing is transmitted. Live transmission remains impossible until a verified OCR engine, an allowlisted redaction engine and `VISION_CLOUD_ENABLED=true` all exist.
+- What this can find today, without OCR: an accessibility label StepResolver rejected (e.g. non-clickable text) when an on-device detected control shape confirms it (IoU ≥ 0.5). Unlabelled icons are never highlighted (they need OCR or a cloud pick). Thresholds are uncalibrated.
+- Files added: `perception/GuidanceVisualPolicy.kt`; test `perception/GuidanceVisualPolicyTest.kt` (5 tests, SYNTHETIC).
+- Files modified: `accessibility/SaarthiAccessibilityService.kt` (imports, VISION handler, render hook, perception helpers, shared secure halt); `docs/PROGRESS.md`.
+- Guide-only: no taps, gestures, global actions or model coordinates. `check_guide_only.sh`: OK. `check_secrets.sh`: OK.
+- Tests executed:
+  - Android `testDebugUnitTest`: 431 tests in 73 classes, 0 failures (5 new).
+  - Flutter: 431 passed, 6 failed. The same pre-existing settings goldens that predate the Natural voice row; not re-recorded, per owner decision.
+  - Backend: 354 passed, 1 failed. `test_session_cost_counter_and_health_metrics_exposed` is the known timing flake: 3/5 passes on rerun; no backend or Dart change since `5cff552`.
+- APK: arm64 release 19,511,848 B vs Phase 2 baseline 19,495,360 B (+16,488 B) and vs Phase 3 19,495,464 B (+16,384 B). Perception code is now included; no models or native libraries.
+- Not verified:
+  - no real device or emulator run, so screenshot capture, overlay exclusion on API 34, latency, memory and battery are unmeasured;
+  - the first target device (Redmi Note 9 Pro Max, Android 12 / API 31) takes the API 30–33 path, so its pixel evidence is currently always treated as overlay-contaminated and never highlighted;
+  - tap attribution and postconditions on a node-less target rely on the existing screen-change verification.
+- Known limitations:
+  - on API 30–33 the visual path is effectively inert (fail-safe);
+  - pixel targets expire after 10 s and are re-captured;
+  - layout churn (animations, counters) can drop a visual target;
+  - no OCR, so text-only and icon-only targets stay unresolved locally.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
+- Commit: the commit that adds this entry ("visual intelligence phase 4").
