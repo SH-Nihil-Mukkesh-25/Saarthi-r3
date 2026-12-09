@@ -44,6 +44,36 @@ _ACKS = {
 }
 
 
+# Phase 1b B2: the celebration lines the phone speaks at the end of a guide. Must match
+# mobile/.../overlay/CelebrationText.kt (test_celebration_lines_match_device).
+# ta/hi: NEEDS NATIVE REVIEW.
+_CELEBRATION = {
+    "en": [
+        "It's already done. Nothing to change!",
+        "Good news: this is already on.",
+        "You're all set already!",
+        "You did it! Well done!",
+        "Done! You did that yourself.",
+        "Great job. That worked!",
+    ],
+    "ta": [
+        "இது ஏற்கனவே முடிந்துவிட்டது. எதையும் மாற்ற வேண்டாம்!",
+        "நல்ல செய்தி: இது ஏற்கனவே இயக்கத்தில் உள்ளது.",
+        "எல்லாம் ஏற்கனவே தயார்!",
+        "நீங்கள் செய்துவிட்டீர்கள்! அருமை!",
+        "முடிந்தது! நீங்களே செய்தீர்கள்.",
+        "சூப்பர். சரியாக வேலை செய்தது!",
+    ],
+    "hi": [
+        "यह पहले से हो चुका है। कुछ बदलने की ज़रूरत नहीं!",
+        "अच्छी ख़बर: यह पहले से चालू है।",
+        "सब पहले से तैयार है!",
+        "आपने कर दिखाया! शाबाश!",
+        "हो गया! आपने ख़ुद किया।",
+        "बहुत बढ़िया। काम हो गया!",
+    ],
+}
+
 _STARTUP_LANGUAGES = ("en", "ta", "hi")
 # Lines spoken while the user waits: they must play from cache, never wait on a provider.
 _STARTUP_MESSAGE_KEYS = ("filler_slow_path",)
@@ -55,6 +85,7 @@ def startup_lines(language: str) -> list[str]:
 
     lines = list(_ACKS.get(language, []))
     lines += [get_message(key, language)["speech"] for key in _STARTUP_MESSAGE_KEYS]
+    lines += _CELEBRATION.get(language, [])
     return lines
 
 

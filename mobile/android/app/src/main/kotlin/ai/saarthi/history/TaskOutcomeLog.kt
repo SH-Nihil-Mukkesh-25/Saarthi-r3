@@ -10,7 +10,16 @@ import org.json.JSONObject
  * transcripts, never screen content. Kept on the phone in app-private storage; the user can clear it.
  */
 object TaskOutcomeLog {
-    enum class Outcome { VERIFIED, UNVERIFIED, STOPPED }
+    /**
+     * ALREADY_DONE (Phase 1b B2): the goal was already true when guidance started. It is a success,
+     * never a failure, but it does not count as practice (practicedTaskIds stays VERIFIED only).
+     */
+    enum class Outcome(val isSuccess: Boolean) {
+        VERIFIED(true),
+        ALREADY_DONE(true),
+        UNVERIFIED(false),
+        STOPPED(false),
+    }
 
     data class Entry(
         val atMs: Long,

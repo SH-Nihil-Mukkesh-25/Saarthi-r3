@@ -149,6 +149,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
         private const val MISSING_TARGET_RECOVERY_MS = 1200L
         private const val IDLE_ESCALATION_MS = 15_000L
         private const val COMPLETION_DISMISS_MS = 4000L
+        /** Phase 1b B2: long enough to hear the line and reach "Show me how again". */
+        private const val CELEBRATION_DISMISS_MS = 8000L
         private const val TAG_V2 = "SaarthiGuidanceV2"
         private const val REPULSE_MS = 4000L
         private const val IDLE_POLL_MS = 1000L
@@ -223,6 +225,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private var steps: List<GuidedStepSpec> = emptyList()
     private var stepEngine: StepEngine<GuidedStepSpec> = StepEngine(emptyList())
     private var currentStep = 0
+    /** Phase 1b B1: verified step advances in this session; 0 at completion means already done. */
+    private var verifiedAdvancesThisSession = 0
+    private var celebrationVariant = 0
     private var language = "en"
     private var completionText = ""
     private var lastMatchedBounds: RectF? = null
@@ -659,6 +664,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         this.completionText = completionText.ifBlank { GuidedStrings.defaultDone(this.language) }
         this.rawStepsJson = stepsJson
         this.shadowPracticeMode = false
+        this.verifiedAdvancesThisSession = 0
         steps = RecipeAdapter.parseNavigatorSteps(stepsJson, this.language, targetPackage?.takeIf { it.isNotBlank() })
         this.teachingTaskKey = CompletionCounterStore.taskKey(
             targetPackage ?: steps.firstNotNullOfOrNull { it.expectedPackage },
@@ -825,6 +831,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         val clamped = index.coerceIn(0, steps.lastIndex)
         // Card Back/Next buttons and voice "back" move the step directly; keep the v2 controller in sync.
         guidance?.let { if (it.index != clamped) it.onUserJump(clamped, now()) }
+        if (clamped > currentStep) verifiedAdvancesThisSession++
         currentStep = clamped
         stepEngine.jumpToIndex(clamped)
         coordinator.jumpToGuidedStep(clamped)
@@ -1814,6 +1821,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private fun completeAdvanceAfterTick() {
         isTransitioningStep = false
         lastMatchedBounds = null
+        // The final step has no next index to jump to; count its verified advance here.
+        if (currentStep + 1 > steps.lastIndex) verifiedAdvancesThisSession++
         val nextIdx = currentStep + 1
         coordinator.advanceGuidedStep()
         if (nextIdx <= steps.lastIndex) {
@@ -1833,9 +1842,22 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     private fun showCompletionAndScheduleDismiss() {
         cancelStepTimers()
-        ai.saarthi.history.TaskOutcomeLog.finishSession(this, ai.saarthi.history.TaskOutcomeLog.Outcome.VERIFIED)
-        if (teachingTaskKey.isNotEmpty()) {
+        // Phase 1b B1/B2: every verified completion comes through here (one completion path).
+        // No step was advanced → the goal was already true when guidance started.
+        val alreadyDone = verifiedAdvancesThisSession == 0 && !shadowPracticeMode
+        ai.saarthi.history.TaskOutcomeLog.finishSession(
+            this,
+            if (alreadyDone) ai.saarthi.history.TaskOutcomeLog.Outcome.ALREADY_DONE
+            else ai.saarthi.history.TaskOutcomeLog.Outcome.VERIFIED,
+        )
+        if (teachingTaskKey.isNotEmpty() && !alreadyDone) {
             CompletionCounterStore.increment(this, teachingTaskKey)
+        }
+        val currentPkg = rootInActiveWindow?.packageName?.toString()
+        val sensitiveNow = currentPkg != null && SensitiveScreenDetector.evaluate(currentPkg, emptyList()).isSensitive
+        if (!sensitiveNow) {
+            showCelebration(alreadyDone)
+            return
         }
         val summary = GuidedStrings.recapDoneSummary(language, completionText)
         val allowPractice = TeachingHintPolicy.isSafeForTryYourself(expectedTaskPackage, completionText)
@@ -1857,6 +1879,26 @@ class SaarthiAccessibilityService : AccessibilityService() {
         speakInLanguage(summary)
         mainHandler.removeCallbacks(completionDismissRunnable)
         mainHandler.postDelayed(completionDismissRunnable, COMPLETION_DISMISS_MS)
+    }
+
+    /**
+     * Phase 1b B2: confetti, a smile and one line in the user's language. Done (or the message)
+     * ends the guide and leaves the user in their current app; "Show me how again" restarts it.
+     * Auto-dismisses after [CELEBRATION_DISMISS_MS].
+     */
+    private fun showCelebration(alreadyDone: Boolean) {
+        val kind = if (alreadyDone) ai.saarthi.overlay.CelebrationText.Kind.ALREADY_DONE else ai.saarthi.overlay.CelebrationText.Kind.DONE
+        val text = ai.saarthi.overlay.CelebrationText.message(kind, language, celebrationVariant++)
+        count(if (alreadyDone) "celebration_already_done" else "celebration_done")
+        overlayManager.showCelebration(
+            text = text,
+            language = language,
+            onDone = { mainHandler.post { overlayManager.hideCelebration(); stopGuidance() } },
+            onShowAgain = { mainHandler.post { overlayManager.hideCelebration(); restartCurrentGuidanceFlow() } },
+        )
+        speakInLanguage(ai.saarthi.overlay.CelebrationText.forSpeech(text))
+        mainHandler.removeCallbacks(completionDismissRunnable)
+        mainHandler.postDelayed(completionDismissRunnable, CELEBRATION_DISMISS_MS)
     }
 
     /** U13: the guide ended without proof of the goal: say so plainly, no praise and no tick. */
@@ -1903,6 +1945,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         teachingHintState.restoreFullHint()
         lastSpokenStepIndex = -1
         jumpToStep(0)
+        verifiedAdvancesThisSession = 0
         if (isV2Active) {
             guidance?.onUserJump(0, now())
         }

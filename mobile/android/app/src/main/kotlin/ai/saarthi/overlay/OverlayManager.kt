@@ -1128,7 +1128,72 @@ class OverlayManager(private val context: Context) {
             removeHighlightNow()
             removeStepCardNow()
             removeFloatingBubbleNow()
+            removeCelebrationNow()
         }
+    }
+
+    private var confettiView: ConfettiView? = null
+    private var celebrationPanel: CelebrationPanel? = null
+
+    /**
+     * Phase 1b B2: the celebration. Confetti fills the screen in a NOT_TOUCHABLE window, so the app
+     * underneath keeps every touch. Only the small panel (message, "Show me how again", "Done") is
+     * touchable. The guide card, controls and highlight are removed first. Nothing here acts on
+     * another app.
+     */
+    fun showCelebration(text: String, language: String, onDone: () -> Unit, onShowAgain: () -> Unit) {
+        runOnMainImmediate {
+            removeHighlightNow()
+            removeStepCardNow()
+            removeCelebrationNow()
+            val animate = !areAnimationsRemoved()
+            val confetti = ConfettiView(context, animate)
+            val confettiParams = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            confetti.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            runCatching { windowManager.addView(confetti, confettiParams); confettiView = confetti }
+
+            val panel = CelebrationPanel(context)
+            panel.bind(text, language, onDone, onShowAgain)
+            val margin = (24 * context.resources.displayMetrics.density).toInt()
+            val screenW = context.resources.displayMetrics.widthPixels
+            val panelParams = WindowManager.LayoutParams(
+                (screenW - margin * 2).coerceAtLeast(1),
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.CENTER }
+            runCatching {
+                windowManager.addView(panel, panelParams)
+                celebrationPanel = panel
+                panel.post { panel.announceOnce(text) }
+            }
+        }
+    }
+
+    fun hideCelebration() {
+        runOnMainImmediate { removeCelebrationNow() }
+    }
+
+    val isCelebrationShowing: Boolean get() = celebrationPanel != null
+
+    private fun removeCelebrationNow() {
+        confettiView?.let { v -> runCatching { windowManager.removeView(v) } }
+        confettiView = null
+        celebrationPanel?.let { v -> runCatching { windowManager.removeView(v) } }
+        celebrationPanel = null
     }
 
     private fun areAnimationsRemoved(): Boolean {

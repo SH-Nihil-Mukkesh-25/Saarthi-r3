@@ -4,7 +4,8 @@ import '../../core/app_language.dart';
 import '../../core/design_tokens.dart';
 import '../../core/saarthi_bridge.dart';
 
-enum TaskOutcomeKind { verified, unverified, stopped }
+/// alreadyDone (Phase 1b B2): the goal was true before guidance started. A success, not practice.
+enum TaskOutcomeKind { verified, alreadyDone, unverified, stopped }
 
 /// One finished guide, as stored on the phone (U15). Only a short task label, the app and the
 /// outcome; never transcripts or screen content.
@@ -21,6 +22,7 @@ class TaskOutcomeItem {
   factory TaskOutcomeItem.fromMap(Map<dynamic, dynamic> m) {
     final kind = switch (m['outcome']) {
       'VERIFIED' => TaskOutcomeKind.verified,
+      'ALREADY_DONE' => TaskOutcomeKind.alreadyDone,
       'UNVERIFIED' => TaskOutcomeKind.unverified,
       _ => TaskOutcomeKind.stopped,
     };
@@ -210,6 +212,11 @@ class _OutcomeCard extends StatelessWidget {
           Icons.check_circle_rounded,
           p.success,
           pickLang(lang, en: 'Done', ta: 'முடிந்தது', hi: 'पूरा हुआ'),
+        ),
+      TaskOutcomeKind.alreadyDone => (
+          Icons.check_circle_outline_rounded,
+          p.success,
+          pickLang(lang, en: 'Already done', ta: 'ஏற்கனவே முடிந்தது', hi: 'पहले से हो चुका'),
         ),
       TaskOutcomeKind.unverified => (
           Icons.help_outline_rounded,

@@ -28,6 +28,12 @@ void main() {
     expect(find.textContaining('Transcripts are never saved'), findsOneWidget);
   });
 
+  test('ALREADY_DONE is a success of its own kind, never a failure', () {
+    final item = TaskOutcomeItem.fromMap({'label': 'Turn on Wi-Fi', 'package': 'com.android.settings', 'outcome': 'ALREADY_DONE', 'at': 0});
+    expect(item.effectiveKind, TaskOutcomeKind.alreadyDone);
+    expect(item.completed, isFalse); // not counted as practice
+  });
+
   testWidgets('empty history explains what will appear and offers a next step', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: SaarthiTheme.light,
