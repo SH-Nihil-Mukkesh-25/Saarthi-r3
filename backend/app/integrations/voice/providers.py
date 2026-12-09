@@ -81,7 +81,11 @@ async def _post_pcm(
 
 
 class SarvamTts:
-    """Sarvam `/text-to-speech/stream` (Bulbul). Pace follows the user's speech rate."""
+    """Sarvam `/text-to-speech/stream` (Bulbul). Pace follows the user's speech rate.
+
+    `models` optionally overrides `model` per locale (e.g. bulbul:v3 for Tamil).
+    A locale without a speaker uses the en-IN speaker and that speaker's model.
+    """
 
     name = "sarvam"
     uses_tone = False
@@ -94,18 +98,26 @@ class SarvamTts:
         model: str,
         speakers: dict[str, str],
         base_url: str,
+        models: dict[str, str] | None = None,
     ) -> None:
         self._client = client
         self._api_key = api_key
         self._model = model
+        self._models = models or {}
         self._speakers = speakers
         self._url = f"{base_url.rstrip('/')}/text-to-speech/stream"
 
+    def _voice_locale(self, locale: str) -> str:
+        return locale if self._speakers.get(locale) else "en-IN"
+
     def _speaker(self, locale: str) -> str:
-        return self._speakers.get(locale) or self._speakers["en-IN"]
+        return self._speakers[self._voice_locale(locale)]
+
+    def _model_for(self, locale: str) -> str:
+        return self._models.get(self._voice_locale(locale)) or self._model
 
     def settings_tag(self, locale: str, rate: float) -> str:
-        return f"{self._model}|{self._speaker(locale)}|{_clamp(rate, 0.5, 2.0)}"
+        return f"{self._model_for(locale)}|{self._speaker(locale)}|{_clamp(rate, 0.5, 2.0)}"
 
     async def stream(
         self, text: str, locale: str, rate: float, tone: str | None = None
@@ -113,7 +125,7 @@ class SarvamTts:
         body = {
             "text": text,
             "target_language_code": locale,
-            "model": self._model,
+            "model": self._model_for(locale),
             "speaker": self._speaker(locale),
             "pace": _clamp(rate, 0.5, 2.0),
             "speech_sample_rate": SAMPLE_RATE,

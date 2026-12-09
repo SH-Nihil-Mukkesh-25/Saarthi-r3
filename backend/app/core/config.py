@@ -6,7 +6,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # env_ignore_empty: a blank `KEY=` line in .env keeps the default instead of
+    # overriding it with "" (a blank voice ID would otherwise reach the TTS APIs).
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True
+    )
 
     # Database
     database_url: str = Field(description="Async Postgres DSN, e.g. postgresql+asyncpg://...")
@@ -29,12 +33,18 @@ class Settings(BaseSettings):
     tts_timeout_seconds: float = 10.0
     tts_speech_rate: float = 0.85
     sarvam_base_url: str = "https://api.sarvam.ai"
+    # Most natural voice per language (conversational styles, not narration/ads).
+    # en/hi share the "Roopa" persona; Tamil uses bulbul:v3 `kavitha`, because
+    # v4-flash has only male narrator/ads Tamil voices. Blank model = sarvam_tts_model.
     sarvam_tts_model: str = "bulbul:v4-flash"
-    sarvam_tts_speaker_en: str = "shalini_en_companion"
-    sarvam_tts_speaker_ta: str = "vijay_ta_narration"
-    sarvam_tts_speaker_hi: str = "roopa_hi_companion"
+    sarvam_tts_model_en: str = ""
+    sarvam_tts_model_ta: str = "bulbul:v3"
+    sarvam_tts_model_hi: str = ""
+    sarvam_tts_speaker_en: str = "roopa_en_conversational"
+    sarvam_tts_speaker_ta: str = "kavitha"
+    sarvam_tts_speaker_hi: str = "roopa_hi_conversational"
     elevenlabs_base_url: str = "https://api.elevenlabs.io"
-    elevenlabs_tts_model: str = "eleven_flash_v2_5"
+    elevenlabs_tts_model: str = "eleven_multilingual_v2"
     elevenlabs_tts_fallback_model: str = "eleven_flash_v2_5"
     elevenlabs_v3_first_byte_s: float = 2.0
     elevenlabs_voice_en: str = "Xb7hH8MSUJpSbSDYk0k2"
