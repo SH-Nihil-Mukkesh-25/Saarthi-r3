@@ -1,24 +1,35 @@
-"""Voice token minting endpoint with per-install daily rate limits."""
+"""Voice endpoints: neural TTS, batch and streaming speech-to-text, Wispr token minting."""
 
 from __future__ import annotations
 
+import asyncio
+import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.schemas import VoiceLimits, VoiceToken
-from app.core.auth import get_current_install_id
+from app.core.auth import get_current_install_id, verify_ws_install_id
 from app.core.config import get_settings
 from app.core.errors import rate_limited, upstream_unavailable
 from app.core.logging import get_logger
 from app.db.database import get_db
 from app.db.models import UsageVoice
+from app.integrations.voice.listen import ListenSession
 from app.integrations.voice.providers import SAMPLE_RATE, TtsProviderError
 from app.integrations.voice.service import (
     TtsMeta,
@@ -231,3 +242,77 @@ async def transcribe_voice(
         chars=len(result.text),
     )
     return TranscribeResponse(text=result.text, language=result.language)
+
+
+_LISTEN_IDLE_S = 10.0  # no audio or end message for this long: finish the turn
+
+
+@router.websocket("/listen")
+async def voice_listen(
+    websocket: WebSocket,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> None:
+    """Streaming speech-to-text for one turn.
+
+    Client: binary frames of 16 kHz mono PCM16, then text `{"type": "end"}`.
+    Server: `{"type": "partial", "text"}` while audio arrives, then one
+    `{"type": "final", "text", "language"}` or `{"type": "error", "code"}`. Every message
+    echoes the `turn_id` query parameter so the phone can drop answers to an old turn.
+    """
+    install_id = await verify_ws_install_id(
+        websocket.headers.get("authorization"), websocket.query_params.get("token"), db
+    )
+    if install_id is None:
+        await websocket.close(code=4401)
+        return
+    await websocket.accept()
+    language = websocket.query_params.get("language") or None
+    turn_id = websocket.query_params.get("turn_id", "")
+
+    async def send(msg: dict[str, Any]) -> None:
+        await websocket.send_json({**msg, "turn_id": turn_id})
+
+    async def transcribe(wav: bytes, lang: str | None) -> Any:
+        return await transcribe_wav(wav, language=lang)
+
+    session = ListenSession(transcribe, language, send=send)
+    try:
+        await _receive_turn(websocket, session)
+        result = await session.finish()
+        await send(
+            {
+                "type": "final",
+                "text": result.text if result else "",
+                "language": (result.language if result else None) or language,
+            }
+        )
+        log.info(
+            "voice_listen_final", install_id=install_id, chars=len(result.text if result else "")
+        )
+    except SttUnavailableError:
+        await send({"type": "error", "code": "stt_unavailable"})
+    except WebSocketDisconnect:
+        session.cancel()
+        return
+    await websocket.close()
+
+
+async def _receive_turn(websocket: WebSocket, session: ListenSession) -> None:
+    while True:
+        try:
+            msg = await asyncio.wait_for(websocket.receive(), timeout=_LISTEN_IDLE_S)
+        except TimeoutError:
+            return
+        if msg.get("type") == "websocket.disconnect":
+            raise WebSocketDisconnect(code=msg.get("code", 1000))
+        data = msg.get("bytes")
+        if data:
+            await session.feed(data)
+            continue
+        text = msg.get("text")
+        if text:
+            try:
+                if json.loads(text).get("type") == "end":
+                    return
+            except (ValueError, AttributeError):
+                continue

@@ -387,6 +387,9 @@ class SaarthiBackendApi {
   }
 
   /// Speech-to-text via the backend (Groq Whisper). Returns the transcript or null.
+  /// Makes sure the phone side has a session token before listening (streaming speech-to-text).
+  Future<void> prepareVoice(AppLanguage lang) => _ensureSession(lang);
+
   Future<String?> transcribeVoice(Uint8List wav, AppLanguage lang) async {
     await _ensureSession(lang);
     if (_activeBase == null || _deviceJwt == null) return null;

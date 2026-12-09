@@ -14,6 +14,7 @@ import ai.saarthi.safety.SafetyGuard
 import ai.saarthi.session.SessionCoordinator
 import ai.saarthi.voice.OfflinePromptPlayer
 import ai.saarthi.voice.TtsSpeaker
+import ai.saarthi.voice.StreamingTranscriber
 import ai.saarthi.voice.VoiceClipRecorder
 import android.content.Context
 import android.content.Intent
@@ -467,6 +468,37 @@ class SaarthiHostApiImpl(
                             result.success(wav)
                         }
                     }.apply { name = "saarthi-voice-clip" }.start()
+                }
+                "listenAndTranscribe" -> {
+                    // One utterance streamed to the backend for live captions (onVoicePartial).
+                    // Returns {text, language}; {wav} when streaming failed (Flutter uploads it); null if silent.
+                    val lang = call.argument<String>("language") ?: "en"
+                    ttsSpeaker.stop()
+                    activeRecorder?.requestStop()
+                    val streamer = StreamingTranscriber.open(lang, onPartial = { text ->
+                        mainHandler.post { channel?.invokeMethod("onVoicePartial", text) }
+                    })
+                    val recorder = VoiceClipRecorder(onLevel = ::sendVoiceLevel, onPcm = { streamer?.send(it) })
+                    activeRecorder = recorder
+                    SaarthiAccessibilityService.instance?.setVoiceUiState(AssistantUiState.LISTENING)
+                    Thread {
+                        val wav = runCatching { recorder.recordUtterance() }.getOrNull()
+                        val out: Map<String, Any?>? = if (wav == null) {
+                            streamer?.cancel()
+                            null
+                        } else {
+                            val final = streamer?.finish()
+                            if (final != null) mapOf("text" to final.text, "language" to final.language)
+                            else mapOf("wav" to wav)
+                        }
+                        mainHandler.post {
+                            if (activeRecorder === recorder) activeRecorder = null
+                            channel?.invokeMethod("onVoiceLevel", 0.0)
+                            channel?.invokeMethod("onVoicePartial", "")
+                            SaarthiAccessibilityService.instance?.setVoiceUiState(AssistantUiState.COLLAPSED)
+                            result.success(out)
+                        }
+                    }.apply { name = "saarthi-voice-listen" }.start()
                 }
                 "speakAndWait" -> {
                     // Speaks the reply and completes once playback ends (for turn-taking).

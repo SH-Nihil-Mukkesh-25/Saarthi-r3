@@ -134,13 +134,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     await _listenOnce();
   }
 
-  /// Records one utterance, transcribes it with Groq (via backend) and sends it.
+  /// Records one utterance with live captions (Sarvam, ElevenLabs fallback) and sends it.
   Future<void> _listenOnce() async {
     final lang = appLanguage.value;
-    final wav = await SaarthiBridge.recordVoiceClip();
+    final heard = await _hear(lang);
     if (!mounted) return;
     if (!_listening) return; // user cancelled
-    if (wav == null) {
+    if (heard == null) {
       setState(() {
         _listening = false;
         _voiceMode = false;
@@ -148,7 +148,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     setState(() => _transcribing = true);
-    final text = await _api.transcribeVoice(wav, lang);
+    final text = await _textOf(heard, lang);
     if (!mounted) return;
     setState(() {
       _transcribing = false;
@@ -308,9 +308,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// One short recording for the Confirm screen's spoken yes / no; null when nothing was heard.
   Future<String?> _listenForYesNo() async {
-    final wav = await SaarthiBridge.recordVoiceClip();
-    if (wav == null) return null;
-    return _api.transcribeVoice(wav, appLanguage.value);
+    final lang = appLanguage.value;
+    final heard = await _hear(lang);
+    return heard == null ? null : _textOf(heard, lang);
+  }
+
+  Future<VoiceHeard?> _hear(AppLanguage lang) async {
+    await _api.prepareVoice(lang).timeout(const Duration(seconds: 2), onTimeout: () {});
+    return SaarthiBridge.listenAndTranscribe(lang.code);
+  }
+
+  /// Streamed text when it arrived; otherwise the recorded clip goes to the batch endpoint.
+  Future<String?> _textOf(VoiceHeard heard, AppLanguage lang) async {
+    final streamed = heard.text?.trim();
+    if (streamed != null) return streamed.isEmpty ? null : streamed;
+    final wav = heard.wav;
+    return wav == null ? null : _api.transcribeVoice(wav, lang);
   }
 
   /// Short label for on-device History: the Learn title, else the plan goal, else the first step.
@@ -403,6 +416,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             body: ListeningView(
               lang: lang,
               level: SaarthiBridge.voiceLevel,
+              partial: SaarthiBridge.voicePartial,
               transcribing: _transcribing,
               onDone: SaarthiBridge.stopVoiceInput,
               onCancel: () {

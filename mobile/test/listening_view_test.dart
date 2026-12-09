@@ -57,6 +57,19 @@ void main() {
     expect(painter.levels, contains(0.8));
   });
 
+  testWidgets('live caption replaces the prompt while the user speaks', (tester) async {
+    final partial = ValueNotifier<String>('');
+    await tester.pumpWidget(app(ListeningView(
+      lang: AppLanguage.en, level: ValueNotifier(0), partial: partial, transcribing: false,
+      onCancel: () {}, onDone: () {})));
+    expect(find.text('Say it in your language…'), findsOneWidget);
+    partial.value = 'open whatsapp';
+    await tester.pump();
+    expect(find.byKey(const Key('listening_partial')), findsOneWidget);
+    expect(find.text('“open whatsapp”'), findsOneWidget);
+    expect(find.text('Say it in your language…'), findsNothing);
+  });
+
   testWidgets('transcribing shows Understanding and Tamil is localised', (tester) async {
     await tester.pumpWidget(app(ListeningView(
       lang: AppLanguage.ta, level: ValueNotifier(0), transcribing: true, onCancel: () {}, onDone: () {})));

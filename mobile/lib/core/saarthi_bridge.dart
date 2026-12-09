@@ -11,6 +11,9 @@ class SaarthiBridge {
   /// Listening waveform. Provider-neutral: it is the phone's own mic level.
   static final ValueNotifier<double> voiceLevel = ValueNotifier<double>(0);
 
+  /// Live caption of what the user is saying (native `onVoicePartial`); empty when not listening.
+  static final ValueNotifier<String> voicePartial = ValueNotifier<String>('');
+
   static bool _incomingReady = false;
 
   /// Registers the handler for native → Dart messages. Safe to call more than once.
@@ -21,6 +24,8 @@ class SaarthiBridge {
       if (call.method == 'onVoiceLevel') {
         final v = (call.arguments as num?)?.toDouble() ?? 0;
         voiceLevel.value = v.clamp(0.0, 1.0);
+      } else if (call.method == 'onVoicePartial') {
+        voicePartial.value = (call.arguments as String?) ?? '';
       }
       return null;
     });
@@ -261,6 +266,23 @@ class SaarthiBridge {
 
   /// Records one spoken utterance (auto-stops on silence). Returns WAV bytes, or null
   /// when nothing was said or the mic is unavailable.
+  /// Records one utterance while streaming it for live captions. Null when nothing was heard.
+  /// [VoiceHeard.text] is set when streaming worked; otherwise [VoiceHeard.wav] holds the clip
+  /// for the batch `/v1/voice/transcribe` upload.
+  static Future<VoiceHeard?> listenAndTranscribe(String language) async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'listenAndTranscribe',
+        {'language': language},
+      );
+      if (raw == null) return null;
+      return VoiceHeard(text: raw['text'] as String?, wav: raw['wav'] as Uint8List?);
+    } catch (_) {
+      final wav = await recordVoiceClip();
+      return wav == null ? null : VoiceHeard(wav: wav);
+    }
+  }
+
   static Future<Uint8List?> recordVoiceClip() async {
     try {
       return await _channel.invokeMethod<Uint8List>('recordVoiceClip');
@@ -407,4 +429,13 @@ class SaarthiBridge {
       return false;
     }
   }
+}
+
+/// Result of one listening turn: streamed [text], or the recorded [wav] to transcribe.
+@immutable
+class VoiceHeard {
+  const VoiceHeard({this.text, this.wav});
+
+  final String? text;
+  final Uint8List? wav;
 }

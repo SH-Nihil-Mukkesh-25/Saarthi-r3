@@ -4,6 +4,10 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -13,10 +17,14 @@ import kotlin.math.sqrt
  * Records one spoken utterance as a 16 kHz mono PCM16 WAV clip with energy-based endpointing:
  * stops after [END_SILENCE_MS] of silence once speech started, after [NO_SPEECH_TIMEOUT_MS]
  * without speech (returns null), at [MAX_CLIP_MS], or when [requestStop] is called.
+ * Each 20 ms frame also goes to [onPcm] as it is recorded (streaming speech-to-text).
+ * The phone's noise suppressor, echo canceller and gain control are used where available,
+ * so Saarthi's own voice and background noise are not heard as the user.
  * Blocking: call from a background thread.
  */
 class VoiceClipRecorder(
     private val onLevel: (Float) -> Unit = {},
+    private val onPcm: (ByteArray) -> Unit = {},
 ) {
     companion object {
         const val SAMPLE_RATE = 16_000
@@ -60,6 +68,7 @@ class VoiceClipRecorder(
             record.release()
             return null
         }
+        val effects = attachVoiceEffects(record.audioSessionId)
         val pcm = ByteArrayOutputStream()
         val frame = ShortArray(FRAME_SAMPLES)
         var elapsedMs = 0
@@ -82,7 +91,9 @@ class VoiceClipRecorder(
                 }
                 val threshold = maxOf(SPEECH_RMS_FLOOR, noise * SPEECH_OVER_NOISE)
                 val isSpeech = calibrated >= NOISE_CALIBRATION_FRAMES && rms > threshold
-                appendPcm(pcm, frame, n)
+                val bytes = frameBytes(frame, n)
+                pcm.write(bytes)
+                onPcm(bytes)
                 if (isSpeech) {
                     speechMs += FRAME_MS
                     silenceMs = 0
@@ -95,6 +106,7 @@ class VoiceClipRecorder(
             }
         } finally {
             runCatching { record.stop() }
+            effects.forEach { runCatching { it.release() } }
             record.release()
             onLevel(0f)
         }
@@ -109,10 +121,23 @@ class VoiceClipRecorder(
         return sqrt(sum / n)
     }
 
-    private fun appendPcm(out: ByteArrayOutputStream, frame: ShortArray, n: Int) {
+    private fun frameBytes(frame: ShortArray, n: Int): ByteArray {
         val bb = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until n) bb.putShort(frame[i])
-        out.write(bb.array())
+        return bb.array()
+    }
+
+    private fun attachVoiceEffects(sessionId: Int): List<AudioEffect> {
+        val effects = mutableListOf<AudioEffect>()
+        if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(sessionId) }.getOrNull()?.let(effects::add)
+        if (AcousticEchoCanceler.isAvailable()) {
+            runCatching { AcousticEchoCanceler.create(sessionId) }.getOrNull()?.let(effects::add)
+        }
+        if (AutomaticGainControl.isAvailable()) {
+            runCatching { AutomaticGainControl.create(sessionId) }.getOrNull()?.let(effects::add)
+        }
+        effects.forEach { runCatching { it.enabled = true } }
+        return effects
     }
 
     private fun wrapWav(pcm: ByteArray): ByteArray {

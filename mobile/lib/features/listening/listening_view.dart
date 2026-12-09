@@ -16,12 +16,16 @@ class ListeningView extends StatefulWidget {
     required this.transcribing,
     required this.onCancel,
     required this.onDone,
+    this.partial,
   });
 
   final AppLanguage lang;
   final ValueListenable<double> level;
   final bool transcribing;
   final VoidCallback onCancel;
+
+  /// Live caption of what the user is saying, while streaming speech-to-text works.
+  final ValueListenable<String>? partial;
 
   /// Finish speaking now (the clip is still understood). Hidden while transcribing.
   final VoidCallback onDone;
@@ -139,13 +143,26 @@ class _ListeningViewState extends State<ListeningView> with SingleTickerProvider
                   const SizedBox(height: SaarthiSpace.lg),
                   Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
                   const SizedBox(height: SaarthiSpace.sm),
-                  Text(
-                    pickLang(lang,
-                        en: 'Say it in your language…',
-                        ta: 'உங்கள் மொழியில் சொல்லுங்கள்…',
-                        hi: 'अपनी भाषा में बोलिए…'),
-                    style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted),
-                    textAlign: TextAlign.center,
+                  ValueListenableBuilder<String>(
+                    valueListenable: widget.partial ?? _noPartial,
+                    builder: (context, heard, _) => heard.isEmpty
+                        ? Text(
+                            pickLang(lang,
+                                en: 'Say it in your language…',
+                                ta: 'உங்கள் மொழியில் சொல்லுங்கள்…',
+                                hi: 'अपनी भाषा में बोलिए…'),
+                            style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted),
+                            textAlign: TextAlign.center,
+                          )
+                        : Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              '“$heard”',
+                              key: const Key('listening_partial'),
+                              style: TextStyle(fontSize: SaarthiType.body, color: p.ink),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: SaarthiSpace.xxl),
                   if (!widget.transcribing)
@@ -232,3 +249,5 @@ class WaveformPainter extends CustomPainter {
   @override
   bool shouldRepaint(WaveformPainter old) => old.levels != levels || old.color != color;
 }
+
+final ValueNotifier<String> _noPartial = ValueNotifier<String>('');
