@@ -33,3 +33,4 @@ backend/logs/
 
 # Voice lab audio + raw probe output (local only)
 eval/voice_lab/out/
+backend/.tts_cache/
