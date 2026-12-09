@@ -1572,3 +1572,13 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Flutter: `flutter analyze` 0 issues; `flutter test test/ocr_models_settings_test.dart test/settings_screen_test.dart test/cloud_vision_consent_test.dart` -> 15 passed.
   - Android: `:app:testDebugUnitTest` 513 tests (89 classes), 0 failures, 1 skipped (pre-existing). New `OcrSettingsTest`: 2 tests (`ocrWifiOnly` defaults true while Smart Sight defaults false; revoke deletes downloaded model dir).
   - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+
+---
+
+## Visual intelligence P12 — User-testing protocol and consent kit (DONE; zero studies run)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `526dc5d`.
+- Summary:
+  - Added [docs/ux/USER_TEST_PROTOCOL.md](docs/ux/USER_TEST_PROTOCOL.md): informed consent script in EN, TA (`<!-- NEEDS NATIVE REVIEW -->`), and HI (`<!-- NEEDS NATIVE REVIEW -->`), strict test-device/test-account rules (no banking/UPI/personal accounts), 6 task scenarios (`T1`–`T6`), per-task metrics sheet (`completion`, `time_sec`, `clarifications`, `recovery`, `confidence_1_to_5`), and stop/revoke/cleanup steps.
+  - Documentation only; zero participant studies have been run or claimed.
+- Verification:
+  - `check_guide_only.sh` OK; `check_secrets.sh` OK.
