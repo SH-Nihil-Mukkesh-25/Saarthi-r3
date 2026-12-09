@@ -1290,3 +1290,48 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - no OCR, so text-only and icon-only targets stay unresolved locally.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
 - Commit: the commit that adds this entry ("visual intelligence phase 4").
+
+---
+
+## Visual intelligence Phase 4.5 — Overlay-free screenshot capture on Android 11–13 (DONE in code and tests; device behaviour DONE-UNVERIFIED)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `03fa73c` (Phase 4). Phase 5 not started.
+- Problem: on API 30–33, `takeScreenshot` captures the whole display, including Saarthi's overlay. Phase 4 therefore marked those frames `overlayInFrame` and never highlighted from them, which made the Redmi Note 9 Pro Max (Android 12) path inert.
+- Approach (`perception/OverlayFreeCapture.kt`, a pure state machine with injected hooks):
+  1. Every attached Saarthi overlay root (`OverlayManager.allCaptureRoots()`: bubble, step card, ring/scrim, controls, circle; all `OverlayManager` instances in the process) is set to alpha 0. Windows stay attached, so there is no relayout and no lost state.
+  2. Wait until every hidden root has committed a frame (`ViewTreeObserver.registerFrameCommitCallback`, API 29+), then one more vsync (`Choreographer`) so the compositor has latched the transparent frames.
+  3. Request `takeScreenshot`.
+  4. On the result, verify that the same roots are attached and all still at alpha 0; otherwise the result is discarded as CONTAMINATED.
+  5. Restore every root's original alpha exactly once on success, screenshot failure, exception (while hiding or requesting), commit timeout (250 ms) or watchdog timeout (700 ms).
+  6. A screenshot arriving after the session finished is discarded (hardware buffer closed).
+  - Only `Outcome.Clean` carries pixels. Every other outcome yields no frame, so nothing can be highlighted from it. A second capture while one is active is refused (BUSY).
+- Service wiring (`SaarthiAccessibilityService.runLocalPerception`):
+  - API 30–33 uses `OverlayFreeCapture`; Clean frames are processed with `overlayInFrame = false`.
+  - A screenshot failure still reaches the existing secure-window halt.
+  - At most 3 overlay-free captures per guidance step bound visible transparency.
+  - The API 34+ `takeScreenshotOfWindow` path is unchanged.
+  - Phase 1/4 freshness revalidation before every draw is unchanged.
+- No main-thread blocking: callbacks, frame commits, vsync and timers only; no sleeps.
+- Guide-only unaffected: no taps, gestures, global actions or model coordinates. `check_guide_only.sh`: OK; `check_secrets.sh`: OK.
+- Lint: running `:app:lintDebug` exposed NewApi errors in the screenshot code added in Phase 4 (lint could not see the API-30 guard inside `PixelFrame.screenshotsSupported`), plus one WrongConstant. Fixed here: an explicit `SDK_INT < R` guard, `@RequiresApi(R)` on the capture helper, and `ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR` instead of `-1`. One lint error remains, pre-existing and untouched: `GestureBackNavigation` in `launcher/LauncherActivity.kt`.
+- Files added:
+  - `perception/OverlayFreeCapture.kt`;
+  - `overlay/OverlayCaptureSupport.kt` (`ViewCaptureRoot`, `AndroidCaptureScheduler`; below API 29 no commit signal is reported, so capture times out and fails closed);
+  - test `perception/OverlayFreeCaptureTest.kt` (11 tests).
+- Files modified:
+  - `overlay/OverlayManager.kt` (additive: process-wide instance registry, `captureRoots()`, `allCaptureRoots()`);
+  - `accessibility/SaarthiAccessibilityService.kt`;
+  - `docs/PROGRESS.md`.
+- Tests executed:
+  - Android `testDebugUnitTest`: 442 tests in 74 classes, 0 failures (11 new);
+  - `:app:lintDebug`: 1 error (pre-existing, above);
+  - arm64 release build OK.
+  - Flutter and backend not re-run: no Dart or Python change.
+- APK: arm64 release 19,528,232 B; +16,384 B vs Phase 4 (19,511,848 B); +32,872 B vs the original baseline (19,495,360 B).
+- Not verified on a device (DONE-UNVERIFIED), the main residual risk:
+  - that an alpha-0 overlay frame committed plus one vsync is always what `takeScreenshot` composes on the Redmi / MIUI;
+  - actual flicker duration (expected: a few frames plus screenshot latency);
+  - taps on Saarthi's card/controls during the transparent window (the windows stay touchable and such a tap may be swallowed).
+  - The post-capture check verifies Saarthi's own state, not the pixels.
+- Known limitations: brief overlay transparency during capture; at most 3 captures per step; OCR still absent (no verified engine), so what can be found is unchanged from Phase 4; cloud transmission still impossible.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
+- Commit: the commit that adds this entry ("overlay-free capture").

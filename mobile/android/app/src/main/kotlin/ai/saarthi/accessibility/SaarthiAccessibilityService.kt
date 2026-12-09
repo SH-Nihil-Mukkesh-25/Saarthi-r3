@@ -13,6 +13,8 @@ import ai.saarthi.perception.GuidanceVisualPolicy
 import ai.saarthi.perception.HeuristicRegionProposer
 import ai.saarthi.perception.LocalVisualPipeline
 import ai.saarthi.perception.ObservationId
+import ai.saarthi.perception.OverlayFreeCapture
+import ai.saarthi.overlay.AndroidCaptureScheduler
 import ai.saarthi.perception.PerceptionCoordinator
 import ai.saarthi.perception.PerceptionResolution
 import ai.saarthi.perception.PixelFrame
@@ -144,6 +146,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
         private const val REPULSE_MS = 4000L
         private const val IDLE_POLL_MS = 1000L
         private const val LADDER_STEP_MIN_INTERVAL_MS = 1200L
+        /** Android 11–13: overlay-free captures (brief overlay transparency) allowed per guidance step. */
+        private const val MAX_HIDE_CAPTURES_PER_STEP = 3
         const val MAX_SCAN_NODES = 600
 
         /**
@@ -3478,7 +3482,8 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     /** VISION rung: capture once, run local perception (+ fail-closed cloud) on a worker, accept or drop. */
     private fun runLocalPerception(snap: ScreenSnapshot) {
-        if (!visualFallbackEnabled || !PixelFrame.screenshotsSupported(Build.VERSION.SDK_INT)) {
+        // Explicit SDK check (lint-visible): takeScreenshot needs API 30 (PixelFrame.MIN_SCREENSHOT_SDK).
+        if (!visualFallbackEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             count("visual:unavailable")
             return
         }
@@ -3487,12 +3492,10 @@ class SaarthiAccessibilityService : AccessibilityService() {
         if (visualPerceptionInFlight) return
         val redacted = redactForBackend(snap) ?: return
         if (redacted.isSensitive) return
-        visualPerceptionInFlight = true
-        val gen = ++visualGen
         val step = currentStep
         // API 34+: screenshot of the app window only (our overlays excluded). Below 34 the display
-        // screenshot may contain Saarthi's overlay, so pixel evidence is marked contaminated and the
-        // freshness check refuses to highlight from it (fail-safe).
+        // screenshot goes through OverlayFreeCapture (overlays made transparent, verified, restored);
+        // any uncertainty there yields no pixels at all.
         val appWindowId = if (Build.VERSION.SDK_INT >= 34) {
             windows.firstOrNull {
                 it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == snap.packageName
@@ -3500,7 +3503,21 @@ class SaarthiAccessibilityService : AccessibilityService() {
         } else {
             null
         }
-        val obs = observationFor(snap, overlayInFrame = appWindowId == null && ::overlayManager.isInitialized)
+        if (appWindowId == null) {
+            if (hideCaptureStep != step) {
+                hideCaptureStep = step
+                hideCapturesThisStep = 0
+            }
+            // Each hide-capture briefly makes the overlay transparent: bound it per step.
+            if (hideCapturesThisStep >= MAX_HIDE_CAPTURES_PER_STEP) {
+                count("visual:hide_capture_cap")
+                return
+            }
+            hideCapturesThisStep++
+        }
+        visualPerceptionInFlight = true
+        val gen = ++visualGen
+        val obs = observationFor(snap, overlayInFrame = false)
         val callback = object : TakeScreenshotCallback {
             override fun onSuccess(screenshot: ScreenshotResult) {
                 val hw = screenshot.hardwareBuffer
@@ -3537,9 +3554,43 @@ class SaarthiAccessibilityService : AccessibilityService() {
         if (appWindowId != null && Build.VERSION.SDK_INT >= 34) {
             takeScreenshotOfWindow(appWindowId, mainExecutor, callback)
         } else {
-            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, callback)
+            overlayFreeCapture().start { outcome ->
+                when (outcome) {
+                    is OverlayFreeCapture.Outcome.Clean -> callback.onSuccess(outcome.result)
+                    is OverlayFreeCapture.Outcome.Failed ->
+                        if (outcome.reason == OverlayFreeCapture.FailReason.SCREENSHOT_FAILED) {
+                            callback.onFailure(outcome.errorCode ?: ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
+                        } else {
+                            visualPerceptionInFlight = false
+                            count("visual:overlay_free_${outcome.reason.name.lowercase()}")
+                        }
+                }
+            }
         }
     }
+
+    /** Android 11–13: display screenshot with Saarthi's overlays made transparent, verified and restored. */
+    private var overlayFreeCaptureCache: OverlayFreeCapture<ScreenshotResult>? = null
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun overlayFreeCapture(): OverlayFreeCapture<ScreenshotResult> = overlayFreeCaptureCache ?: OverlayFreeCapture<ScreenshotResult>(
+            roots = { OverlayManager.allCaptureRoots() },
+            scheduler = AndroidCaptureScheduler(mainHandler),
+            requestScreenshot = { ok, fail ->
+                takeScreenshot(
+                    Display.DEFAULT_DISPLAY,
+                    mainExecutor,
+                    object : TakeScreenshotCallback {
+                        override fun onSuccess(screenshot: ScreenshotResult) = ok(screenshot)
+                        override fun onFailure(errorCode: Int) = fail(errorCode)
+                    },
+                )
+            },
+            discard = { runCatching { it.hardwareBuffer.close() } },
+        ).also { overlayFreeCaptureCache = it }
+
+    private var hideCaptureStep = -1
+    private var hideCapturesThisStep = 0
 
     /** Cloud stage: only with Cloud Vision consent and the server switch; redaction then decides (fail-closed). */
     private fun buildCloudStage(fused: EvidenceFuser.Fused, frame: PixelFrame, step: Int): PerceptionCoordinator.CloudSelectionStage? {

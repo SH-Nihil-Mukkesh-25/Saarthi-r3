@@ -45,6 +45,14 @@ class OverlayManager(private val context: Context) {
     enum class OffScreenDirection { NONE, UP, DOWN, SWIPE_BACK }
 
     companion object {
+        /** Every OverlayManager in this process (service and floating bubble), for overlay-free capture. */
+        private val live: MutableSet<OverlayManager> =
+            java.util.Collections.newSetFromMap(java.util.WeakHashMap<OverlayManager, Boolean>())
+
+        /** Android 11–13 screenshot support: all attached Saarthi overlay window roots in this process. */
+        fun allCaptureRoots(): List<ai.saarthi.perception.OverlayFreeCapture.HideableRoot> =
+            synchronized(live) { live.toList() }.flatMap { it.captureRoots() }
+
         @Volatile
         var debugCalibrationEnabled: Boolean = false
 
@@ -128,6 +136,15 @@ class OverlayManager(private val context: Context) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    init {
+        synchronized(live) { live.add(this) }
+    }
+
+    /** Root views of every window this manager adds (bubble, card, ring/scrim, controls, circle). */
+    fun captureRoots(): List<ai.saarthi.perception.OverlayFreeCapture.HideableRoot> =
+        listOfNotNull(micBubbleView, stepCardView, highlightView, controlsView, circleSelectionView)
+            .map { ViewCaptureRoot(it) }
 
     private inline fun runOnMainImmediate(crossinline block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
