@@ -449,6 +449,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (ocrEngineInitialized) ocrEngine.onTrimMemory(level)
+        if (learnedDetectorInitialized) learnedDetector.onTrimMemory(level)
     }
 
     private fun teardownCompletely() {
@@ -457,6 +458,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         steps = emptyList()
         cancelAllGuidedTimers()
         if (ocrEngineInitialized) ocrEngine.releaseModels()
+        if (learnedDetectorInitialized) learnedDetector.releaseModels()
         if (::ttsSpeaker.isInitialized) ttsSpeaker.shutdown()
         if (::overlayManager.isInitialized) overlayManager.hideAll()
     }
@@ -1970,6 +1972,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
 
     fun releaseOcrEngine() {
         if (ocrEngineInitialized) ocrEngine.releaseModels()
+        if (learnedDetectorInitialized) learnedDetector.releaseModels()
     }
 
     /** U12: from the third Repeat of one step, say it differently instead (returns true when handled). */
@@ -3488,12 +3491,26 @@ class SaarthiAccessibilityService : AccessibilityService() {
         OcrModelStore.create(this, BuildConfig.OCR_MODEL_BASE_URL)
     }
     @Volatile private var ocrEngineInitialized = false
+    @Volatile private var learnedDetectorInitialized = false
+    private val perceptionFlags = ai.saarthi.perception.detector.PerceptionFeatureFlags.DEFAULT
     private val ocrEngine: PpOcrV5Engine by lazy {
         ocrEngineInitialized = true
         PpOcrV5Engine(ocrModelStore)
     }
+    private val learnedDetector by lazy {
+        learnedDetectorInitialized = true
+        ai.saarthi.perception.detector.LearnedRegionDetector(
+            modelStore = ocrModelStore,
+            flags = { perceptionFlags },
+        )
+    }
     private val visualPipeline by lazy {
-        LocalVisualPipeline(ocr = ocrEngine, proposer = HeuristicRegionProposer(), sdkInt = Build.VERSION.SDK_INT)
+        val proposer = ai.saarthi.perception.detector.CompositeRegionProposer(
+            heuristic = HeuristicRegionProposer(),
+            learned = learnedDetector,
+            flags = { perceptionFlags },
+        )
+        LocalVisualPipeline(ocr = ocrEngine, proposer = proposer, sdkInt = Build.VERSION.SDK_INT)
     }
     @Volatile private var visualTarget: GuidanceVisualPolicy.VisualTarget? = null
     private var visualPerceptionInFlight = false

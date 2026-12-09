@@ -67,7 +67,12 @@ object ConfidenceEvaluator {
         if (best.score < thresholds.resolveMin) return abstain("below_threshold")
         // Level 1 (StepResolver) already judged accessibility-only evidence; Level 2 never overrides it
         // without on-device pixel evidence of its own.
-        if (best.candidate.sources.none { it == EvidenceSource.LOCAL_OCR || it == EvidenceSource.LOCAL_VISION }) {
+        if (best.candidate.sources.none {
+                it == EvidenceSource.LOCAL_OCR ||
+                    it == EvidenceSource.LOCAL_VISION ||
+                    it == EvidenceSource.LOCAL_LEARNED_DETECTOR
+            }
+        ) {
             return abstain("no_pixel_evidence")
         }
 

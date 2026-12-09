@@ -1475,3 +1475,19 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Android `testDebugUnitTest` 496 tests, 0 failures, 1 skipped (pre-existing). New `OcrFusionTest` 16 cases: agreement, conflict, OCR-only, a11y-only, uncovered text, rival tie, IoU/centre attach, learned-detector provenance, invalid region source, thresholds from config, default thresholds equal former constants, range check, Tamil and Hindi normalisation, Latin case-fold and mixed script, draw policy rejects OCR-only (local and cloud).
   - `lintDebug` 0 errors; `verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
 - NOT MEASURED: effect on recall and false-highlight rate (needs the reviewed dataset; P6/P7).
+
+---
+
+## Visual intelligence P5 — Learned UI detector, feature-flagged OFF (BUILT-OFF)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `c91a160`.
+- Summary:
+  - Licence filter: AGPL code and weights (Ultralytics YOLO, OmniParser `icon_detect` v1/v2) remain strictly excluded. Selected PP-PicoDet (`PaddleDetection`, Apache-2.0) on NCNN, with permissive public datasets (`android_control`, `aitw` Apache-2.0; `rico` CC-BY-4.0) + owner private set (`docs/ocr/LICENCE_REVIEW.md` §3).
+  - Android: extended `VisualRegion.Kind` with `{BUTTON, ICON_BUTTON, TEXT_FIELD, CHECKBOX, TAB, MENU, OTHER}` (preserving `ICON`). Added `ai.saarthi.perception.detector`: `PerceptionFeatureFlags` (`learnedDetectorEnabled = false` by default), `PicoDetPostProcessor` (class map + NMS + frame coordinate rescale), `LearnedRegionDetector : RegionProposer` (NCNN CPU-only, returns empty immediately without loading native net when flag is OFF, releases on `onTrimMemory`), and `CompositeRegionProposer` wired into `SaarthiAccessibilityService`. `ConfidenceEvaluator` accepts `LOCAL_LEARNED_DETECTOR` as on-device pixel evidence. `OcrModelStore` only syncs detector weights when `includeLearnedDetector = true` and Smart Sight is ON.
+  - Developer tooling (never shipped): `tools/detector/train_export_picodet.py` + `tools/detector/README.md` with AGPL exclusion guard, `paddle2onnx -> pnnx` FP16 NCNN export commands, and `kind="detector"` manifest builder.
+  - Eval harness: added `PerceptionEval.compareProposers` comparing learned detector vs `HeuristicRegionProposer` (per-class P/R, FP count, latency, and enablement gate).
+- Flag status: **OFF (`not enabled: no evidence`)** — no labelled UI dataset exists yet to satisfy the gate (`recallImproved && fpDidNotIncrease`).
+- Verification:
+  - Python tools: `ruff check` clean, `mypy --strict tools/detector` clean (2 files), `pytest backend/tests/tools/test_detector_export.py -q` 8 passed.
+  - Android `:app:testDebugUnitTest` 501 tests (86 classes), 0 failures, 1 skipped (pre-existing). New `LearnedRegionDetectorTest`: 5 tests (flag OFF zero native calls, flag ON 7-class decode + NMS + `LOCAL_LEARNED_DETECTOR` provenance, missing models degradation, `CompositeRegionProposer`, `compareProposers` gate on synthetic frames).
+  - `:app:lintDebug` 0 errors; `:app:verifyNoTeachModeInRelease` OK; `check_guide_only.sh` OK; `check_secrets.sh` OK.
+- NOT MEASURED: genuine held-out P/R vs `HeuristicRegionProposer` and device detector latency (no trained weights or labelled held-out dataset).

@@ -52,6 +52,82 @@ class PerceptionEval(
         val total: PerceptionMetrics.Counts get() = results.fold(PerceptionMetrics.Counts.ZERO) { acc, r -> acc + r.counts }
     }
 
+    data class ProposerComparison(
+        val datasetId: String,
+        val baselineOverall: PerceptionMetrics.Counts,
+        val learnedOverall: PerceptionMetrics.Counts,
+        val perClassLearned: Map<String, PerceptionMetrics.Counts>,
+        val baselineFalsePositives: Int,
+        val learnedFalsePositives: Int,
+        val baselineMeanMs: Double?,
+        val learnedMeanMs: Double?,
+        val gatePassed: Boolean,
+        val gateReason: String,
+    )
+
+    fun compareProposers(
+        manifestFile: File,
+        learned: RegionProposer,
+        baseline: RegionProposer = proposer,
+    ): ProposerComparison {
+        val baseDir = manifestFile.absoluteFile.parentFile
+        val manifest = parse(JSONObject(manifestFile.readText(Charsets.UTF_8)))
+        var baseTotal = PerceptionMetrics.Counts.ZERO
+        var learnedTotal = PerceptionMetrics.Counts.ZERO
+        val perClass = HashMap<String, PerceptionMetrics.Counts>()
+        val baseTimes = ArrayList<Double>()
+        val learnedTimes = ArrayList<Double>()
+
+        for (item in manifest.items) {
+            val frame = runCatching { loadFrame(item, baseDir) }.getOrNull() ?: continue
+            if (frame.width != item.width || frame.height != item.height) continue
+
+            val t0 = System.nanoTime()
+            val baseRegs = baseline.propose(frame, emptyList())
+            baseTimes += (System.nanoTime() - t0) / 1e6
+
+            val t1 = System.nanoTime()
+            val learnedRegs = learned.propose(frame, emptyList())
+            learnedTimes += (System.nanoTime() - t1) / 1e6
+
+            val truthBoxes = item.controls.map { it.box }
+            baseTotal += PerceptionMetrics.matchBoxes(baseRegs.map { it.boxPx }, truthBoxes, iouThreshold).counts
+            learnedTotal += PerceptionMetrics.matchBoxes(learnedRegs.map { it.boxPx }, truthBoxes, iouThreshold).counts
+
+            val kinds = (item.controls.map { it.kind } + learnedRegs.map { it.kind.name }).distinct()
+            for (k in kinds) {
+                val predK = learnedRegs.filter { it.kind.name == k }.map { it.boxPx }
+                val truthK = item.controls.filter { it.kind == k }.map { it.box }
+                perClass[k] = (perClass[k] ?: PerceptionMetrics.Counts.ZERO) +
+                    PerceptionMetrics.matchBoxes(predK, truthK, iouThreshold).counts
+            }
+        }
+
+        val baseRecall = baseTotal.recall ?: 0.0
+        val learnedRecall = learnedTotal.recall ?: 0.0
+        val recallImproved = learnedRecall > baseRecall
+        val fpDidNotIncrease = learnedTotal.fp <= baseTotal.fp
+        val gatePassed = recallImproved && fpDidNotIncrease
+        val gateReason = when {
+            manifest.items.isEmpty() -> "not enabled: no evidence"
+            gatePassed -> "recall improved without FP increase"
+            !recallImproved -> "not enabled: recall did not improve ($learnedRecall <= $baseRecall)"
+            else -> "not enabled: false positives increased (${learnedTotal.fp} > ${baseTotal.fp})"
+        }
+        return ProposerComparison(
+            datasetId = manifest.datasetId,
+            baselineOverall = baseTotal,
+            learnedOverall = learnedTotal,
+            perClassLearned = perClass.toSortedMap(),
+            baselineFalsePositives = baseTotal.fp,
+            learnedFalsePositives = learnedTotal.fp,
+            baselineMeanMs = baseTimes.takeIf { it.isNotEmpty() }?.average(),
+            learnedMeanMs = learnedTimes.takeIf { it.isNotEmpty() }?.average(),
+            gatePassed = gatePassed,
+            gateReason = gateReason,
+        )
+    }
+
     fun run(manifestFile: File): Report {
         val manifest = parse(JSONObject(manifestFile.readText(Charsets.UTF_8)))
         return Report(manifest.datasetId, manifest.items.map { runItem(it, manifestFile.absoluteFile.parentFile) })

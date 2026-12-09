@@ -24,7 +24,7 @@ data class VisualRegion(
         }
     }
 
-    enum class Kind { ICON, BUTTON }
+    enum class Kind { ICON, BUTTON, ICON_BUTTON, TEXT_FIELD, CHECKBOX, TAB, MENU, OTHER }
 }
 
 interface RegionProposer {
