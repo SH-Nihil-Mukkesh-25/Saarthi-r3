@@ -5,7 +5,32 @@ package ai.saarthi.overlay
  * and the callout (B) never take touches. See docs/OVERLAY_ARCHITECTURE.md.
  */
 object GuidanceControls {
-    enum class Id { PAUSE, RESUME, REPEAT, SLOWER, HELP, STOP }
+    enum class Id { PAUSE, RESUME, REPEAT, SLOWER, HELP, STOP, MORE }
+
+    /**
+     * Phase 1b A3: compact controls. [main] is always shown (Help, Stop, More); [extras] (Pause,
+     * Repeat, Slower) appear only after the user taps More. Voice commands reach every control
+     * either way (ControlGrammar).
+     */
+    data class Layout(val main: List<Button>, val extras: List<Button>)
+
+    fun layout(lang: String, paused: Boolean, available: Available, expanded: Boolean): Layout {
+        val full = buttons(lang, paused, available)
+        if (paused) return Layout(full, emptyList())
+        val tucked = setOf(Id.PAUSE, Id.REPEAT, Id.SLOWER)
+        val more = Button(
+            Id.MORE,
+            t(lang, "More", "மேலும்", "और"),
+            if (expanded) {
+                t(lang, "Hide more controls", "கூடுதல் பொத்தான்களை மறை", "और बटन छिपाएँ")
+            } else {
+                t(lang, "Show more controls: pause, repeat, slower", "கூடுதல் பொத்தான்கள்: இடைநிறுத்து, மீண்டும், மெதுவாக", "और बटन: रुकें, दोहराएँ, धीरे")
+            },
+        )
+        val main = full.filter { it.id !in tucked } + more
+        val extras = if (expanded) full.filter { it.id in tucked } else emptyList()
+        return Layout(main, extras)
+    }
 
     data class Button(val id: Id, val label: String, val contentDescription: String)
 

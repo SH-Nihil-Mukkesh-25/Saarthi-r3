@@ -2681,9 +2681,10 @@ class SaarthiAccessibilityService : AccessibilityService() {
             ?: currentStepSpec.whyText
 
         if (cardVisible) {
+            // Phase 1b A4: the teaching hint ("Try finding it yourself…") shows only after Repeat / Help.
             val activeNotice = recoveryNotice
-                ?: TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
                 ?: ai.saarthi.session.CompletionGate.gestureHint(currentStepSpec.action, language)
+            val teachingCue = TeachingHintPolicy.cueFor(teachingHintState.currentLevel, language)
             overlayManager.showStep(
                 stepIndex = idx + 1,
                 stepTotal = steps.size,
@@ -2712,6 +2713,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
                 targetRegionHint = currentStepSpec.regionHint,
                 softRing = (!legacy && v2SoftRing && matchedBounds != null) || teachingHintState.useSoftOutline || shadowPracticeMode,
                 whyText = cardReason,
+                detailText = teachingCue,
             )
         } else {
             if (activeBoundsPx == null && offScreenDirection == OverlayManager.OffScreenDirection.NONE) {

@@ -80,6 +80,17 @@ object CardPlacement {
             low.contains("ऊपर")
     }
 
+    /**
+     * Phase 1b A2: keep the rows directly above and below the target clear too. A list row is about
+     * as tall as the target row, so pad by the target's height (at least [minPaddingPx]).
+     */
+    fun neighbourPadding(target: RectF, minPaddingPx: Float): Float =
+        maxOf(minPaddingPx, (target.bottom - target.top).coerceAtMost(minPaddingPx * 3f))
+
+    /** Phase 1b A6: the card goes to the side with more free space, i.e. away from the target. */
+    fun preferBottomFor(target: RectF, screenHeight: Float): Boolean =
+        (target.top + target.bottom) / 2f < screenHeight / 2f
+
     fun computeBannerPlacement(
         screenWidth: Float,
         screenHeight: Float,

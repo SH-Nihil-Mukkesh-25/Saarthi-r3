@@ -191,9 +191,17 @@ class OverlayManager(private val context: Context) {
     fun uiState(): AssistantUiState = currentUiState
 
     fun setUiState(state: AssistantUiState) {
+        val wasSpeaking = currentUiState == AssistantUiState.SPEAKING
         currentUiState = state
         mainHandler.post {
             stepCardView?.setVoiceUiState(state, currentRmsLevel)
+            // Phase 1b A5: once the instruction has been spoken, shrink the card to one line.
+            if (wasSpeaking && state != AssistantUiState.SPEAKING && stepCardView != null &&
+                !cardExpanded && !cardMinimized && controlsView != null
+            ) {
+                cardMinimized = true
+                replayStep()
+            }
             val bubbleState = when (state) {
                 AssistantUiState.LISTENING -> MicBubbleView.BubbleState.LISTENING
                 AssistantUiState.THINKING -> MicBubbleView.BubbleState.THINKING
@@ -414,8 +422,26 @@ class OverlayManager(private val context: Context) {
         onTryYourself: (() -> Unit)? = null,
         /** Visual intelligence Phase 1: false when the target's observation is stale (no ring is drawn). */
         targetIsFresh: Boolean = true,
+        /** Phase 1b A4: the full hint, shown on the card only after Repeat / Help. */
+        detailText: String? = null,
     ) {
         if (!canDrawOverlays()) return
+        // Phase 1b A5: re-render the same step when the card expands, minimises or is moved.
+        lastShowStepReplay = {
+            showStep(
+                stepIndex, stepTotal, captionText, targetBoundsPx, targetCalloutText, language, noticeText, isHold,
+                isCompletion, offScreenDirection, strongPulse, showTick, keyboardVisible, keyboardTopPx, onRepeat,
+                onBack, onStop, onNext, onCardTap, options, onOptionSelected, targetRegionHint, softRing,
+                bottomReservedPx, whyText, onShowAgain, onSlower, onTryYourself, targetIsFresh, detailText,
+            )
+        }
+        if (lastPresentationStep != stepIndex) {
+            lastPresentationStep = stepIndex
+            cardExpanded = false
+            cardMinimized = false
+            controlsExpanded = false
+        }
+        controlsStep = stepIndex to stepTotal
         // U11: while the user has paused, nothing but a verified completion replaces the paused controls.
         if (guidancePaused && !isCompletion) return
         if (isHold || isCompletion) {
@@ -592,6 +618,7 @@ class OverlayManager(private val context: Context) {
                 finalBannerRect = cachedBannerRect!!
                 activePosition = cachedPosition!!
             } else {
+                card.setPresentation(expanded = cardExpanded, minimized = cardMinimized, detailText = detailText)
                 card.bind(
                     stepIndex = stepIndex,
                     stepTotal = stepTotal,
@@ -616,9 +643,14 @@ class OverlayManager(private val context: Context) {
                     View.MeasureSpec.makeMeasureSpec(bannerWidthPx, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 )
-                val measuredBannerH = card.measuredHeight.toFloat().coerceAtLeast(108f * density)
+                // Phase 1b A2: the slim card no longer needs a tall minimum.
+                val measuredBannerH = card.measuredHeight.toFloat().coerceAtLeast(48f * density)
+                // Card and controls are placed as one unit, so the controls never jump to the top of
+                // the screen over the app's title.
+                val controlsGap = 6f * density
+                val reservedControlsH = if (!interactiveCard) measureControlsHeight(language) + controlsGap else 0f
                 val isTopHint = CardPlacement.inferTopRegionTarget(targetRegionHint, captionText)
-                val preferBottom = userManualFlip?.let { it == CardPlacement.Position.BOTTOM } ?: true
+                val hasRealTarget = targetBoundsPx != null && !isHold && !isCompletion
                 val effectiveTarget = if (targetBoundsPx != null && !isHold && !isCompletion) {
                     CardPlacement.RectF(
                         targetBoundsPx.left,
@@ -633,16 +665,24 @@ class OverlayManager(private val context: Context) {
                     CardPlacement.RectF(screenW / 2f, 0f, screenW / 2f + 1f, 1f)
                 }
 
+                // Phase 1b A6: away from the target (the side with more room) unless the user moved it.
+                val preferBottom = userManualFlip?.let { it == CardPlacement.Position.BOTTOM }
+                    ?: if (hasRealTarget) CardPlacement.preferBottomFor(effectiveTarget, screenH) else true
                 val placement = CardPlacement.computeBannerPlacement(
                     screenWidth = screenW,
                     screenHeight = screenH,
                     targetInScreen = effectiveTarget,
-                    bannerHeight = measuredBannerH,
+                    bannerHeight = measuredBannerH + reservedControlsH,
                     insets = insets,
                     horizontalMarginPx = centeredMarginPx,
                     topGapPx = 10f * density,
                     bottomGapPx = 18f * density,
-                    collisionPaddingPx = 44f * density,
+                    // Phase 1b A2: also keep the rows just above and below the target clear.
+                    collisionPaddingPx = if (hasRealTarget) {
+                        CardPlacement.neighbourPadding(effectiveTarget, 44f * density)
+                    } else {
+                        44f * density
+                    },
                     keyboardVisible = keyboardVisible,
                     keyboardTopScreenY = keyboardTopPx ?: screenH,
                     preferBottom = preferBottom,
@@ -809,6 +849,55 @@ class OverlayManager(private val context: Context) {
         runOnMainImmediate { removeStepCardNow() }
     }
 
+    /** Phase 1b A3: Pause / Repeat / Slower shown (after More). Collapses on every new step. */
+    private var controlsExpanded = false
+
+    /** Phase 1b A4/A5: card detail shown (after Repeat / Help) and card minimised (after speech). */
+    private var cardExpanded = false
+    private var cardMinimized = false
+    private var lastPresentationStep = -1
+    private var lastShowStepReplay: (() -> Unit)? = null
+
+    private fun replayStep() {
+        lastBannerKey = null
+        lastShowStepReplay?.invoke()
+    }
+
+    /** Repeat / Help: show the reason line and the full hint on the card. */
+    private fun expandCard() {
+        if (stepCardView == null) return
+        cardExpanded = true
+        cardMinimized = false
+        replayStep()
+    }
+    private var controlsStep: Pair<Int, Int>? = null
+    private var lastControlsRebind: (() -> Unit)? = null
+
+    private fun controlsLayout(language: String): GuidanceControls.Layout {
+        val available = GuidanceControls.Available(
+            pause = onPauseToggle != null,
+            slower = onSlowerRequested != null,
+            help = onHelpRequested != null,
+        )
+        return GuidanceControls.layout(language, guidancePaused, available, controlsExpanded)
+    }
+
+    private fun stepIndicator(language: String): Pair<String?, String?> {
+        val (idx, total) = controlsStep ?: return null to null
+        if (guidancePaused) return null to null
+        val short = if (stepTotalKnown) "$idx / $total" else "$idx"
+        return short to StepPill.label(GuidedStrings.normalizeLang(language), idx, total, stepTotalKnown)
+    }
+
+    /** Measured height of the controls window for [language], so the card can reserve room for it. */
+    private fun measureControlsHeight(language: String): Float {
+        val view = controlsView ?: GuidanceControlsView(context)
+        val (stepText, stepDesc) = stepIndicator(language)
+        view.bind(language, controlsLayout(language), stepText, stepDesc) { }
+        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        return view.measuredHeight.toFloat()
+    }
+
     private fun showControlsNow(
         language: String,
         cardRect: CardPlacement.RectF,
@@ -820,6 +909,9 @@ class OverlayManager(private val context: Context) {
         onRepeat: () -> Unit,
         onStop: () -> Unit,
     ) {
+        lastControlsRebind = {
+            showControlsNow(language, cardRect, target, screenW, screenH, insets, keyboardTopPx, onRepeat, onStop)
+        }
         val view = controlsView ?: GuidanceControlsView(context).also { v ->
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -839,18 +931,31 @@ class OverlayManager(private val context: Context) {
                 controlsParams = params
             }
         }
-        val available = GuidanceControls.Available(
-            pause = onPauseToggle != null,
-            slower = onSlowerRequested != null,
-            help = onHelpRequested != null,
-        )
-        view.bind(language, GuidanceControls.buttons(language, guidancePaused, available)) { id ->
+        val (stepText, stepDesc) = stepIndicator(language)
+        view.bind(language, controlsLayout(language), stepText, stepDesc) { id ->
+            if (id == GuidanceControls.Id.MORE) {
+                controlsExpanded = !controlsExpanded
+                lastControlsRebind?.invoke()
+                return@bind
+            }
+            // A choice from the extra row closes it again.
+            if (controlsExpanded) {
+                controlsExpanded = false
+                lastControlsRebind?.invoke()
+            }
             when (id) {
                 GuidanceControls.Id.PAUSE, GuidanceControls.Id.RESUME -> onPauseToggle?.invoke()
-                GuidanceControls.Id.REPEAT -> if (onRepeatRequested?.invoke() != true) onRepeat()
+                GuidanceControls.Id.REPEAT -> {
+                    expandCard()
+                    if (onRepeatRequested?.invoke() != true) onRepeat()
+                }
                 GuidanceControls.Id.SLOWER -> onSlowerRequested?.invoke()
-                GuidanceControls.Id.HELP -> onHelpRequested?.invoke()
+                GuidanceControls.Id.HELP -> {
+                    expandCard()
+                    onHelpRequested?.invoke()
+                }
                 GuidanceControls.Id.STOP -> onStop()
+                GuidanceControls.Id.MORE -> Unit
             }
         }
         view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
@@ -864,7 +969,7 @@ class OverlayManager(private val context: Context) {
             controlsWidth = view.measuredWidth.toFloat(),
             controlsHeight = view.measuredHeight.toFloat(),
             keyboardTopPx = keyboardTopPx,
-            gapPx = 12f * density,
+            gapPx = 6f * density,
         )
         controlsParams?.let { p ->
             p.x = r.left.toInt()

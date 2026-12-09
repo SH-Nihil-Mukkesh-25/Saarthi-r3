@@ -511,6 +511,23 @@ class StepCardView(
     /** Action buttons row; hidden while the separate controls window (U8, window C) carries them. */
     private var actionRow: LinearLayout? = null
     private var actionsDetached = false
+    private var footerRow: LinearLayout? = null
+
+    /**
+     * Phase 1b A4/A5. Default: one short instruction only (the controls window shows "2 / 4").
+     * [detailExpanded] (after Repeat / Help) adds the reason line and the full hint.
+     * [minimized] (after the instruction was spoken) keeps the instruction to one line.
+     */
+    private var detailExpanded = false
+    private var minimized = false
+    private var detailText: String? = null
+    private var speakerPulse: android.animation.ValueAnimator? = null
+
+    fun setPresentation(expanded: Boolean, minimized: Boolean, detailText: String?) {
+        this.detailExpanded = expanded
+        this.minimized = minimized && !expanded
+        this.detailText = detailText?.takeIf { it.isNotBlank() }
+    }
 
     private val optionsRow = LinearLayout(context).apply {
         orientation = HORIZONTAL
@@ -650,19 +667,22 @@ class StepCardView(
         addView(btnRow)
         actionRow = btnRow
 
-        val footerRow = LinearLayout(context).apply {
+        val footer = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                 topMargin = (9 * density).toInt()
             }
         }
-        footerRow.addView(statusDotView)
-        footerRow.addView(statusLabel)
-        footerRow.addView(dotsRow)
-        footerRow.addView(langBadge)
-        footerRow.addView(moveCardButton)
-        addView(footerRow)
+        footer.addView(statusDotView)
+        footer.addView(statusLabel)
+        footer.addView(dotsRow)
+        // Phase 1b A4: no language pill on the card (the language lives in Settings).
+        langBadge.visibility = View.GONE
+        footer.addView(langBadge)
+        footer.addView(moveCardButton)
+        addView(footer)
+        footerRow = footer
 
         setOnClickListener { cardTapListener?.invoke() }
     }
@@ -769,9 +789,40 @@ class StepCardView(
         isClickable = !detached && cardTapListener != null
     }
 
+    /**
+     * Phase 1b A4: speaking is shown by the speaker icon beside the instruction pulsing slowly
+     * (under 2 Hz), not by "Speaking…" text. Static when animations are reduced.
+     */
+    private fun refreshSpeakerPulse() {
+        val icon = captionLabel.compoundDrawablesRelative.firstOrNull()?.mutate() ?: return
+        val animate = currentVoiceState == AssistantUiState.SPEAKING &&
+            !ai.saarthi.resolve.GuidanceConfig.reducedMotion && !isCompletionState
+        if (!animate) {
+            speakerPulse?.cancel()
+            speakerPulse = null
+            icon.alpha = 255
+            return
+        }
+        if (speakerPulse != null) return
+        speakerPulse = android.animation.ValueAnimator.ofInt(90, 255).apply {
+            duration = 600L
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            addUpdateListener { icon.alpha = it.animatedValue as Int }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        speakerPulse?.cancel()
+        speakerPulse = null
+        super.onDetachedFromWindow()
+    }
+
     fun setVoiceUiState(state: AssistantUiState, rmsLevel: Float = 0f) {
         currentVoiceState = state
         refreshFooterStatus()
+        refreshSpeakerPulse()
         if (!state.showsWaveform || state == AssistantUiState.SPEAKING) {
             waveformView.setMode(VoiceWaveformView.Mode.IDLE)
             waveformView.visibility = View.GONE
@@ -832,8 +883,11 @@ class StepCardView(
         langBadge.text = GuidedStrings.languageDisplayName(activeLanguage)
         captionLabel.text = if (isCompletion) captionText else CalloutText.shorten(captionText)
         captionLabel.contentDescription = captionText
+        captionLabel.maxLines = if (minimized && !isCompletion && !isHold) 1 else CAPTION_MAX_LINES
         SaarthiFonts.apply(captionLabel, bold = true)
-        if (!isCompletion && !whyText.isNullOrBlank()) {
+        // Phase 1b A4: the step indicator lives in the controls window while it is shown.
+        footerRow?.visibility = if (actionsDetached && !isCompletion && !isHold) View.GONE else View.VISIBLE
+        if (!isCompletion && !whyText.isNullOrBlank() && (detailExpanded || !actionsDetached)) {
             whyLabel.text = whyText
             SaarthiFonts.apply(whyLabel, bold = false)
             whyLabel.visibility = View.VISIBLE
@@ -879,8 +933,10 @@ class StepCardView(
         showAgainButton.visibility = View.GONE
         slowerButton.visibility = View.GONE
 
-        if (!noticeText.isNullOrBlank()) {
-            noticeLabel.text = noticeText
+        // Recovery / gesture notices always show; the teaching hint only once expanded.
+        val shownNotice = noticeText?.takeIf { it.isNotBlank() } ?: detailText?.takeIf { detailExpanded }
+        if (!shownNotice.isNullOrBlank()) {
+            noticeLabel.text = shownNotice
             SaarthiFonts.apply(noticeLabel, bold = true)
             noticeLabel.visibility = View.VISIBLE
         } else {
@@ -931,8 +987,9 @@ class StepCardView(
                 statusLabel.text = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
             }
             currentVoiceState == AssistantUiState.SPEAKING -> {
+                // Phase 1b A4: no "Speaking…" text; the speaker icon pulses instead.
                 statusDotBg.setColor(SaarthiOverlayTheme.STATUS_SPEAKING)
-                statusLabel.text = "${GuidedStrings.speakingStatus(activeLanguage)} · ${StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)}"
+                statusLabel.text = StepPill.label(activeLanguage, currentStepIdx, currentStepTotal, stepTotalKnown)
             }
             else -> {
                 statusDotBg.setColor(SaarthiOverlayTheme.STATUS_SUCCESS)
