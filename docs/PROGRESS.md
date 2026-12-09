@@ -1335,3 +1335,31 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Known limitations: brief overlay transparency during capture; at most 3 captures per step; OCR still absent (no verified engine), so what can be found is unchanged from Phase 4; cloud transmission still impossible.
 - Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
 - Commit: the commit that adds this entry ("overlay-free capture").
+
+---
+
+## Visual intelligence Phase 5 (part 1) — Evaluation tooling 5a, 5b, 5d (DONE in code and tests; no figures measured)
+- Date: 2026-12-09. Branch `voice-upgrade`, on top of `3ad7e01`. Started on the owner's instruction ("STAR IMPLEMENTING") after the master roadmap was shared.
+- Scope: tooling only. No production code changed; nothing new ships in the APK (all Kotlin is under `src/test`).
+- Not done, pending owner decisions (roadmap §5.5): 5c debug-only capture tool and stage timings (stores genuine screenshots in app-private storage); 5e offline OmniParser pre-labelling.
+- 5a — dataset protocol and manifest:
+  - `eval/perception/README.md`: consent, test accounts, exclusions, storage outside Git, labelling, review, deletion, reporting rules.
+  - `eval/perception/manifest.schema.json` (documentation) and `eval/perception/validate_manifest.py` (stdlib, enforcing).
+  - The validator refuses a GENUINE image inside the repository, a manifest with GENUINE items inside the repository, non-PNG images, and GENUINE items without a completed review. It prints item ids and rules only, never label text.
+  - `eval/perception/synthetic/manifest.json`: 2 SYNTHETIC items drawn in code (no image files).
+  - Tests: `backend/tests/eval_perception/test_validate_manifest.py` (15).
+- 5b — harness (`mobile/android/app/src/test/kotlin/ai/saarthi/perception/eval/`):
+  - `PerceptionMetrics`: one-to-one IoU matching (precision/recall), CER/WER over code points, grounding outcomes (correct, wrong highlight, missed, abstained correctly, false highlight) and rates, percentiles.
+  - `PerceptionEval`: reads a manifest, runs the production `HeuristicRegionProposer` with OCR absent (as on the phone), and writes `metrics.json`: region P/R overall, recall by kind and by accessibility node present/absent, JVM detector time. OCR CER/WER and grounding are written as NOT MEASURED.
+  - `PngImages`: PNG via reflection, because android.jar lacks `javax.imageio` at compile time.
+  - `PerceptionEvalTest`: the genuine run happens only when `SAARTHI_PERCEPTION_EVAL_DIR` names a folder outside the repository; `metrics.json` is written there. Synthetic and temporary-PNG tests always run.
+  - Tests: `PerceptionMetricsTest` (7), `PerceptionEvalTest` (5, of which 1 skipped without the variable).
+- 5d — docs: `docs/DEVICE_CHECKS.md` §8 D-39 … D-47; `docs/evals/PERCEPTION_EVAL.md` template, every cell NOT MEASURED.
+- Tests executed:
+  - Android `testDebugUnitTest`: 454 tests in 76 classes, 0 failures, 1 skipped (the genuine-data test; 12 new).
+  - Backend: `tests/eval_perception` 15 passed; `ruff` and `mypy` clean on the new Python. Full backend suite not re-run (no `app/` change).
+  - Flutter not re-run (no Dart change).
+  - `check_guide_only.sh`: OK. `check_secrets.sh`: OK.
+- No accuracy, latency, memory, battery or installed-size figure exists yet. They need the owner's genuine dataset and device time.
+- Open governance item, unchanged: voice provider change `APPROVAL NOT RECORDED`.
+- Commit: the commit that adds this entry ("phase 5 evaluation tooling").

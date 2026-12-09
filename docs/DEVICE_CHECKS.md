@@ -67,3 +67,19 @@ Every item here is **DONE-UNVERIFIED**: the code and its unit/widget tests pass,
 - [ ] **D-36 (U19c):** start "Bigger phone text". TalkBack reads the step, the instruction and where to tap ("… at the bottom right of the screen").
 - [ ] **D-37 (U8/U19c):** swipe to each control (Pause, Repeat, Slower, Help, Stop). Each is read in the chosen language. Swiping does not land on the dim layer.
 - [ ] **D-38 (U17b):** focus the orb. It reads "Saarthi. Double-tap to open Saarthi." In the actions menu, "Move to the other side" moves it across.
+
+## 8. Visual intelligence (Phases 4, 4.5 and 5)
+
+Target phones: Redmi Note 9 Pro Max, Android 12 (API 31, overlay-free capture path) and, if available, one Android 14+ phone (window capture path). Smart sight **on**, Cloud Vision **off**. Use test accounts only. Never run these on banking, payment, chat or password screens, except D-42, which uses a secure screen on purpose. Record each result with the phone, Android version and number of runs in `docs/evals/PERCEPTION_EVAL.md` §4.
+
+To reach the visual path, guide to a target whose accessibility node is missing or unlabelled, so the escalation ladder reaches its VISION rung.
+
+- [ ] **D-39 (4.5):** a VISION-rung screenshot contains no Saarthi pixels (no scrim, ring, card, controls or bubble). *Needs the Phase 5c debug capture tool, which is not approved yet. Until then: NOT MEASURED.*
+- [ ] **D-40 (4.5):** record the screen (`adb shell screenrecord /sdcard/d40.mp4`) through a VISION rung. Count the frames in which Saarthi's overlay is invisible. Note the duration in ms and whether an older person would notice it.
+- [ ] **D-41 (4.5):** tap Saarthi's Pause and Repeat buttons repeatedly while a capture runs. Note how many taps were lost. A lost tap must never trigger anything in the target app.
+- [ ] **D-42 (4):** with Smart sight on, reach the VISION rung on a screen that blocks screenshots (a test-account banking login, or any `FLAG_SECURE` screen). Guidance halts with the sensitive-screen message.
+- [ ] **D-43 (4.5):** stay on one step whose target is never found for 60 s while recording the screen. The overlay disappears at most 3 times for that step.
+- [ ] **D-44 (4):** while a visual highlight is shown, scroll the list, then rotate the phone. The highlight disappears at once each time. It is never drawn at the old position.
+- [ ] **D-45 (5):** memory and battery. Run `adb shell dumpsys batterystats --reset`, then a 10-minute guided session. Afterwards run `adb shell dumpsys meminfo ai.saarthi` (note TOTAL PSS) and `adb shell dumpsys batterystats ai.saarthi` (note estimated power use). Repeat with Smart sight off for comparison.
+- [ ] **D-46 (5):** installed size. Install the arm64 **release** APK, then open Settings → Apps → Saarthi → Storage. Note app size, data size and the APK file size.
+- [ ] **D-47 (4):** on an Android 8–10 phone (API 26–29), with Smart sight on, guide to an unlabelled target. The overlay never flickers, and guidance falls through to the existing honest-failure help.

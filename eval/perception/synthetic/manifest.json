@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "dataset_id": "synthetic-harness-v1",
+  "note": "SYNTHETIC frames drawn in code (SyntheticFrames.kt). They prove the harness runs; they are not accuracy evidence.",
+  "items": [
+    {
+      "id": "syn-screen-1",
+      "source": "SYNTHETIC",
+      "generator": "SyntheticFrames.screen",
+      "width": 540,
+      "height": 1200,
+      "languages": ["en"],
+      "categories": ["icon_only", "node_less"],
+      "text_lines": [],
+      "controls": [
+        {"id": "hamburger", "box": [20, 40, 68, 76], "kind": "ICON", "a11y_node": false, "label": null},
+        {"id": "button", "box": [120, 700, 420, 760], "kind": "BUTTON", "a11y_node": false, "label": null},
+        {"id": "icon", "box": [420, 1100, 480, 1160], "kind": "ICON", "a11y_node": false, "label": null}
+      ],
+      "target": {"label": "Menu", "control_id": "hamburger"}
+    },
+    {
+      "id": "syn-blank-1",
+      "source": "SYNTHETIC",
+      "generator": "SyntheticFrames.blank",
+      "width": 540,
+      "height": 1200,
+      "languages": ["en"],
+      "categories": [],
+      "text_lines": [],
+      "controls": [],
+      "target": null
+    }
+  ]
+}
