@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pytest
+
 from app.agent.schemas import AssistSpec
 from app.api.v1.sessions import _extract_step_target_label
 from app.db.database import get_session_factory

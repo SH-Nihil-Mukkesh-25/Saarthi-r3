@@ -45,9 +45,14 @@ class Settings(BaseSettings):
     elevenlabs_voice_en: str = "Xb7hH8MSUJpSbSDYk0k2"
     elevenlabs_voice_ta: str = "Xb7hH8MSUJpSbSDYk0k2"
     elevenlabs_voice_hi: str = "Xb7hH8MSUJpSbSDYk0k2"
+    # Speech-to-text (Sarvam primary, ElevenLabs fallback)
+    stt_provider_order: str = "sarvam,elevenlabs"
+    stt_timeout_seconds: float = 15.0
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_mode: str = "codemix"
+    elevenlabs_stt_model: str = "scribe_v1"
     # LLM provider & model tiers
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_stt_model: str = "whisper-large-v3-turbo"
     stt_max_audio_bytes: int = 4_000_000
     llm_fast_model: str = "openai/gpt-oss-20b"
     llm_reasoning_model: str = "openai/gpt-oss-120b"

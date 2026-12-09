@@ -40,10 +40,11 @@ class DemoStatus(BaseModel):
 async def demo_status() -> DemoStatus:
     settings = get_settings()
     key_set = bool((settings.groq_api_key or "").strip())
+    stt_set = bool(settings.sarvam_api_key or settings.elevenlabs_api_key)
     maps = [pkg for pkg in _KNOWN_APPS.values() if has_app_map(pkg)]
     return DemoStatus(
         llm_key_set=key_set,
-        speech_to_text=settings.groq_stt_model if key_set else "key not set",
+        speech_to_text=settings.stt_provider_order if stt_set else "key not set",
         app_maps=maps,
     )
 

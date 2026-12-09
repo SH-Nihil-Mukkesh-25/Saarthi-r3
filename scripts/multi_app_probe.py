@@ -143,6 +143,9 @@ def _detect_fallback(body: dict[str, Any], plan_layer: str) -> str:
 
 async def run_probe(*, live: bool, pause_s: float) -> dict[str, Any]:
     _bootstrap_env()
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy import select
+
     from app.core.config import get_settings
     from app.db.database import get_session_factory, init_db
     from app.db.models import LangGraphCheckpoint, NavAppRow
@@ -152,8 +155,6 @@ async def run_probe(*, live: bool, pause_s: float) -> dict[str, Any]:
     from app.nav.importer import import_all_recipes
     from app.nav.seed_importer import import_kb_seed
     from app.recipes.loader import load_all_recipes
-    from httpx import ASGITransport, AsyncClient
-    from sqlalchemy import select
 
     class _Spy:
         def __init__(self, force_stages: set[str]) -> None:
@@ -308,11 +309,11 @@ async def run_probe(*, live: bool, pause_s: float) -> dict[str, Any]:
             wispr_live = bool(wispr_key) and wispr_key != "dev-placeholder"
             wispr_resp = await ac.post("/v1/voice/token", headers=headers)
             speech: dict[str, Any] = {
-                "mobile_wired_path": "VoiceClipRecorder.kt -> /v1/voice/transcribe -> groq_stt.py",
+                "mobile_wired_path": "VoiceClipRecorder.kt -> /v1/voice/transcribe -> voice/stt.py",
                 "unused_ws_path": "WisprStreamer.kt -> /v1/voice/token (WISPR_ORG_KEY unset)"
                 if not wispr_live
                 else "Wispr configured",
-                "live_stt_provider": f"groq:{settings.groq_stt_model}",
+                "live_stt_provider": settings.stt_provider_order,
                 "wispr_org_key_configured": wispr_live,
                 "wispr_token_endpoint_status": wispr_resp.status_code,
                 "stt_probe_status": "skipped",

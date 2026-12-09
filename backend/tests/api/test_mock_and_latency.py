@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import app.core.config as app_config
 from app.agent.prompts.messages import get_message
 from app.core.latency import record_stage_latency
-from app.integrations.groq_stt import transcribe_wav
+from app.integrations.voice.stt import transcribe_wav
 from app.llm.factory import get_llm_client, set_llm_client
 from app.llm.stub import StubGroqClient
 from app.main import app

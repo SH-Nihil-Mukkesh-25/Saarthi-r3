@@ -5,6 +5,7 @@ import json
 from unittest.mock import patch
 
 import pytest
+
 from app.agent.nodes.live_agent import _build_live_prompt, get_live_agent_cache, live_agent_node
 from app.agent.nodes.safety import safety_node
 from app.agent.schemas import ScreenSnapshot

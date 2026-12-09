@@ -1,4 +1,5 @@
 """Voice token minting endpoint with per-install daily rate limits."""
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -18,7 +19,6 @@ from app.core.errors import rate_limited, upstream_unavailable
 from app.core.logging import get_logger
 from app.db.database import get_db
 from app.db.models import UsageVoice
-from app.integrations.groq_stt import SttUnavailableError, transcribe_wav
 from app.integrations.voice.providers import SAMPLE_RATE, TtsProviderError
 from app.integrations.voice.service import (
     TtsMeta,
@@ -26,6 +26,7 @@ from app.integrations.voice.service import (
     ack_text,
     get_tts_service,
 )
+from app.integrations.voice.stt import SttUnavailableError, transcribe_wav
 from app.integrations.wispr import mint_client_token
 
 router = APIRouter(prefix="/voice", tags=["voice"])
@@ -52,9 +53,7 @@ async def mint_voice_token(
     )
     usage = result.scalar_one_or_none()
     if usage is None:
-        usage = UsageVoice(
-            install_id=install_id, day=today, seconds=0, utterances=0, token_mints=0
-        )
+        usage = UsageVoice(install_id=install_id, day=today, seconds=0, utterances=0, token_mints=0)
         db.add(usage)
 
     if usage.token_mints >= settings.wispr_daily_mint_cap:
@@ -81,11 +80,7 @@ async def mint_voice_token(
 
     return VoiceToken(
         provider="wispr",
-        ws_url=str(
-            wispr_data.get(
-                "ws_url", "wss://platform-api.wisprflow.ai/api/v1/dash/ws"
-            )
-        ),
+        ws_url=str(wispr_data.get("ws_url", "wss://platform-api.wisprflow.ai/api/v1/dash/ws")),
         token=str(wispr_data["token"]),
         expires_at=str(wispr_data.get("expires_at", default_exp)),
         languages=["ta", "hi", "en"],
@@ -162,8 +157,11 @@ async def _pcm_response(text: str, language: str, rate: float | None) -> Streami
     return StreamingResponse(
         body(),
         media_type=_PCM_MEDIA_TYPE,
-        headers={"X-Tts-Cache-Key": meta.key, "X-Tts-Provider": meta.provider,
-                 "X-Tts-Cached": str(meta.cached).lower()},
+        headers={
+            "X-Tts-Cache-Key": meta.key,
+            "X-Tts-Provider": meta.provider,
+            "X-Tts-Cached": str(meta.cached).lower(),
+        },
     )
 
 
@@ -212,8 +210,8 @@ async def transcribe_voice(
     language: str | None = None,
 ) -> TranscribeResponse:
     """
-    Speech-to-text via Groq Whisper. Body: raw WAV bytes (16 kHz mono PCM16).
-    Audio is forwarded to Groq and never stored by Saarthi.
+    Speech-to-text via Sarvam (ElevenLabs fallback). Body: raw WAV bytes (16 kHz mono PCM16).
+    Audio is forwarded to the provider and never stored by Saarthi.
     """
     settings = get_settings()
     audio = await request.body()
@@ -226,6 +224,10 @@ async def transcribe_voice(
     except SttUnavailableError as exc:
         raise upstream_unavailable("Speech-to-text unavailable") from exc
     seconds = (len(audio) - _WAV_HEADER_BYTES) / _PCM16_MONO_16K_BYTES_PER_S
-    log.info("voice_transcribed", install_id=install_id, seconds=round(seconds, 1),
-             chars=len(result.text))
+    log.info(
+        "voice_transcribed",
+        install_id=install_id,
+        seconds=round(seconds, 1),
+        chars=len(result.text),
+    )
     return TranscribeResponse(text=result.text, language=result.language)

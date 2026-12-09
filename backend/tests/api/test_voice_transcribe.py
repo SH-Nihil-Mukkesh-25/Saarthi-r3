@@ -1,4 +1,4 @@
-"""POST /v1/voice/transcribe: Groq Whisper STT proxy."""
+"""POST /v1/voice/transcribe: Sarvam / ElevenLabs STT proxy."""
 from __future__ import annotations
 
 import struct
@@ -8,7 +8,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.db.database import init_db
-from app.integrations.groq_stt import SttUnavailableError, Transcript
+from app.integrations.voice.stt import SttUnavailableError, Transcript
 from app.main import app
 
 

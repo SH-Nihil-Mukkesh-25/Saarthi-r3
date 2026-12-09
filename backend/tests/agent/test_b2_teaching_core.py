@@ -4,6 +4,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
+
 from app.agent.nodes.live_agent import get_live_agent_cache, live_agent_node
 from app.agent.prompts.teaching import synthesize_why_text
 from app.agent.schemas import GuideStepDirective, PostconditionPackage, StepSpec, TargetSpec
