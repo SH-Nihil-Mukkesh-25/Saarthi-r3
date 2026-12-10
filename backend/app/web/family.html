@@ -31,6 +31,11 @@
     </div>
     <p id="pokeStatus" style="margin:10px 0 0;color:var(--ok);font-weight:600;"></p>
   </div>
+  <div class="card" id="alerts">
+    <h3 style="margin-top:0;">Safety alerts</h3>
+    <div id="highBanner" role="alert" hidden style="background:#B91C1C;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:10px;"></div>
+    <ul id="alertList" style="margin:0;padding-left:20px;"><li>Connect with the pairing code to see alerts.</li></ul>
+  </div>
   <div class="card">
     <h3 style="margin-top:0;">Medicine Dose Rings &amp; Check-Ins</h3>
     <ul id="doses" style="margin:0;padding-left:20px;">
@@ -74,10 +79,110 @@ async function claimCode() {
   const fam = document.getElementById('famId').value.trim();
   const code = document.getElementById('pairCode').value.trim();
   const r = await fetch('/v1/family/pair/claim', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ family_id: fam, pairing_code: code, caregiver_name: 'Karthik' }) });
-  if (r.ok) { const j = await r.json(); activeFam = j.family_id; activeToken = j.caregiver_token; document.getElementById('pairMsg').textContent = 'Connected without password!'; refreshDay(); }
+  if (r.ok) { const j = await r.json(); activeFam = j.family_id; activeToken = j.caregiver_token; document.getElementById('pairMsg').textContent = 'Connected without password!'; refreshDay(); startAlerts(); }
   else { document.getElementById('pairMsg').textContent = 'Could not verify code.'; }
 }
 refreshDay();
+
+// --- safety alerts ---
+// Events carry a template key and closed params only: never message text. Rendered as text only.
+const SCAM_TEXT = {
+  otp: 'a message asking for an OTP',
+  kyc: 'a fake KYC or account-block message',
+  prize: 'a fake prize or lottery message',
+  digital_arrest: 'a fake police or "digital arrest" threat',
+  remote_access: 'a request to install a screen-sharing app',
+  upi_collect: 'a request to enter a UPI PIN',
+  phishing_link: 'an unsafe link',
+};
+const SOURCE_TEXT = { sms: 'SMS', whatsapp: 'WhatsApp', share: 'a shared message', screen: 'the screen', call: 'a call' };
+let alertsAbort = null;
+
+function alertText(ev) {
+  const p = ev.params || {};
+  const what = SCAM_TEXT[p.scam_type] || 'a suspicious message';
+  const where = SOURCE_TEXT[p.source] ? ` (${SOURCE_TEXT[p.source]})` : '';
+  if (ev.kind === 'scam_high') return `Urgent: Saarthi stopped ${what}${where} during a call or screen-sharing. Please call now.`;
+  if (ev.kind === 'scam_flagged') return `Saarthi warned about ${what}${where}.`;
+  return `Update: ${ev.kind.replace(/_/g, ' ')}`;
+}
+
+function addAlert(ev, atTop) {
+  const list = document.getElementById('alertList');
+  if (list.dataset.empty !== 'no') { list.replaceChildren(); list.dataset.empty = 'no'; }
+  const li = document.createElement('li');
+  const when = new Date(ev.ts);
+  li.textContent = `${isNaN(when) ? '' : when.toLocaleString() + ' — '}${alertText(ev)}`;
+  if (ev.severity === 'high') li.style.fontWeight = '700';
+  if (atTop) list.prepend(li); else list.append(li);
+  if (atTop && ev.severity === 'high') showHigh(ev);
+}
+
+function showHigh(ev) {
+  const b = document.getElementById('highBanner');
+  b.textContent = alertText(ev);
+  b.hidden = false;
+  alertSound();
+}
+
+// Sound hook for high alerts: a short beep (no audio file) and vibration where supported.
+function alertSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = 880;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+  } catch (e) { /* audio blocked until the page is clicked */ }
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+
+async function loadAlerts() {
+  const r = await fetch(`/v1/family/${activeFam}/events?limit=20`, { headers: { 'X-Caregiver-Token': activeToken } });
+  if (!r.ok) return;
+  const d = await r.json();
+  const events = Array.isArray(d) ? d : (d.events || []);
+  const list = document.getElementById('alertList');
+  list.replaceChildren();
+  list.dataset.empty = 'no';
+  if (!events.length) { const li = document.createElement('li'); li.textContent = 'No alerts yet.'; list.append(li); list.dataset.empty = 'yes'; }
+  events.forEach(ev => addAlert(ev, false));
+}
+
+// The browser's built-in SSE client cannot send the caregiver header, so read the stream with fetch.
+async function streamAlerts() {
+  if (alertsAbort) alertsAbort.abort();
+  alertsAbort = new AbortController();
+  try {
+    const r = await fetch(`/v1/family/${activeFam}/stream`, { headers: { 'X-Caregiver-Token': activeToken }, signal: alertsAbort.signal });
+    if (!r.ok || !r.body) throw new Error('stream');
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const frame = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        const data = frame.split('\n').filter(l => l.startsWith('data: ')).map(l => l.slice(6)).join('\n');
+        if (data) { try { addAlert(JSON.parse(data), true); } catch (e) { /* skip bad frame */ } }
+      }
+    }
+  } catch (e) {
+    if (alertsAbort.signal.aborted) return;
+  }
+  setTimeout(streamAlerts, 5000);
+}
+
+function startAlerts() {
+  if (!activeToken) return;
+  loadAlerts();
+  streamAlerts();
+}
 </script>
 </body>
 </html>
