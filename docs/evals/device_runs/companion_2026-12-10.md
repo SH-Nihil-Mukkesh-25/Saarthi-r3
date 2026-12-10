@@ -27,10 +27,37 @@ Notes:
 - `am start -W` TotalTime: 250–380 ms warm, 1113 ms on one cold start.
 - In every case the result was already on screen at the first `uiautomator dump`. Launch to result was at most 3.6 s, and most of that is the dump itself. This is an upper bound, not the tier-1 latency.
 
+## S7 consent on device
+
+- The Settings tab shows "Warn me about scam messages", OFF by default (`checked="false"`).
+- Tapping it shows the vetted `consent.scam_read_messages.disclosure` line (`s7_disclosure.png`).
+- After "Yes, turn on", the switch is `checked="true"` and the phone stores `scam_read_messages = 1|<ms>|settings`.
+- Result: PASS.
+
+## S5 and S9 notification banner (real SMS from a second phone)
+
+- **Setup:**
+  - Saarthi accessibility service bound, with `TYPE_NOTIFICATION_STATE_CHANGED` in its event types.
+  - Default SMS app: `com.google.android.apps.messaging`.
+- **Message:** "Dear customer, your KYC has expired. Your account will be blocked today. Update now." (synthetic).
+- **Result:**
+  - An orange WARN banner appeared over the home screen: "Possible scam", the `scam.warn.kyc` line, "Helpline 1930" and "I understand" (`s9_banner_kyc.png`).
+  - "Call family" did not show because no family is linked.
+- **Speech:** Saarthi requested audio focus (`USAGE_ASSISTANCE_ACCESSIBILITY`, `CONTENT_TYPE_SPEECH`) at 10:42:01.9 and released it at 10:42:15.2. The line was spoken; its audio was not recorded.
+- **Dismiss:** after "I understand", no accessibility overlay windows remain.
+- **No text in logs:** `adb logcat -d` holds 0 lines with the message text. The crash buffer is empty.
+
+## S11 latency (notification to banner): upper bound only
+
+- Notification `when` = 1796879519130. Banner window first seen = 1796879521610.
+- Delta: **≤ 2.48 s** (1 s polling plus `dumpsys` time).
+- This SMS was decided by tier 1, so no tier-2 call was involved. Tier-2 latency on the device is NOT MEASURED.
+
 ## Not run on this device
 
-- **S5/S9 notification banner:** needs Saarthi's accessibility service re-enabled after the reinstall, "Warn me about scam messages" turned on, and a real SMS or WhatsApp message from another phone.
-- **SCAM_HIGH:** scam message plus a call or a remote-access app.
-- **J1–J3:** must be re-run on the Redmi (MIUI journeys).
+- SCAM_HIGH (scam message during a call or with a remote-access app open).
+- The 1-hour de-dup check.
+- A WhatsApp message.
+- J1–J3: must be re-run on the Redmi (MIUI journeys).
 
-Privacy: the screenshots are cropped below the status bar. The dialer capture is cropped to the number field, and its UI dump was deleted because it held a call-log suggestion from the tester's phone.
+Privacy: the screenshots are cropped below the status bar. The banner capture is cropped to the banner. The dialer capture is cropped to the number field. The raw notification dump was deleted after reading only the post time, and its UI dump was deleted because it held a call-log suggestion from the tester's phone.
