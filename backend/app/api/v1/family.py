@@ -259,6 +259,7 @@ async def revoke_pairing(
         row.caregiver_relation = None
         row.caregiver_lang = None
         row.connected_notice_pending = False
+        row.pending_contact_number = None
         await db.execute(
             delete(FamilyReminderRow).where(FamilyReminderRow.family_id == row.family_id)
         )
@@ -472,5 +473,9 @@ async def poll_pending_poke(
         # One-shot: the phone speaks "<name> is now connected" once.
         out["connected"] = {"name": row.caregiver_name, "relation": row.caregiver_relation}
         row.connected_notice_pending = False
+    if row.pending_contact_number:
+        # Relay only: the phone saves it on-device (memory_save) and the server forgets it.
+        out["contact_number"] = row.pending_contact_number
+        row.pending_contact_number = None
     await db.commit()
     return out

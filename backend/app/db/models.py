@@ -689,6 +689,8 @@ class FamilyHouseholdRow(Base):
     caregiver_lang: Mapped[str | None] = mapped_column(String(4), nullable=True)
     # True until the phone has polled once after the caregiver finished pairing.
     connected_notice_pending: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Memory M1.3: the family member's own number, held only until the phone polls once.
+    pending_contact_number: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

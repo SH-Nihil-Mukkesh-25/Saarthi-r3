@@ -106,6 +106,13 @@
       <p id="taskMsg" class="muted" role="status"></p>
       <ul id="taskList" style="margin:0;padding-left:20px;"></ul>
     </section>
+    <section class="card" id="numberCard">
+      <h3 style="margin-top:0;">Your phone number</h3>
+      <p class="muted" style="margin-top:0;">So "call my son" can open the dialer for you. It is sent to the phone once and kept only there, if your parent turned on memory. We do not keep it.</p>
+      <input id="contactNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" aria-label="Your phone number" placeholder="+91 98765 43210">
+      <button id="numberSend" type="button">Send to phone</button>
+      <p id="numberMsg" class="muted" role="status"></p>
+    </section>
     <section class="card">
       <h3 style="margin-top:0;">Medicine</h3>
       <ul id="doses" style="margin:0;padding-left:20px;"></ul>
@@ -239,6 +246,18 @@ async function sendTask() {
   if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
   msg.textContent = r.ok ? 'Sent. Saarthi will ask your parent.' : 'Could not send. Please try again.';
   refreshTasks();
+}
+
+// --- contact number (Memory M1.3): relayed once to the phone, never kept here ---
+async function sendNumber() {
+  const box = document.getElementById('contactNumber');
+  const msg = document.getElementById('numberMsg');
+  const phone = box.value.trim();
+  if (!/^\+?[0-9][0-9 -]{5,18}$/.test(phone)) { msg.textContent = 'Please type digits only, with + and country code if you like.'; return; }
+  const r = await fetch(`/v1/family/${activeFam}/contact-number`, { method: 'POST', headers: cgHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ phone }) });
+  if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
+  box.value = '';
+  msg.textContent = r.ok ? 'Sent. The phone picks it up next time Saarthi is open.' : 'Could not send. Please check the number.';
 }
 
 // --- ask about the day (L9): template answer + the event rows it used ---
@@ -502,6 +521,7 @@ document.getElementById('profileForm').addEventListener('submit', saveProfile);
 document.getElementById('remindBtn').addEventListener('click', sendPoke);
 document.getElementById('soundBtn').addEventListener('click', unlockSound);
 document.getElementById('taskSend').addEventListener('click', sendTask);
+document.getElementById('numberSend').addEventListener('click', sendNumber);
 document.getElementById('askForm').addEventListener('submit', askDay);
 document.getElementById('bannerClose').addEventListener('click', () => { document.getElementById('highBanner').hidden = true; });
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
@@ -42,6 +43,21 @@ class ProfileIn(BaseModel):
         if not value or contains_sensitive(value) or any(ch.isdigit() for ch in value):
             raise ValueError("display name must be a name")
         return value
+
+
+_PHONE_RE = re.compile(r"^\+?[0-9]{6,15}$")
+
+
+class ContactNumberIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=24)
+
+    @field_validator("phone")
+    @classmethod
+    def _is_phone_number(cls, value: str) -> str:
+        compact = re.sub(r"[\s-]", "", value)
+        if not _PHONE_RE.fullmatch(compact):
+            raise ValueError("phone must be digits with an optional leading +")
+        return compact
 
 
 class ProfileOut(BaseModel):
@@ -177,3 +193,21 @@ async def ask_about_day(
     return await answer_question(
         db, row.family_id, body.question.strip(), body.lang or row.caregiver_lang or "en"
     )
+
+
+@router.post("/{family_id}/contact-number")
+async def send_contact_number(
+    family_id: str,
+    body: ContactNumberIn,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, bool]:
+    """Memory M1.3: queue the family member's own number for the phone's next poll.
+
+    The server is a relay only: the poll hands the number over once and clears it, and no
+    event or log line carries it. The phone keeps it on-device only when memory_save is ON.
+    """
+    row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
+    row.pending_contact_number = body.phone
+    await db.commit()
+    return {"queued": True}
