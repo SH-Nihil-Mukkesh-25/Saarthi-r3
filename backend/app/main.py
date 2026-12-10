@@ -24,6 +24,7 @@ from app.api.v1 import (
     vision,
     voice,
 )
+from app.companion.scam import router as scam_router
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.logging import configure_logging, get_logger
@@ -133,6 +134,7 @@ def create_app() -> FastAPI:
     app.include_router(family.router, prefix="/v1")
     app.include_router(family.page_router)
     app.include_router(companion_events.router, prefix="/v1")
+    app.include_router(scam_router.router, prefix="/v1")
     app.include_router(demo.router, prefix="/v1")
     app.include_router(demo.page_router)
 

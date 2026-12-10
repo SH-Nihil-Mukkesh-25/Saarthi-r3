@@ -110,6 +110,8 @@ class Settings(BaseSettings):
     vision_daily_per_install: int = 20
     vision_per_task: int = 3
     vision_daily_global: int = 2000
+    # Scam Shield tier 2 (Groq fast tier) calls per install per IST day.
+    scam_tier2_daily_per_install: int = 30
     vision_max_image_long_edge_px: int = 768
     vision_max_image_bytes: int = 300_000
     vision_timeout_seconds: float = 6.0
