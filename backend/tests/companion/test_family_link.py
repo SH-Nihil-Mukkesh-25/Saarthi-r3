@@ -148,3 +148,73 @@ def test_page_has_no_hardcoded_people_names() -> None:
     html = _page()
     for name in ("Karthik", "Meena", "Sundar", "Ravi", "Amma"):
         assert name not in html, name
+
+
+# ---- L6: revoke purges and ends access -------------------------------------------------
+
+
+def test_revoke_purges_household_rows_and_invalidates_token() -> None:
+    import asyncio
+    import uuid
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from app.db.database import get_session_factory
+    from app.db.models import FamilyHouseholdRow, FamilyReminderRow, SafetyEventRow
+
+    with TestClient(app) as client:
+        device = _register(client)
+        created = _create(client, device)
+        claimed = _claim_by_code(client, created["pairing_code"])
+        fam = claimed["family_id"]
+        cg = {"X-Caregiver-Token": claimed["caregiver_token"]}
+        client.post(
+            f"/v1/family/{fam}/profile",
+            headers=cg,
+            json={"display_name": "Kavya", "relation": "daughter", "language": "en"},
+        )
+        client.post(
+            "/v1/family/reminders/outcome",
+            headers=device,
+            json={"label": "BP tablet", "scheduled_hhmm": "08:00", "status": "taken"},
+        )
+        client.post(
+            f"/v1/family/{fam}/events",
+            headers=device,
+            json={
+                "id": str(uuid.uuid4()),
+                "ts": datetime.now(UTC).isoformat(),
+                "kind": "dose_taken",
+                "severity": "info",
+                "summary_key": "medicine.dose.taken",
+                "params": {"label": "BP tablet"},
+            },
+        )
+        assert client.post("/v1/family/pair/revoke", headers=device).status_code == 200
+
+        for path in ("day", "brief", "events", "skills", "stream"):
+            assert client.get(f"/v1/family/{fam}/{path}", headers=cg).status_code == 403, path
+
+        async def counts() -> tuple[int, int, FamilyHouseholdRow | None]:
+            async with get_session_factory()() as db:
+                ev = (
+                    await db.execute(
+                        select(func.count()).where(SafetyEventRow.household_id == fam)
+                    )
+                ).scalar_one()
+                rem = (
+                    await db.execute(
+                        select(func.count()).where(FamilyReminderRow.family_id == fam)
+                    )
+                ).scalar_one()
+                row = await db.get(FamilyHouseholdRow, fam)
+                return ev, rem, row
+
+        ev, rem, row = asyncio.run(counts())
+        assert (ev, rem) == (0, 0)
+        assert row is not None
+        assert row.caregiver_token_hash is None
+        assert row.caregiver_name is None
+        assert row.caregiver_relation is None
+        assert row.caregiver_lang is None

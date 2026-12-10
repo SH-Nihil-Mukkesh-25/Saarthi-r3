@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../companion/family/family_pair_screen.dart';
+import '../../companion/family/sharing_control.dart';
 import '../../companion/scam_shield_settings.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
@@ -462,6 +463,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ),
                 value: _familyStatusConsent,
                 onChanged: (v) async {
+                  if (!v) {
+                    // Turning off is "stop sharing": confirm, then purge on the server (L6).
+                    final done = await liveSharingControl(context).stopSharing(source: 'settings');
+                    if (done == null || !mounted) return;
+                    setState(() => _familyStatusConsent = false);
+                    return;
+                  }
                   await _medStore.setFamilyConsent(v);
                   if (!mounted) return;
                   setState(() => _familyStatusConsent = v);

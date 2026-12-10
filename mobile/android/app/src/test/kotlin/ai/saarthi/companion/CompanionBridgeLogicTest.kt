@@ -23,7 +23,8 @@ class CompanionBridgeLogicTest {
         "ta" to mapOf("consent.scam_read_messages.disclosure" to TemplateLines.Entry("ஆம் என்று சொல்லுங்கள்.", "NEEDS NATIVE REVIEW")),
     ))
     private var family: Triple<String?, String?, String?>? = null
-    private val logic = CompanionBridgeLogic(consent, lines) { id, name, phone -> family = Triple(id, name, phone) }
+    private var cleared = false
+    private val logic = CompanionBridgeLogic(consent, lines, { id, name, phone -> family = Triple(id, name, phone) }) { cleared = true }
 
     @Test
     fun everyConsentStartsOff() {
@@ -70,5 +71,11 @@ class CompanionBridgeLogicTest {
             logic.handle("getLine", mapOf("key" to "family.connected", "lang" to "ta", "vars" to mapOf("family" to "Kavya", "n" to 3))),
         )
         assertNull(logic.handle("getLine", mapOf("key" to "no.such.line", "lang" to "en")))
+    }
+
+    @Test
+    fun clearFamilyLinkForgetsTheFamily() {
+        assertEquals(true, logic.handle("clearFamilyLink", emptyMap()))
+        assertTrue(cleared)
     }
 }

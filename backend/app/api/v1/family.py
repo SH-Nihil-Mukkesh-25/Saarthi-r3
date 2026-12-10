@@ -253,6 +253,11 @@ async def revoke_pairing(
         row.caregiver_token_hash = None
         row.pairing_code = None
         row.pending_poke_label = None
+        # The family member's own details go too; only the bare household row remains.
+        row.caregiver_name = None
+        row.caregiver_relation = None
+        row.caregiver_lang = None
+        row.connected_notice_pending = False
         await db.execute(
             delete(FamilyReminderRow).where(FamilyReminderRow.family_id == row.family_id)
         )

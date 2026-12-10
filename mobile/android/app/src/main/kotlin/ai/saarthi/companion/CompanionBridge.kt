@@ -12,6 +12,7 @@ class CompanionBridgeLogic(
     private val consent: ConsentStore,
     private val lines: TemplateLines,
     private val setFamily: (familyId: String?, name: String?, phone: String?) -> Unit,
+    private val clearFamily: () -> Unit = {},
 ) {
     fun handle(method: String, args: Map<String, Any?>): Any? = when (method) {
         "getConsents" -> ConsentKey.values().associate { it.wire to consent.isOn(it) }
@@ -25,6 +26,10 @@ class CompanionBridgeLogic(
             (args["vars"] as? Map<*, *>).orEmpty().entries
                 .mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
         ).takeIf { it.isNotEmpty() }
+        "clearFamilyLink" -> {
+            clearFamily()
+            true
+        }
         "setFamilyLink" -> {
             setFamily(args["familyId"] as? String, args["name"] as? String, args["phone"] as? String)
             true
@@ -51,11 +56,16 @@ object CompanionBridge {
 
     fun register(engine: FlutterEngine, context: Context) {
         val app = context.applicationContext
-        val logic = CompanionBridgeLogic(ConsentStore.get(app), TemplateLines.get(app)) { id, name, phone ->
-            // A null field keeps what the phone already has; revoke clears everything.
-            val link = PrefsFamilyLink.get(app)
-            link.set(id ?: link.familyId(), name ?: link.familyName(), phone ?: link.familyPhone())
-        }
+        val link = PrefsFamilyLink.get(app)
+        val logic = CompanionBridgeLogic(
+            ConsentStore.get(app),
+            TemplateLines.get(app),
+            // A null field keeps what the phone already has; clearFamilyLink forgets everything.
+            setFamily = { id, name, phone ->
+                link.set(id ?: link.familyId(), name ?: link.familyName(), phone ?: link.familyPhone())
+            },
+            clearFamily = { link.clear() },
+        )
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             @Suppress("UNCHECKED_CAST")
             val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()

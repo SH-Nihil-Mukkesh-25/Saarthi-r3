@@ -63,6 +63,17 @@ class CompanionBridge {
     }
   }
 
+  /// Forgets the paired family on the phone (id, name, number).
+  static Future<void> clearFamilyLink() async {
+    try {
+      await channel.invokeMethod<bool>('clearFamilyLink');
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// The vetted disclosure line for [key] in [lang], from the phone's TemplateLines.
   static Future<String?> getDisclosure(String key, String lang) async {
     try {

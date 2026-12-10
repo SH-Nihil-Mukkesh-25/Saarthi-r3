@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../companion/family/sharing_control.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/design_tokens.dart';
@@ -217,6 +218,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // ("show me again", "repeat", "back", "stop"). Handled ones never reach the backend.
     if (text.split(RegExp(r'\s+')).length <= _maxCommandWords &&
         await SaarthiBridge.handleVoiceCommand(text)) {
+      return;
+    }
+
+    // Family Link L6: "stop sharing with my family" is handled on the phone, never sent.
+    if (SharingControl.isStopSharingRequest(text)) {
+      setState(() => _messages.add(ChatMessage(isUser: true, text: text)));
+      final purged = await liveSharingControl(context).stopSharing(source: 'voice');
+      if (!mounted) return;
+      setState(() => _messages.add(ChatMessage(
+            isUser: false,
+            text: purged == null
+                ? pickLang(lang, en: 'Okay, sharing stays on.', ta: 'சரி, பகிர்வு தொடரும்.', hi: 'ठीक है, साझा करना चालू रहेगा।')
+                : pickLang(lang, en: 'Sharing with family is off.', ta: 'குடும்பப் பகிர்வு நிறுத்தப்பட்டது.', hi: 'परिवार के साथ साझा करना बंद है।'),
+          )));
       return;
     }
 
