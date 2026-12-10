@@ -108,7 +108,7 @@ Real dependencies behind the edges:
 | A27 | Camera "what is this?" | ADAPT | NOT IMPLEMENTED | `K/companion/ConsentStore.kt` has the `camera_reading` key only | "Read This" (Companion 06) behind `camera_reading` and `read_explain_cloud`. | 9 |
 | A28 | Uber booking | ADAPT | NOT IMPLEMENTED | none | Guided ride lesson sent as a family lesson; she taps Book. No booking, no OTP reading. | 9 |
 | A29 | Medicine reminder, spoken with a card | REUSE | DONE-UNVERIFIED | `K/companion/med/ReminderEngine.kt`, `MedReminderActivity.kt`, `ReminderNotifier.kt`; `ReminderEngineTest` | On-phone engine; works with no connection. Alarm delivery on MIUI/Samsung NOT MEASURED. | 1 |
-| A30 | "Taken" by voice | IMPLEMENT | DONE-UNVERIFIED | `K/companion/med/MedQuestionRouter.kt` (`TAKEN`), `MedBridge.kt`; tests `saidTakenWhileADoseIsOpenMarksThatDose`, `saidTakenWithTwoOpenDosesMarksOnlyTheNamedOneOrAsksWhich`, `negationsQuestionsAndClosedDosesNeverMarkTaken`, `routeTakenClosesTheOpenDoseAndSendsTheTakenEvent`, Dart `med_intercept_test` (`72d47ee`) | Only while a dose is open; never on negation or a question; one fitting dose, or it asks which. | 1 |
+| A30 | "Taken" by voice | IMPLEMENT | DONE-UNVERIFIED | `K/companion/med/MedQuestionRouter.kt` (`TAKEN`), `MedBridge.kt`; tests `saidTakenWhileADoseIsOpenMarksThatDose`, `saidTakenWithTwoOpenDosesMarksOnlyTheNamedOneOrAsksWhich`, `negationsQuestionsAndClosedDosesNeverMarkTaken`, `routeTakenClosesTheOpenDoseAndSendsTheTakenEvent`, Dart `med_intercept_test` (`72d47ee`) | Only for a plain first-person claim about now while a dose is open: never on negation, a question, a rule, another time or another person; "another/again" is declined; a named medicine that is not open is never closed; the bridge confirms only what the engine closed (`2464f32`, after review). Gap: with several open doses the status line names only the latest. | 1 |
 | A31 | Snooze | REUSE | DONE-UNVERIFIED | `ReminderEngine.later` (15 min, max 2) | Maga has none. | 1 |
 | A32 | Missed-dose escalation | REUSE | DONE-UNVERIFIED | `ReminderEngine` (repeat ×3, missed at T+40), `MedEvents.kt`, event outbox | No WebSocket dependency. Phone-off limit documented (no server watchdog, owner decision 7). | 1 |
 | A33 | Scam warning spoken, family alerted | REUSE | DONE-UNVERIFIED | `K/companion/scam/ScamShield.kt`, `ScamBannerOverlay.kt` | Speech and banner COMPLETE (S9, Samsung); the family event (S10) was not run on a device. | 5 |
@@ -230,7 +230,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E17 | Telegram alerts | DEFER | BLOCKED | none | Owner decision on a third-party channel; Web Push (L10) is the alternative. | 2 |
 | E18 | Demo and presentation mode | IMPROVE | DONE-UNVERIFIED | phone `demo` build type; dashboard demo household hardcoded in `family.py` | — | 2 |
 | E19 | Onboarding ticks | IMPLEMENT | NOT IMPLEMENTED | none | Needs B22. | 2 |
-| E20 | Remind now | REUSE | DONE-UNVERIFIED | `POST /v1/family/{id}/remind-now`, poke via `/v1/family/poke/poll`, `#remindBtn` | Check in Phase 1 that the poke uses the native card, not the old Dart reminder. | 1 |
+| E20 | Remind now | IMPROVE | DONE-UNVERIFIED | `POST /v1/family/{id}/remind-now`, `/v1/family/poke/poll`, `L/companion/family/family_poller.dart`; tests `remind now from the family is spoken with the cleaned label (E20)`, `a blank remind-now label says nothing` | Was BROKEN: the server cleared the poke on poll and no phone code read it, so every press was lost. Fixed in `621f854`: the phone speaks `family.remind_now` with the family's label. Gaps: only while the app is open (15 s poll); no card. | 1 |
 | E21 | Context X-ray page | EXCLUDE | EXCLUDED | none | Memory stays on the phone; C13 is her view. | — |
 | E22 | Nudges with evidence | IMPLEMENT | NOT IMPLEMENTED | none | Same as B21. | 2 |
 | E23 | Parent switcher | IMPLEMENT | NOT IMPLEMENTED | one household per token | Needs B31. | 2 |
@@ -255,8 +255,8 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Class | Count |
 |---|---:|
-| REUSE | 47 |
-| IMPROVE | 23 |
+| REUSE | 46 |
+| IMPROVE | 24 |
 | IMPLEMENT | 17 |
 | ADAPT | 26 |
 | DEFER | 14 |
@@ -278,7 +278,9 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
-| 2026-12-10 | Phase 0 commit | F01, F02, F08 | Tracker created (144/144 IDs, checked by script); `SAARTHI_MOCK` compose passthrough; CI on `companion-layer`; `docs/contracts.md` sections 7 and 9 updated for `taken`. |
+| 2026-12-10 | `621f854` | E20 | "Remind now" was silently dropped on the phone; now spoken. Flutter `test/companion` 61/61. |
+| 2026-12-10 | `2464f32` | A30, D04 | Review fixes: false-taken holes (time, rules, negations, other person, other medicine), another-dose decline, engine-confirmed reply. Kotlin companion 192 tests, 0 failures. |
+| 2026-12-10 | `4bf500a` | F01, F02, F08 | Tracker created (144/144 IDs, checked by script); `SAARTHI_MOCK` compose passthrough; CI on `companion-layer`; `docs/contracts.md` sections 7 and 9 updated for `taken`. |
 | 2026-12-10 | `72d47ee` | A30, C16, D04 | "I took it" closes the open dose on the phone; "did I take it?" is answered from today's log. Kotlin `MedQuestionRouterTest` 13/13, `MedBridgeTest` 9/9, `TemplateLinesTest` 5/5; Flutter `test/companion` 59/59. No device run. |
 
 ## Owner decisions needed
