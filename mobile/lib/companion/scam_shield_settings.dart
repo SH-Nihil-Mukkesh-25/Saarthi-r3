@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/app_language.dart';
 import 'companion_bridge.dart';
 
-/// Scam Shield consents (S7): "Warn me about scam messages" and "Tell my family about warnings".
+/// Scam Shield consents (S7): "Warn me about scam messages" and "Tell my family about warnings",
+/// plus emergency sharing (Phase 6): tell the family when the senior asks for emergency help.
 /// Both start OFF. Turning one on shows the vetted disclosure line first and saves only on yes.
 /// Turning one off is immediate; the phone then deletes what that feature kept.
 /// TA/HI labels here NEED NATIVE REVIEW.
@@ -75,7 +76,20 @@ class _ScamShieldSettingsTilesState extends State<ScamShieldSettingsTiles> {
           value: _consents['share_with_family'] ?? false,
           onChanged: (v) => _toggle('share_with_family', v),
         ),
-      ],
+        SwitchListTile(
+          key: const Key('consent_emergency_sharing'),
+          secondary: const Icon(Icons.emergency_outlined),
+          title: Text(pickLang(lang,
+              en: 'Tell my family if I ask for emergency help',
+              ta: 'அவசர உதவி கேட்டால் என் குடும்பத்தினருக்கு சொல்',
+              hi: 'आपात मदद माँगूँ तो मेरे परिवार को बताएं')),
+          subtitle: Text(pickLang(lang,
+              en: 'Only that you asked for help. Never what you said.',
+              ta: 'நீங்கள் உதவி கேட்டீர்கள் என்பது மட்டும். நீங்கள் சொன்னது அல்ல.',
+              hi: 'सिर्फ़ यह कि आपने मदद माँगी। आपने क्या कहा, वह नहीं।')),
+          value: _consents['emergency_sharing'] ?? false,
+          onChanged: (v) => _toggle('emergency_sharing', v),
+        ),      ],
     );
   }
 }

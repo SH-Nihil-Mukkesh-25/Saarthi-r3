@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saarthi/companion/companion_bridge.dart';
 import 'package:saarthi/companion/family/sharing_control.dart';
 
 void main() {
@@ -69,5 +71,24 @@ void main() {
     await tester.tap(find.byKey(const Key('stop_sharing_yes')));
     await tester.pumpAndSettle();
     expect(answer, isTrue);
+  });
+
+  testWidgets('stop sharing turns share_with_family and emergency_sharing OFF on the phone', (tester) async {
+    final calls = <MethodCall>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(CompanionBridge.channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(CompanionBridge.channel, null));
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) {
+      context = ctx;
+      return const SizedBox();
+    })));
+    await liveSharingControl(context).setConsentOff('voice');
+    final offs = calls.where((c) => c.method == 'setConsent').map((c) => c.arguments as Map).toList();
+    expect(offs.map((a) => a['key']), ['share_with_family', 'emergency_sharing']);
+    expect(offs.every((a) => a['on'] == false && a['source'] == 'voice'), isTrue);
   });
 }

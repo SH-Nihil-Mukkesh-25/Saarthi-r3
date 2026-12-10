@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../companion/family/sharing_control.dart';
+import '../../companion/med/med_live.dart';
 import '../../companion/memory/memory_intercept.dart';
 import '../../companion/memory/memory_live.dart';
 import '../../core/app_language.dart';
@@ -61,6 +62,7 @@ class ChatScreen extends StatefulWidget {
     this.curriculumTaskId,
     this.curriculumTaskTitle,
     this.memoryIntercept = true,
+    this.medIntercept = true,
   });
 
   final String? initialPrompt;
@@ -77,6 +79,9 @@ class ChatScreen extends StatefulWidget {
 
   /// Memory M1.4/M1.5: call and forget requests are answered on the phone first.
   final bool memoryIntercept;
+
+  /// Medicine Phase 6: red flags, label-only answers and the medical decline are decided on the phone.
+  final bool medIntercept;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -219,6 +224,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (text.isEmpty || _sending) return;
     _controller.clear();
     final lang = appLanguage.value;
+
+    // Medicine Phase 6: a red flag, a medicine-label question or any other medical question is
+    // answered on the phone and never sent to the backend. Red flags are checked first.
+    if (widget.medIntercept) {
+      final med = await liveMedIntercept(context).handle(text, lang.code);
+      if (!mounted) return;
+      if (med.handled) {
+        setState(() {
+          _messages.add(ChatMessage(isUser: true, text: text));
+          for (final reply in med.replies) {
+            _messages.add(ChatMessage(isUser: false, text: reply));
+          }
+        });
+        return;
+      }
+    }
 
     // During an active guide, short utterances may be control commands for the overlay
     // ("show me again", "repeat", "back", "stop"). Handled ones never reach the backend.

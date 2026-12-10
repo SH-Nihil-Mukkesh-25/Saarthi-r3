@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
-import '../../core/med_reminders.dart';
 import '../../core/saarthi_bridge.dart';
 import '../companion_bridge.dart';
 
@@ -33,6 +32,10 @@ class SharingControl {
     RegExp(r'குடும்ப.*(பகிர்வதை|பகிர).*(நிறுத்து|வேண்டாம்)'),
     RegExp(r'परिवार.*(साझा|शेयर).*(बंद|मत|रोको)'),
   ];
+
+  /// Consents that "stop sharing with my family" turns OFF. Emergency sharing goes too, so no
+  /// red-flag alert reaches the family after the senior said stop (owner decision 8).
+  static const List<String> consentsOffOnStop = ['share_with_family', 'emergency_sharing'];
 
   static bool isStopSharingRequest(String text) => _stopPhrases.any((r) => r.hasMatch(text));
 
@@ -92,8 +95,9 @@ SharingControl liveSharingControl(BuildContext context) {
   return SharingControl(
     confirm: () => confirmStopSharingDialog(context, say),
     setConsentOff: (source) async {
-      await CompanionBridge.setConsent('share_with_family', false, source: source);
-      await MedRemindersStore().setFamilyConsent(false);
+      for (final key in SharingControl.consentsOffOnStop) {
+        await CompanionBridge.setConsent(key, false, source: source);
+      }
     },
     revokeServer: () => SaarthiBackendApi.shared.familyLink().revoke(),
     clearLocal: CompanionBridge.clearFamilyLink,

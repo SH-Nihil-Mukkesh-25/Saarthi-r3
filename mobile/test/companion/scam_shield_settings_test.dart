@@ -12,7 +12,7 @@ void main() {
   late List<MethodCall> calls;
 
   setUp(() {
-    consents = {'scam_read_messages': false, 'share_with_family': false};
+    consents = {'scam_read_messages': false, 'share_with_family': false, 'emergency_sharing': false};
     calls = [];
     messenger.setMockMethodCallHandler(CompanionBridge.channel, (call) async {
       calls.add(call);
@@ -36,11 +36,11 @@ void main() {
         home: Scaffold(body: ScamShieldSettingsTiles(lang: AppLanguage.en)),
       );
 
-  testWidgets('both consents show OFF by default', (tester) async {
+  testWidgets('every consent shows OFF by default', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     final switches = tester.widgetList<SwitchListTile>(find.byType(SwitchListTile));
-    expect(switches.length, 2);
+    expect(switches.length, 3);
     expect(switches.every((s) => !s.value), isTrue);
   });
 
