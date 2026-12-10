@@ -539,6 +539,11 @@ class SaarthiHostApiImpl(
                     val handled = SaarthiAccessibilityService.instance?.handleVoiceControlCommand(text) == true
                     result.success(mapOf("handled" to handled))
                 }
+                "isMediaPlaying" -> {
+                    // A06: the answer window never opens the mic over media or music.
+                    val audio = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                    result.success(audio.isMusicActive)
+                }
                 "stopVoiceInput" -> {
                     activeRecorder?.requestStop()
                     SaarthiAccessibilityService.instance?.setVoiceUiState(AssistantUiState.COLLAPSED)

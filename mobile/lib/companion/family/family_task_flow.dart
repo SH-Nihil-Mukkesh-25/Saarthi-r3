@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/starter_curriculum.dart';
+import '../voice_answer.dart';
 import 'family_link_api.dart';
 
 enum FamilyTaskResult { declined, startedUnverified, done, unknownSkill }
@@ -65,33 +68,59 @@ class FamilyTaskFlow {
 }
 
 /// Spoken + on-screen invitation; two large buttons, no default.
+///
+/// A06/A18: when [listen] is given, the mic opens once after the line is spoken, and a spoken
+/// yes or no answers like the matching button. Silence leaves the buttons. A tap while the mic
+/// is open closes it through [stopListening].
 Future<bool> askFamilyTaskDialog(
   BuildContext context,
   String spokenLine,
-  Future<void> Function() speak,
-) async {
+  Future<void> Function() speak, {
+  Future<SpokenAnswer?> Function()? listen,
+  Future<void> Function()? stopListening,
+}) async {
   final lang = appLanguage.value;
+  var open = true;
+  var listening = false;
+  final shown = Completer<BuildContext>();
   final speaking = speak();
+  if (listen != null) {
+    unawaited(() async {
+      await speaking;
+      final ctx = await shown.future;
+      if (!open) return;
+      listening = true;
+      final heard = await listen();
+      listening = false;
+      if (heard == null || !open || !ctx.mounted) return;
+      Navigator.of(ctx).pop(heard == SpokenAnswer.yes);
+    }());
+  }
   final yes = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
-      key: const Key('family_task_invite'),
-      content: Text(spokenLine, style: Theme.of(ctx).textTheme.titleLarge),
-      actions: [
-        TextButton(
-          key: const Key('family_task_no'),
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது வேண்டாம்', hi: 'अभी नहीं')),
-        ),
-        FilledButton(
-          key: const Key('family_task_yes'),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(pickLang(lang, en: "Yes, let's start", ta: 'ஆம், தொடங்கலாம்', hi: 'हाँ, शुरू करें')),
-        ),
-      ],
-    ),
+    builder: (ctx) {
+      if (!shown.isCompleted) shown.complete(ctx);
+      return AlertDialog(
+        key: const Key('family_task_invite'),
+        content: Text(spokenLine, style: Theme.of(ctx).textTheme.titleLarge),
+        actions: [
+          TextButton(
+            key: const Key('family_task_no'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது வேண்டாம்', hi: 'अभी नहीं')),
+          ),
+          FilledButton(
+            key: const Key('family_task_yes'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(pickLang(lang, en: "Yes, let's start", ta: 'ஆம், தொடங்கலாம்', hi: 'हाँ, शुरू करें')),
+          ),
+        ],
+      );
+    },
   );
+  open = false;
+  if (listening) await stopListening?.call();
   await speaking;
   return yes == true;
 }

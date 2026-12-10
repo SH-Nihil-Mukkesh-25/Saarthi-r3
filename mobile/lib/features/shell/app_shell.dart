@@ -5,6 +5,7 @@ import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
 import '../../companion/family/family_task_flow.dart';
 import '../../companion/med/med_bridge.dart';
+import '../../companion/voice_answer.dart';
 import '../../companion/memory/memory_bridge.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
@@ -95,7 +96,13 @@ class AppShellState extends State<AppShell> {
       askYesNo: (key, vars) async {
         final line = await CompanionBridge.getLine(key, lang.code, vars) ?? vars['skill'] ?? '';
         if (!mounted) return false;
-        return askFamilyTaskDialog(context, line, () => SaarthiBridge.speak(line, lang.code));
+        return askFamilyTaskDialog(
+          context,
+          line,
+          () => SaarthiBridge.speak(line, lang.code),
+          listen: () => _answerWindow(lang).listen(),
+          stopListening: SaarthiBridge.stopVoiceInput,
+        );
       },
       runGuide: (task) => _openChat(task.promptFor(lang), task: task),
       verifiedSince: _verifiedSince,
@@ -106,6 +113,19 @@ class AppShellState extends State<AppShell> {
       _awaitingDone[offer.taskId] = (offer.skillId, acceptedAt!);
     }
   }
+
+  /// A06/A18: one short listening turn after a yes/no question; never over media.
+  AnswerWindow _answerWindow(AppLanguage lang) => AnswerWindow(
+        mediaPlaying: SaarthiBridge.isMediaPlaying,
+        stop: SaarthiBridge.stopVoiceInput,
+        hear: () async {
+          final heard = await SaarthiBridge.listenAndTranscribe(lang.code);
+          if (heard == null) return null;
+          if (heard.text != null) return heard.text;
+          final wav = heard.wav;
+          return wav == null ? null : SaarthiBackendApi.shared.transcribeVoice(wav, lang);
+        },
+      );
 
   static Future<bool> _verifiedSince(String skillId, DateTime since) async =>
       FamilyTaskFlow.hasVerified(await SaarthiBridge.getTaskOutcomes(), skillId, since);

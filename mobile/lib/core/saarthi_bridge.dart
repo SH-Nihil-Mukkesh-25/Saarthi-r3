@@ -367,6 +367,15 @@ class SaarthiBridge {
     } catch (_) {}
   }
 
+  /// A06: true while media or music plays. On any error, true: the mic then stays closed.
+  static Future<bool> isMediaPlaying() async {
+    try {
+      return await _channel.invokeMethod<bool>('isMediaPlaying') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   static Future<void> stopVoiceInput() async {
     try {
       await _channel.invokeMethod<bool>('stopVoiceInput');
