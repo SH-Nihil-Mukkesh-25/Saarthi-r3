@@ -34,6 +34,8 @@ object SafetyConfigCache {
         "com.teamviewer.teamviewer.market.mobile",
         "com.teamviewer.quicksupport.market",
         "com.rustdesk.rustdesk",
+        "com.carriez.flutter_hbb", // RustDesk, Play Store id (checked 2026-12-10)
+        "com.teamviewer.host.market", // TeamViewer Host (checked 2026-12-10)
         "com.sand.airdroid",
     )
 
