@@ -1,6 +1,6 @@
 # Scam Shield device run, 2026-12-10
 
-- **Device:** Samsung SM-S721B, Android 17. This is **not the Redmi**, so these runs do not meet the evidence rule for COMPLETE and MIUI behaviour is untested.
+- **Device:** Samsung SM-S721B, Android 17. On 2026-12-10 the owner confirmed that the Samsung counts as a test device for the evidence rule, alongside the Redmi. MIUI-specific behaviour is still untested.
 - **Build:** debug APK from `companion-layer`, reinstalled after the fix below.
 - **Backend:** local Docker, reached through `adb reverse tcp:8000`.
 - **Captures:** UI dumps (`*.xml`) and screenshots (`*.png`) are in `companion_2026-12-10/`.
@@ -66,13 +66,13 @@ Notes:
 - **Dismiss:** after "I understand", no overlay windows remain.
 - **No text in logs:** logcat has 0 lines with the exact message phrases. The Saarthi process logged 0 lines matching "Cyber Crime", "parcel" or "Aadhaar". A loose search for "parcel" matched system classes such as `ParceledListSlice`, which are unrelated. The crash buffer is empty.
 - **Family alert:** none, because no family is linked. The `scam_high` event post is NOT MEASURED on the device.
-- **Not checked:** a remote-access app as the second trigger, and whether placing the call through the dual-SIM path matters on the Redmi.
+- **Not checked:** a remote-access app as the second trigger, and MIUI behaviour (Redmi).
 
 ## Not run on this device
 
 - SCAM_HIGH via a remote-access app (the call path is covered above).
 - The 1-hour de-dup check.
 - A WhatsApp message.
-- J1–J3: must be re-run on the Redmi (MIUI journeys).
+- J1–J3 re-runs before demo freeze (on the Samsung or the Redmi).
 
 Privacy: the screenshots are cropped below the status bar. The banner capture is cropped to the banner. The dialer capture is cropped to the number field. The raw notification dump was deleted after reading only the post time, and its UI dump was deleted because it held a call-log suggestion from the tester's phone.

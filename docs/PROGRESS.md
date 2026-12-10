@@ -1698,11 +1698,22 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `verifyNoTeachModeInRelease` OK.
 - Guards: `check_guide_only.sh` OK, `check_secrets.sh` OK.
 - No new permissions: no SMS, no NotificationListenerService, no call-log or contacts access. READ_PHONE_STATE is used only if it was already granted.
+- Device run, 2026-12-10, Samsung SM-S721B. The owner accepts the Samsung as an evidence device. Full record: [docs/evals/device_runs/companion_2026-12-10.md](evals/device_runs/companion_2026-12-10.md).
+- Labels after the device run:
+  - S1 call signal: COMPLETE. SCAM_HIGH fired for a scam SMS during a live call.
+  - S2 remote-access tracker: DONE-UNVERIFIED. It has not been run with a remote-access app on a device.
+  - S3 rule engine: COMPLETE. It flagged real SMS and shared text on the phone.
+  - S4 corpus and harness: COMPLETE. This is an offline artifact and needs no device run.
+  - S5 notification intake: COMPLETE. A real SMS through Google Messages raised the banner.
+  - S6 share target: COMPLETE. One bug was found on the device (a safe result was titled "Possible scam") and fixed in `0b7a532`.
+  - S7 consent: COMPLETE for opt-in. The switch is OFF by default, the disclosure shows first, and consent is stored. Revoke clearing on the device is NOT MEASURED; unit tests only.
+  - S8 `/v1/scam/check`: DONE-UNVERIFIED on the device. A share from a cold process has no backend URL, so tier 2 was not reached.
+  - S9 banner, speech and dial: COMPLETE. The WARN and HIGH banners showed, the warning was spoken, and the 1930 button opened the dialer pre-filled with no call placed.
+  - S10 family events: DONE-UNVERIFIED. No family is linked on the phone.
 - Not measured:
-  - device runs (no phone attached)
-  - S11 latency on the Redmi
-  - MIUI notification delivery
-  - the Postgres run of migration `0007`
+  - S11 latency. Notification to banner was at most 2.48 s (with 1 s polling), and share to result at most 3.6 s. These are upper bounds only, and tier-2 latency is not measured.
+  - MIUI notification delivery (Redmi).
+  - The Postgres run of migration `0007`.
 - Blocked on the owner:
   - Phone-side pairing. There is no family id or family phone on the phone, so family events and "call family" stay off until `setFamilyLink` gets called.
   - Senior language outside a guidance session falls back to the last session language, which defaults to "en".
