@@ -69,11 +69,26 @@ Notes:
 - **Family alert:** none, because no family is linked. The `scam_high` event post is NOT MEASURED on the device.
 - **Not checked:** a remote-access app as the second trigger, and MIUI behaviour (Redmi).
 
+## J1-en "Turn on Wi-Fi" (guidance regression check after the accessibility hook)
+
+- **Flow:** Wi-Fi was off. Home, Message Chat, typed "Turn on Wi-Fi", "Yes, help me do this". After that the tester tapped only what Saarthi pointed at. The state log is in `companion_2026-12-10/J1_en_samsung.guidance.log`. No screenshots are committed, because they show the account name and photo.
+- **Result: FAIL at step 4/4.** This is a Samsung (One UI) recipe gap, not a regression from the Scam Shield hook.
+  1. Settings opened at its last scroll position (the bottom), so "Connections" was off screen and nothing was highlighted. After the tester scrolled up, "Connections" was boxed and the line read "Tap Connections". PASS after a manual scroll.
+  2. On Connections, the Wi-Fi row was boxed with "Tap Internet or Wi-Fi.". PASS.
+  3. On the Wi-Fi page, the line read "Tap the Wi-Fi switch to turn it…" (cut off), but **no box** appeared. The state machine went `HOLD reason=hysteresis:RecoverBack`, then `NOT_FOUND`, then `ladder:OVERFLOW_MENU`.
+  4. The tester tapped the switch and `wifi_on=1`, but guidance stayed `HOLD reason=ambiguous` and never reached COMPLETED. The tester stopped it (`ABORTED reason=user_stop`).
+- **Cause (from the UI dump):**
+  - The Samsung main switch is `com.android.settings:id/sesl_switchbar_switch`, `android.widget.Switch`, with `content-desc="Off"` and no text.
+  - The recipe `backend/app/recipes/settings/wifi_enable_v1.json` step w4 looks for a switch labelled "Use Wi-Fi" / "Wi-Fi" / "WLAN", with view-id hints `switch_widget` / `switch_bar`. None of these match the Samsung switch.
+  - The same labels drive `pre.must_have` and `expected_after`, so the step cannot verify before or after the tap.
+- **Not a hook regression:** steps 1–3 advanced normally, and the hook only forwards notification and window events to Scam Shield before the session check.
+- Wi-Fi was turned off again after the run.
+
 ## Not run on this device
 
 - SCAM_HIGH via a remote-access app (the call path is covered above).
 - The 1-hour de-dup check.
 - A WhatsApp message.
-- J1–J3 re-runs before demo freeze (on the Samsung or the Redmi).
+- J1 in ta/hi, J2 and J3 (J3 is not defined in the baseline).
 
 Privacy: the screenshots are cropped below the status bar. The banner capture is cropped to the banner. The dialer capture is cropped to the number field. The raw notification dump was deleted after reading only the post time, and its UI dump was deleted because it held a call-log suggestion from the tester's phone.
