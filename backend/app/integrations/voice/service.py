@@ -31,6 +31,7 @@ from app.integrations.voice.text import (
     locale_for,
     normalize_for_tts,
     reconcile_tts_language,
+    split_clauses,
     tone_for,
 )
 
@@ -218,7 +219,7 @@ class TtsService:
         out, keep, started = bytearray(), True, False
         tone = prep.tone if provider.uses_tone else None
         try:
-            async for chunk in provider.stream(prep.spoken, prep.locale, prep.rate, tone):
+            async for chunk in self._clauses(provider, prep, tone):
                 if not started:
                     started = True
                     meta.key, meta.provider, meta.cached = key, provider.name, False
@@ -248,6 +249,18 @@ class TtsService:
             return
         if keep:
             await self._cache.put(key, bytes(out))
+
+    @staticmethod
+    async def _clauses(
+        provider: TtsProvider, prep: _Prepared, tone: str | None
+    ) -> AsyncIterator[bytes]:
+        """B03: one provider request per clause, in order, so first audio waits on clause one.
+
+        A failure in a later clause ends the line like any failure after first audio.
+        """
+        for clause in split_clauses(prep.spoken):
+            async for chunk in provider.stream(clause, prep.locale, prep.rate, tone):
+                yield chunk
 
     async def synthesize(self, text: str, language: str, rate: float | None = None) -> TtsClip:
         meta = TtsMeta()

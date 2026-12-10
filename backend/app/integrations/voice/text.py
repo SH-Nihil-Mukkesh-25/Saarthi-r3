@@ -108,3 +108,33 @@ def normalize_for_tts(text: str, locale: str) -> str:
 def tone_for(text: str) -> str:
     """Audio tag for expressive TTS models; rule-based and instant, never spoken."""
     return next((tag for tag, rx in _TONES if rx.search(text)), DEFAULT_TONE)
+
+
+# ---- B03: clause-by-clause synthesis ------------------------------------------------------
+
+# Lines shorter than this are synthesised whole: splitting buys no time.
+CLAUSE_SPLIT_FROM = 80
+# A clause shorter than this joins its neighbour, so a "Yes." is never its own request.
+MIN_CLAUSE = 30
+# A sentence end (".", "?", "!", Hindi danda) followed by space. "2.5" and "8.30" never match.
+_CLAUSE_END_RE = re.compile(r"(?<=[.?!।])\s+")
+
+
+def split_clauses(text: str) -> list[str]:
+    """Sentence-sized pieces of a long line, in order; joining them with spaces gives the line."""
+    line = text.strip()
+    if len(line) < CLAUSE_SPLIT_FROM:
+        return [line] if line else []
+    parts: list[str] = []
+    buffer = ""
+    for piece in _CLAUSE_END_RE.split(line):
+        buffer = f"{buffer} {piece}" if buffer else piece
+        if len(buffer) >= MIN_CLAUSE:
+            parts.append(buffer)
+            buffer = ""
+    if buffer:
+        if parts:
+            parts[-1] = f"{parts[-1]} {buffer}"
+        else:
+            parts.append(buffer)
+    return parts
