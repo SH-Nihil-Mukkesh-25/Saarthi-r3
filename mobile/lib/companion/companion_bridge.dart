@@ -63,6 +63,36 @@ class CompanionBridge {
     }
   }
 
+  /// A38: the "family lesson waiting" banner over other apps. False without overlay permission.
+  static Future<bool> showTaskBanner({
+    required String title,
+    required String line,
+    required String open,
+    required String later,
+  }) async {
+    try {
+      return await channel.invokeMethod<bool>(
+            'family.showTaskBanner',
+            {'title': title, 'line': line, 'open': open, 'later': later},
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<void> hideTaskBanner() async {
+    try {
+      await channel.invokeMethod<bool>('family.hideTaskBanner');
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// Forgets the paired family on the phone (id, name, number).
   static Future<void> clearFamilyLink() async {
     try {

@@ -4,6 +4,7 @@ import '../../companion/companion_bridge.dart';
 import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
 import '../../companion/family/family_task_flow.dart';
+import '../../companion/family/task_banner.dart';
 import '../../companion/med/med_bridge.dart';
 import '../../companion/voice_answer.dart';
 import '../../companion/memory/memory_bridge.dart';
@@ -87,6 +88,24 @@ class AppShellState extends State<AppShell> {
   Future<void> _offerFamilyTask(FamilyTaskOffer offer) async {
     if (!mounted) return;
     final lang = appLanguage.value;
+    // A38: not in front, a banner over other apps; the invite waits until Saarthi is opened.
+    await waitInFront(
+      inFront: appInFront,
+      untilInFront: untilAppInFront,
+      showBanner: () async => CompanionBridge.showTaskBanner(
+        title: 'Saarthi',
+        line: pickLang(
+          lang,
+          en: '${offer.caregiverName.isEmpty ? 'Your family' : offer.caregiverName} sent you a lesson.',
+          ta: '${offer.caregiverName.isEmpty ? 'உங்கள் குடும்பம்' : offer.caregiverName} ஒரு பாடம் அனுப்பியுள்ளார்.',
+          hi: '${offer.caregiverName.isEmpty ? 'आपके परिवार' : offer.caregiverName} ने एक पाठ भेजा है।',
+        ),
+        open: pickLang(lang, en: 'Open', ta: 'திற', hi: 'खोलें'),
+        later: pickLang(lang, en: 'Later', ta: 'பிறகு', hi: 'बाद में'),
+      ),
+      hideBanner: CompanionBridge.hideTaskBanner,
+    );
+    if (!mounted) return;
     DateTime? acceptedAt;
     final flow = FamilyTaskFlow(
       answer: (id, a) {

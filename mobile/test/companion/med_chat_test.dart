@@ -82,7 +82,9 @@ void main() {
     route = {'kind': 'red_flag', 'text': 'This sounds serious. Call for help?', 'ruleId': 'chest_pain', 'offerFamily': false, 'family': 'Karthik'};
     await say(tester, 'I have chest pain');
 
-    expect(find.byKey(const Key('redflag_dialog')), findsOneWidget);
+    // A35: a full-screen card, not a small dialog.
+    expect(find.byKey(const Key('redflag_card')), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Call 108'), findsOneWidget);
     expect(find.text('Call Karthik'), findsOneWidget);
     expect(companionCalls.where((c) => c.method == 'med.redFlagAction'), isEmpty, reason: 'no dialling before a tap');
@@ -104,6 +106,17 @@ void main() {
     await tester.pumpAndSettle();
     expect((companionCalls.singleWhere((c) => c.method == 'med.redFlagAction').arguments as Map)['action'], 'no');
     expect(backendHeard(), isFalse);
+  });
+
+  testWidgets('A35: the red flag card cannot be closed with back; only a button answers', (tester) async {
+    route = {'kind': 'red_flag', 'text': 'This sounds serious. Call for help?', 'ruleId': 'chest_pain', 'offerFamily': false, 'family': null};
+    await say(tester, 'I have chest pain');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('redflag_card')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('redflag_no')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('redflag_card')), findsNothing);
   });
 
   testWidgets('label answer stays on the phone', (tester) async {

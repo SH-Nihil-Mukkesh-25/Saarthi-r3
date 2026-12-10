@@ -5,6 +5,7 @@ import '../../core/saarthi_bridge.dart';
 import '../companion_bridge.dart';
 import 'med_bridge.dart';
 import 'med_intercept.dart';
+import 'red_flag_card.dart';
 
 /// The medicine intercept wired to the phone: spoken lines, large-button dialogs, native rules.
 MedIntercept liveMedIntercept(BuildContext context, {void Function(String line)? show}) {
@@ -24,7 +25,7 @@ MedIntercept liveMedIntercept(BuildContext context, {void Function(String line)?
         MedChoice('no', await line('redflag.button.no'), const Key('redflag_no')),
       ];
       if (!context.mounted) return 'no';
-      return await showMedChoiceDialog(context, r.text ?? '', options, key: const Key('redflag_dialog')) ?? 'no';
+      return await showRedFlagCard(context, r.text ?? '', options) ?? 'no';
     },
     confirmCallFamily: (r) async {
       final options = <MedChoice>[

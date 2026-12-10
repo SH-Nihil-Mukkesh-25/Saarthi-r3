@@ -84,4 +84,43 @@ class CompanionBridgeLogicTest {
         assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("med.list", emptyMap()))
         assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("memory.people", emptyMap()))
     }
+
+    private class FakeBanner : TaskBanner {
+        var shown: TaskBanner.Text? = null
+        var hidden = 0
+        var allowed = true
+        override fun show(text: TaskBanner.Text): Boolean {
+            if (!allowed) return false
+            shown = text
+            return true
+        }
+        override fun hide() { hidden++ }
+    }
+
+    @Test
+    fun taskBannerShowsTheLineAndHides() {
+        val banner = FakeBanner()
+        val withBanner = CompanionBridgeLogic(consent, lines, { _, _, _ -> }, taskBanner = banner)
+        val args = mapOf("title" to "Saarthi", "line" to "Kavya wants to teach you a video call.", "open" to "Open", "later" to "Later")
+        assertEquals(true, withBanner.handle("family.showTaskBanner", args))
+        assertEquals("Kavya wants to teach you a video call.", banner.shown?.line)
+        assertEquals("Open", banner.shown?.open)
+        assertEquals(true, withBanner.handle("family.hideTaskBanner", emptyMap()))
+        assertEquals(1, banner.hidden)
+    }
+
+    @Test
+    fun taskBannerRefusesABlankLineOrNoOverlayPermission() {
+        val banner = FakeBanner()
+        val withBanner = CompanionBridgeLogic(consent, lines, { _, _, _ -> }, taskBanner = banner)
+        assertEquals(false, withBanner.handle("family.showTaskBanner", mapOf("line" to "  ")))
+        banner.allowed = false
+        assertEquals(false, withBanner.handle("family.showTaskBanner", mapOf("line" to "Hello", "title" to "S", "open" to "O", "later" to "L")))
+        assertNull(banner.shown)
+    }
+
+    @Test
+    fun taskBannerWithoutAnOverlayIsNotImplemented() {
+        assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("family.showTaskBanner", mapOf("line" to "x")))
+    }
 }

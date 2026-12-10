@@ -29,6 +29,7 @@ class CompanionBridgeLogic(
     private val clearFamily: () -> Unit = {},
     private val memory: MemoryBridge? = null,
     private val med: MedBridge? = null,
+    private val taskBanner: TaskBanner? = null,
 ) {
     fun handle(method: String, args: Map<String, Any?>): Any? = when (method) {
         "getConsents" -> ConsentKey.values().associate { it.wire to consent.isOn(it) }
@@ -50,7 +51,22 @@ class CompanionBridgeLogic(
             setFamily(args["familyId"] as? String, args["name"] as? String, args["phone"] as? String)
             true
         }
+        "family.showTaskBanner" -> taskBanner?.let { showBanner(it, args) } ?: NOT_IMPLEMENTED
+        "family.hideTaskBanner" -> taskBanner?.let { it.hide(); true } ?: NOT_IMPLEMENTED
         else -> if (method.startsWith("med.")) medCall(method, args) else memoryCall(method, args)
+    }
+
+    private fun showBanner(banner: TaskBanner, args: Map<String, Any?>): Boolean {
+        val line = (args["line"] as? String)?.trim().orEmpty()
+        if (line.isEmpty()) return false
+        return banner.show(
+            TaskBanner.Text(
+                title = args["title"] as? String ?: "Saarthi",
+                line = line,
+                open = args["open"] as? String ?: "Open",
+                later = args["later"] as? String ?: "Later",
+            ),
+        )
     }
 
     private fun medCall(method: String, args: Map<String, Any?>): Any? {
@@ -107,6 +123,7 @@ object CompanionBridge {
                 familyName = { link.familyName() },
             ),
             med = medBridge(app, link, consent),
+            taskBanner = OverlayTaskBanner(app),
         )
         // App start: the outbox binds its consent revoke hooks, reminders catch up and re-arm.
         CompanionOutbox.get(app)
