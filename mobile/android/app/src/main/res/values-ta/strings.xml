@@ -20,4 +20,6 @@
     <string name="ocr_delete_models_action">பதிவிறக்கிய மாதிரிகளை நீக்கு</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="ocr_delete_models_done">பதிவிறக்கிய வாசிப்பு மாதிரிகள் நீக்கப்பட்டன.</string>
+    <string name="saarthi_a11y_description">குரல் உதவி நடக்கும்போது மட்டும், எந்த பொத்தானை தொட வேண்டும் என்று காட்ட, சாரதி அனுமதிக்கப்பட்ட ஆப் திரைகளை படிக்கும். மோசடி எச்சரிக்கையை இயக்கினால், உங்கள் போனில் வரும் புதிய WhatsApp மற்றும் SMS அறிவிப்புகளையும் சரிபார்க்கும். செய்திகள் சேமிக்கப்படாது.</string>
+    <string name="share_check_label">இந்த செய்தியை சரிபார்</string>
 </resources>

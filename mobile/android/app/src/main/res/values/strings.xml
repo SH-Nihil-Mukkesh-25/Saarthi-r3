@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="saarthi_service_label">Saarthi</string>
-    <string name="saarthi_a11y_description">Saarthi reads only allowed app screens during an active voice session to highlight which button to tap.</string>
+    <string name="saarthi_a11y_description">Saarthi reads only allowed app screens during an active voice session to highlight which button to tap. If you turn on scam warnings, it also checks new WhatsApp and SMS notifications on your phone. Message text is never stored.</string>
     <string name="launcher_assistant_hint">Ask Saarthi — Tap for voice help</string>
     <string name="launcher_app_count">%1$d apps ready</string>
     <string name="launcher_no_apps">No launchable apps discovered</string>
@@ -17,4 +17,5 @@
     <string name="ocr_download_unconfigured">Model download URL not configured yet.</string>
     <string name="ocr_delete_models_action">Delete downloaded models</string>
     <string name="ocr_delete_models_done">Downloaded reading models removed.</string>
+    <string name="share_check_label">Check this message</string>
 </resources>

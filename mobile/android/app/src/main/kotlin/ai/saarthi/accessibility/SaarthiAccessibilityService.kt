@@ -381,7 +381,9 @@ class SaarthiAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_SCROLLED or
             AccessibilityEvent.TYPE_VIEW_CLICKED or
             AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
-            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
+            // Scam Shield S5: allowlisted message notifications; dropped unread without consent.
+            AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
         info.flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
             AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
@@ -393,8 +395,16 @@ class SaarthiAccessibilityService : AccessibilityService() {
         refreshReducedMotion()
         navMode = detectNavMode()
         cachedOemFamily = DeviceContextProvider.detectOemFamily()
+        scamShieldHost = ai.saarthi.companion.scam.ScamShieldHost(
+            service = this,
+            speak = { text -> if (::ttsSpeaker.isInitialized) ttsSpeaker.speak(text, GuidedStrings.localeFor(language)) },
+            language = { language },
+        )
         tryRestoreInterruptedSession()
     }
+
+    /** Scam Shield: always on, independent of guidance sessions. */
+    private var scamShieldHost: ai.saarthi.companion.scam.ScamShieldHost? = null
 
     private fun refreshCachedInsets() {
         val dm = resources.displayMetrics
@@ -447,11 +457,15 @@ class SaarthiAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        scamShieldHost?.shutdown()
+        scamShieldHost = null
         teardownCompletely()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        scamShieldHost?.shutdown()
+        scamShieldHost = null
         teardownCompletely()
         serviceScope.cancel()
         super.onDestroy()
@@ -1633,6 +1647,7 @@ class SaarthiAccessibilityService : AccessibilityService() {
         ) {
             refreshOrb(saarthiInFront = true)
         }
+        scamShieldHost?.onEvent(event)
         if (!sessionActive) return
         event ?: return
         val pkg = event.packageName?.toString().orEmpty()

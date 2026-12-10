@@ -20,4 +20,6 @@
     <string name="ocr_delete_models_action">डाउनलोड किए गए मॉडल हटाएँ</string>
     <!-- NEEDS NATIVE REVIEW -->
     <string name="ocr_delete_models_done">डाउनलोड किए गए रीडिंग मॉडल हटा दिए गए।</string>
+    <string name="saarthi_a11y_description">सारथी सिर्फ़ आवाज़ सहायता के दौरान, कौन-सा बटन दबाना है यह दिखाने के लिए, अनुमति वाले ऐप की स्क्रीन पढ़ता है। अगर आप धोखाधड़ी चेतावनी चालू करते हैं, तो यह आपके फ़ोन पर आए नए WhatsApp और SMS नोटिफ़िकेशन भी जाँचता है। संदेश सहेजे नहीं जाते।</string>
+    <string name="share_check_label">यह संदेश जाँचें</string>
 </resources>
