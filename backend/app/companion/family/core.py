@@ -25,16 +25,84 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+# B31: a household holds at most this many family members.
+MAX_MEMBERS = 5
+
+Member = dict[str, str | None]
+
+
+def members(row: FamilyHouseholdRow) -> list[Member]:
+    """Every family member of the household. A household paired before B31 has one,
+    held in caregiver_token_hash, and it is listed first."""
+    listed = [dict(m) for m in (row.caregivers or [])]
+    legacy = row.caregiver_token_hash
+    if legacy and not any(m.get("h") == legacy for m in listed):
+        listed.insert(
+            0,
+            {
+                "id": "m0",
+                "h": legacy,
+                "name": row.caregiver_name,
+                "relation": row.caregiver_relation,
+                "lang": row.caregiver_lang,
+            },
+        )
+    return listed
+
+
+def member_for(row: FamilyHouseholdRow, caregiver_token: str | None) -> Member | None:
+    if not caregiver_token:
+        return None
+    wanted = hash_token(caregiver_token)
+    found = None
+    for m in members(row):
+        # Compare against every entry so the time taken does not reveal which matched.
+        if hmac.compare_digest(str(m.get("h") or ""), wanted):
+            found = m
+    return found
+
+
+def require_member(
+    row: FamilyHouseholdRow | None, caregiver_token: str | None
+) -> tuple[FamilyHouseholdRow, Member]:
+    """The household and the family member whose token this is; 403 otherwise."""
+    if row is None or not row.consent_family_status or not members(row):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Family link inactive")
+    member = member_for(row, caregiver_token)
+    if member is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid caregiver token")
+    return row, member
+
+
 def require_valid_caregiver(
     row: FamilyHouseholdRow | None, caregiver_token: str | None
 ) -> FamilyHouseholdRow:
-    if row is None or not row.consent_family_status or not row.caregiver_token_hash:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Family link inactive")
-    if not caregiver_token or not hmac.compare_digest(
-        row.caregiver_token_hash, hash_token(caregiver_token)
-    ):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid caregiver token")
-    return row
+    return require_member(row, caregiver_token)[0]
+
+
+def with_member_added(row: FamilyHouseholdRow, token_hash: str, name: str) -> list[Member]:
+    """The new member list; 409 when the household is full."""
+    current = members(row)
+    if len(current) >= MAX_MEMBERS:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Household is full")
+    entry: Member = {
+        "id": uuid.uuid4().hex[:8],
+        "h": token_hash,
+        "name": name,
+        "relation": None,
+        "lang": None,
+    }
+    return [*current, entry]
+
+
+def with_member_changed(
+    row: FamilyHouseholdRow, member_id: str, **changes: str | None
+) -> list[Member]:
+    return [{**m, **changes} if m.get("id") == member_id else m for m in members(row)]
+
+
+def with_member_removed(row: FamilyHouseholdRow, member_id: str) -> list[Member]:
+    return [m for m in members(row) if m.get("id") != member_id]
 
 
 async def household_by_id(db: AsyncSession, family_id: str) -> FamilyHouseholdRow | None:

@@ -16,8 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
-from app.companion.family.core import claim_limiter
+from app.companion.family.core import claim_limiter, with_member_added, with_member_removed
 from app.companion.family.core import hash_token as _hash_token
+from app.companion.family.core import members as _members
+from app.companion.family.core import require_member as _require_member
 from app.companion.family.core import require_valid_caregiver as _require_valid_caregiver
 from app.core.auth import get_current_install_id
 from app.core.logging import get_logger
@@ -170,7 +172,6 @@ async def create_pairing(
         row.pairing_code = code
         row.pairing_expires_at = expires
         row.consent_family_status = True
-        row.caregiver_token_hash = None
     await db.commit()
     return PairCreateResponse(
         family_id=row.family_id,
@@ -228,8 +229,9 @@ async def claim_pairing(
             )
 
     raw_token = f"cg_{secrets.token_urlsafe(24)}"
-    row.caregiver_token_hash = _hash_token(raw_token)
-    row.caregiver_name = body.caregiver_name.strip()
+    name = body.caregiver_name.strip()
+    row.caregivers = with_member_added(row, _hash_token(raw_token), name)
+    row.caregiver_name = name
     row.pairing_code = None
     await db.commit()
     return PairClaimResponse(
@@ -252,6 +254,7 @@ async def revoke_pairing(
     if row is not None:
         row.consent_family_status = False
         row.caregiver_token_hash = None
+        row.caregivers = None
         row.pairing_code = None
         row.pending_poke_label = None
         # The family member's own details go too; only the bare household row remains.
@@ -328,7 +331,7 @@ async def get_family_day(
             select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
         )
     ).scalar_one_or_none()
-    verified = _require_valid_caregiver(row, x_caregiver_token)
+    verified, member = _require_member(row, x_caregiver_token)
     rems = (
         await db.execute(
             select(FamilyReminderRow).where(FamilyReminderRow.family_id == verified.family_id)
@@ -359,7 +362,7 @@ async def get_family_day(
     top_status = dose_rings[0].status if dose_rings else "due"
     return FamilyDayResponse(
         family_id=verified.family_id,
-        caregiver_name=verified.caregiver_name or "Family",
+        caregiver_name=member.get("name") or "Family",
         consent_family_status=verified.consent_family_status,
         members=[
             FamilyMemberOut(
@@ -373,8 +376,8 @@ async def get_family_day(
         task_outcomes=[{"category": "Guided Tasks", "outcome": "completed", "count": run_count}],
         safety_alerts={"scam_warnings_blocked": scam_count, "sensitive_holds": 0},
         pending_poke_label=verified.pending_poke_label,
-        caregiver_language=verified.caregiver_lang or "en",
-        caregiver_relation=verified.caregiver_relation,
+        caregiver_language=member.get("lang") or "en",
+        caregiver_relation=member.get("relation"),
     )
 
 
@@ -398,8 +401,8 @@ async def get_family_brief(
             select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
         )
     ).scalar_one_or_none()
-    verified = _require_valid_caregiver(row, x_caregiver_token)
-    use_lang = lang or verified.caregiver_lang or "en"
+    verified, member = _require_member(row, x_caregiver_token)
+    use_lang = lang or member.get("lang") or "en"
     rows = (
         await db.execute(
             select(SafetyEventRow).where(
@@ -479,3 +482,54 @@ async def poll_pending_poke(
         row.pending_contact_number = None
     await db.commit()
     return out
+
+
+class MemberOut(BaseModel):
+    id: str
+    name: str
+    relation: str | None
+    you: bool
+
+
+async def _household(db: AsyncSession, family_id: str) -> FamilyHouseholdRow | None:
+    return (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
+        )
+    ).scalar_one_or_none()
+
+
+@router.get("/{family_id}/members")
+async def list_members(
+    family_id: str,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[MemberOut]]:
+    """B31: who else is linked. Names and relations only, never a token or its hash."""
+    row, me = _require_member(await _household(db, family_id), x_caregiver_token)
+    return {
+        "members": [
+            MemberOut(
+                id=str(m.get("id")),
+                name=str(m.get("name") or "Family"),
+                relation=m.get("relation"),
+                you=m.get("id") == me.get("id"),
+            )
+            for m in _members(row)
+        ]
+    }
+
+
+@router.post("/{family_id}/leave")
+async def leave_household(
+    family_id: str,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, bool]:
+    """B31: one family member unlinks themself; the others keep their access."""
+    row, me = _require_member(await _household(db, family_id), x_caregiver_token)
+    row.caregivers = with_member_removed(row, str(me.get("id")))
+    if row.caregiver_token_hash and row.caregiver_token_hash == me.get("h"):
+        row.caregiver_token_hash = None
+    await db.commit()
+    return {"left": True}
