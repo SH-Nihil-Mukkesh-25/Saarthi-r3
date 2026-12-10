@@ -13,6 +13,8 @@ venv/
 
 # Flutter / Android
 mobile/build/
+# ScamCorpusEvalTest writes its report relative to the app module
+mobile/android/app/build/scam_eval/
 mobile/.dart_tool/
 mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
