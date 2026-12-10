@@ -106,6 +106,51 @@ object Redactor {
         return redacted
     }
 
+    // ---- Companion layer (docs/contracts.md): stricter masking for any companion request body.
+    private const val SENSITIVE_WORDS =
+        "(?:otp|one[\\s-]*time|code|passcode|password|pin|cvv" +
+            "|ஓடிபி|ஒருமுறை|குறியீடு|கடவுச்சொல்|பின்" +
+            "|ओटीपी|कोड|पासवर्ड|पिन)"
+    private val OTP_NEAR_WORD = Regex(
+        "$SENSITIVE_WORDS[^\\d]{0,30}(?<!\\d)\\d{4,8}(?!\\d)|(?<!\\d)\\d{4,8}(?!\\d)[^\\d]{0,30}$SENSITIVE_WORDS",
+        RegexOption.IGNORE_CASE,
+    )
+    private val OTP_DIGITS = Regex("""\d{4,8}""")
+    private val PAN_REGEX = Regex("""\b[A-Za-z]{5}\d{4}[A-Za-z]\b""")
+    private val CARD_CANDIDATE = Regex("""(?<!\d)\d(?:[\s-]?\d){12,18}(?!\d)""")
+    private val AADHAAR_SPACED = Regex("""(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?!\d)""")
+    private val ACCOUNT_RUN = Regex("""(?<!\d)\d{9,18}(?!\d)""")
+    private val ANY_DIGIT_RUN = Regex("""(?<!\d)\d(?:[\s-]?\d){3,}(?!\d)""")
+
+    fun luhnOk(number: String): Boolean {
+        val digits = number.filter(Char::isDigit)
+        if (digits.length !in 13..19) return false
+        var total = 0
+        digits.reversed().forEachIndexed { i, ch ->
+            var d = ch - '0'
+            if (i % 2 == 1) {
+                d *= 2
+                if (d > 9) d -= 9
+            }
+            total += d
+        }
+        return total % 10 == 0
+    }
+
+    /**
+     * Masks OTPs and PINs near their words (EN/TA/HI), PAN, Luhn-valid cards, Aadhaar and
+     * account numbers, then any remaining run of 4+ digits. Used for every companion request
+     * body; the core guide keeps [redactText]. Mirror of backend app/companion/sensitive.py.
+     */
+    fun redactForCompanion(raw: String): String {
+        var text = OTP_NEAR_WORD.replace(raw) { m -> OTP_DIGITS.replace(m.value, "[otp]") }
+        text = PAN_REGEX.replace(text, "[pan]")
+        text = CARD_CANDIDATE.replace(text) { m -> if (luhnOk(m.value)) "[card]" else m.value }
+        text = AADHAAR_SPACED.replace(text, "[aadhaar]")
+        text = ACCOUNT_RUN.replace(text, "[account]")
+        return ANY_DIGIT_RUN.replace(text, "[num]")
+    }
+
     /**
      * Returns true if the text looks like it contains a sensitive OTP context.
      */
