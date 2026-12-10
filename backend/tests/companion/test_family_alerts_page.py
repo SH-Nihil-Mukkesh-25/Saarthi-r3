@@ -69,3 +69,26 @@ def test_sound_needs_one_tap_and_high_alerts_vibrate() -> None:
 def test_high_banner_can_be_dismissed() -> None:
     html = _page()
     assert 'id="bannerClose"' in html
+
+
+# ---- Phase 5: medicine status from phone events ---------------------------------------------
+
+
+def test_dose_lines_never_render_an_empty_label() -> None:
+    html = _page()
+    alerts = html.split("// --- timeline & alerts ---", 1)[1]
+    # A phone-local reminder sends only dose_time; "Took ." must not happen.
+    assert "Took {label}." not in alerts
+    for kind in ("dose_taken", "dose_snoozed", "missed_dose"):
+        assert re.search(kind + r": '[^']*\{dose\}", alerts), kind
+    assert "p.dose_time" in alerts
+    assert "med.dose.missed_unseen" in alerts
+
+
+def test_medicine_card_lists_today_from_phone_events_as_text() -> None:
+    html = _page()
+    assert 'id="medToday"' in html
+    alerts = html.split("// --- timeline & alerts ---", 1)[1]
+    assert "function renderMedToday" in alerts
+    med = alerts.split("function renderMedToday", 1)[1].split("\nfunction ", 1)[0]
+    assert "innerHTML" not in med

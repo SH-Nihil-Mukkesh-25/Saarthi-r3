@@ -116,6 +116,8 @@
     <section class="card">
       <h3 style="margin-top:0;">Medicine</h3>
       <ul id="doses" style="margin:0;padding-left:20px;"></ul>
+      <h4 style="margin:12px 0 4px;">Today on the phone</h4>
+      <ul id="medToday" style="margin:0;padding-left:20px;"><li>No medicine updates today.</li></ul>
     </section>
     <section class="card">
       <h3 style="margin-top:0;">Phone lessons</h3>
@@ -293,10 +295,10 @@ const TL = {
   en: {
     scam_flagged: 'Saarthi warned about {scam}{src}.',
     scam_high: 'Urgent: Saarthi stopped {scam}{src} during a call or screen-sharing. Please call now.',
-    dose_taken: 'Took {label}.',
-    dose_snoozed: 'Snoozed {label}.',
-    missed_dose: 'Missed {label}.',
-    red_flag: 'A health warning sign was reported. Please call now.',
+    dose_taken: 'Took {dose}.',
+    dose_snoozed: 'Asked to be reminded later: {dose}.',
+    missed_dose: 'Missed {dose}.',
+    red_flag: 'Asked for emergency help on the phone. Please call now.',
     task_sent: 'You sent a lesson: {skill}.',
     task_accepted: 'Started your lesson: {skill}.',
     task_declined: 'Not now: {skill}.',
@@ -309,10 +311,10 @@ const TL = {
   ta: {
     scam_flagged: '{scam}{src} பற்றி சாரதி எச்சரித்தது.',
     scam_high: 'அவசரம்: அழைப்பின் போது {scam}{src} சாரதி தடுத்தது. உடனே அழைக்கவும்.',
-    dose_taken: '{label} எடுத்தார்.',
-    dose_snoozed: '{label} தள்ளிவைத்தார்.',
-    missed_dose: '{label} தவறவிட்டார்.',
-    red_flag: 'உடல்நல எச்சரிக்கை அறிகுறி. உடனே அழைக்கவும்.',
+    dose_taken: '{dose} எடுத்தார்.',
+    dose_snoozed: '{dose} பிறகு நினைவூட்டச் சொன்னார்.',
+    missed_dose: '{dose} தவறவிட்டார்.',
+    red_flag: 'போனில் அவசர உதவி கேட்டார். உடனே அழைக்கவும்.',
     task_sent: 'நீங்கள் அனுப்பிய பாடம்: {skill}.',
     task_accepted: 'உங்கள் பாடத்தைத் தொடங்கினார்: {skill}.',
     task_declined: 'இப்போது வேண்டாம்: {skill}.',
@@ -325,10 +327,10 @@ const TL = {
   hi: {
     scam_flagged: 'सारथी ने {scam}{src} के बारे में चेतावनी दी।',
     scam_high: 'ज़रूरी: कॉल के दौरान सारथी ने {scam}{src} रोका। अभी कॉल करें।',
-    dose_taken: '{label} ली।',
-    dose_snoozed: '{label} टाली।',
-    missed_dose: '{label} छूट गई।',
-    red_flag: 'स्वास्थ्य चेतावनी का संकेत मिला। अभी कॉल करें।',
+    dose_taken: '{dose} ली।',
+    dose_snoozed: '{dose} बाद में याद दिलाने को कहा।',
+    missed_dose: '{dose} छूट गई।',
+    red_flag: 'फ़ोन पर आपात मदद माँगी। अभी कॉल करें।',
     task_sent: 'आपने पाठ भेजा: {skill}।',
     task_accepted: 'आपका पाठ शुरू किया: {skill}।',
     task_declined: 'अभी नहीं: {skill}।',
@@ -376,6 +378,18 @@ const SOURCE_TEXT = {
   ta: { sms: 'SMS', whatsapp: 'WhatsApp', share: 'பகிர்ந்த செய்தி', screen: 'திரை', call: 'அழைப்பு' },
   hi: { sms: 'SMS', whatsapp: 'WhatsApp', share: 'साझा संदेश', screen: 'स्क्रीन', call: 'कॉल' },
 };
+// A dose is named by its family-entered label, else by its time only (TA/HI NEED NATIVE REVIEW).
+const DOSE_TEXT = {
+  en: { time: 'the {time} medicine', label: '{label} ({time})', unseen: ' The phone did not show it in time (off or asleep).' },
+  ta: { time: '{time} மருந்து', label: '{label} ({time})', unseen: ' போன் அப்போது காட்டவில்லை (அணைந்திருந்தது).' },
+  hi: { time: '{time} की दवा', label: '{label} ({time})', unseen: ' फ़ोन ने समय पर नहीं दिखाया (बंद था)।' },
+};
+const DOSE_STATUS = {
+  en: { dose_taken: 'taken', dose_snoozed: 'later', missed_dose: 'missed' },
+  ta: { dose_taken: 'எடுத்தார்', dose_snoozed: 'பிறகு', missed_dose: 'தவறியது' },
+  hi: { dose_taken: 'ली', dose_snoozed: 'बाद में', missed_dose: 'छूटी' },
+};
+const medToday = new Map();
 let alertsAbort = null;
 // Severity high, plus these kinds whatever the phone sent, raise the banner.
 const HIGH_KINDS = ['scam_high', 'missed_dose', 'red_flag'];
@@ -394,9 +408,38 @@ function alertText(ev) {
     scam: (SCAM_TEXT[lang] || SCAM_TEXT.en)[p.scam_type] || (SCAM_TEXT[lang] || SCAM_TEXT.en).other,
     src: (SOURCE_TEXT[lang] || SOURCE_TEXT.en)[p.source] ? ` (${(SOURCE_TEXT[lang] || SOURCE_TEXT.en)[p.source]})` : '',
     label: typeof p.label === 'string' ? p.label : '',
+    dose: doseName(p),
     skill: skillTitles[p.skill_id] || '',
   };
-  return tpl.replace(/\{(scam|src|label|skill)\}/g, (_, k) => vars[k]);
+  const line = tpl.replace(/\{(scam|src|label|skill|dose)\}/g, (_, k) => vars[k]);
+  return ev.summary_key === 'med.dose.missed_unseen' ? line + (DOSE_TEXT[lang] || DOSE_TEXT.en).unseen : line;
+}
+
+function doseName(p) {
+  const t = DOSE_TEXT[lang] || DOSE_TEXT.en;
+  const time = typeof p.dose_time === 'string' ? p.dose_time : '';
+  if (typeof p.label === 'string' && p.label) return t.label.replace('{label}', p.label).replace('{time}', time);
+  return t.time.replace('{time}', time);
+}
+
+// Latest status per dose today, from phone events. Built as text only.
+function noteMedToday(ev) {
+  if (!['dose_taken', 'dose_snoozed', 'missed_dose'].includes(ev.kind)) return;
+  const when = new Date(ev.ts);
+  if (isNaN(when) || when.toDateString() !== new Date().toDateString()) return;
+  const p = ev.params || {};
+  const key = `${p.dose_time || ''}|${p.label || ''}`;
+  const prev = medToday.get(key);
+  if (!prev || ev.ts >= prev.ts) medToday.set(key, ev);
+  renderMedToday();
+}
+
+function renderMedToday() {
+  const list = document.getElementById('medToday');
+  const status = DOSE_STATUS[lang] || DOSE_STATUS.en;
+  const rows = [...medToday.values()].sort((a, b) => String((a.params || {}).dose_time).localeCompare(String((b.params || {}).dose_time)));
+  if (!rows.length) return;
+  list.replaceChildren(...rows.map(ev => el('li', `${doseName(ev.params || {})} — ${status[ev.kind] || ''}`)));
 }
 
 function isHigh(ev) { return ev.severity === 'high' || HIGH_KINDS.includes(ev.kind); }
@@ -404,6 +447,7 @@ function isHigh(ev) { return ev.severity === 'high' || HIGH_KINDS.includes(ev.ki
 function addAlert(ev, atTop) {
   if (ev.id) { if (seenIds.has(ev.id)) return; seenIds.add(ev.id); }
   if (ev.ts && ev.ts > lastTs) lastTs = ev.ts;
+  noteMedToday(ev);
   const list = document.getElementById('alertList');
   if (list.dataset.empty !== 'no') { list.replaceChildren(); list.dataset.empty = 'no'; }
   const when = new Date(ev.ts);
