@@ -142,5 +142,121 @@
  "memory.number_saved": {
   "text": "मैंने {family} का नंबर सिर्फ़ इसी फ़ोन में सहेजा है।",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.channel.name": {
+  "text": "दवा रिमाइंडर",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.channel.quiet": {
+  "text": "कॉल के दौरान दवा रिमाइंडर",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.title": {
+  "text": "दवा लेने का समय",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.time": {
+  "text": "{time} की दवा",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.taken": {
+  "text": "ले ली",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.later": {
+  "text": "बाद में",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.due": {
+  "text": "दवा लेने का समय हो गया है। {label}।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.taken": {
+  "text": "अच्छा। नोट कर लिया गया है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.snoozed": {
+  "text": "ठीक है। {minutes} मिनट बाद फिर से याद दिलाया जाएगा।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.snooze_limit": {
+  "text": "कृपया जल्दी ले लीजिए। फिर से याद दिलाया जाएगा।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.bp": {
+  "text": "ब्लड प्रेशर",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.sugar": {
+  "text": "शुगर",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.thyroid": {
+  "text": "थायरॉइड",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.heart": {
+  "text": "दिल",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.pain": {
+  "text": "दर्द",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.due": {
+  "text": "अभी {label} लेने का समय है, {time} की दवा।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.next": {
+  "text": "अभी कोई दवा नहीं है। अगली दवा {time} बजे {label} है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.none": {
+  "text": "अभी कोई दवा सेव नहीं है। आपका परिवार सेटिंग्स में जोड़ सकता है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.purpose": {
+  "text": "आपके परिवार ने {label} को {purpose} की दवा के रूप में सेव किया है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.purpose_unknown": {
+  "text": "आपके परिवार ने नहीं बताया कि {label} किस लिए है। कृपया उनसे पूछिए।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.which": {
+  "text": "ये दवाएँ सेव हैं: {labels}। आप किसके बारे में पूछ रहे हैं?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.decline": {
+  "text": "डॉक्टरी सवालों के जवाब यहाँ नहीं दिए जा सकते। आपके डॉक्टर या परिवार मदद कर सकते हैं। क्या {family} को कॉल करें?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.decline.no_family": {
+  "text": "डॉक्टरी सवालों के जवाब यहाँ नहीं दिए जा सकते। कृपया अपने डॉक्टर से पूछिए।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.ask": {
+  "text": "यह गंभीर लग रहा है। क्या अभी मदद के लिए कॉल करें?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.ambulance": {
+  "text": "108 पर कॉल करें",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.family": {
+  "text": "{family} को कॉल करें",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.no": {
+  "text": "नहीं, मैं ठीक हूँ",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.dialer_opened": {
+  "text": "फ़ोन खोल दिया है। कॉल करने के लिए हरा बटन दबाइए।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.dismissed": {
+  "text": "ठीक है। तबीयत बिगड़े तो फिर बताइए या 108 पर कॉल कीजिए।",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

@@ -142,5 +142,121 @@
  "memory.number_saved": {
   "text": "{family}-இன் எண்ணை இந்த ஃபோனில் மட்டும் சேமித்தேன்.",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.channel.name": {
+  "text": "மருந்து நினைவூட்டல்கள்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.channel.quiet": {
+  "text": "அழைப்பின் போது மருந்து நினைவூட்டல்கள்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.title": {
+  "text": "மருந்து சாப்பிடும் நேரம்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.time": {
+  "text": "{time} மருந்து",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.taken": {
+  "text": "சாப்பிட்டேன்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.card.later": {
+  "text": "பிறகு",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.due": {
+  "text": "மருந்து சாப்பிடும் நேரம் ஆகிவிட்டது. {label}.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.taken": {
+  "text": "சரி. குறித்துக்கொண்டேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.snoozed": {
+  "text": "சரி. {minutes} நிமிடத்தில் மீண்டும் நினைவூட்டுகிறேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.say.snooze_limit": {
+  "text": "தயவுசெய்து விரைவில் சாப்பிடுங்கள். மீண்டும் நினைவூட்டுகிறேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.bp": {
+  "text": "இரத்த அழுத்தம்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.sugar": {
+  "text": "சர்க்கரை",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.thyroid": {
+  "text": "தைராய்டு",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.heart": {
+  "text": "இதயம்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.purpose.pain": {
+  "text": "வலி",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.due": {
+  "text": "இப்போது {label} சாப்பிட வேண்டும், {time} மருந்து.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.next": {
+  "text": "இப்போது எந்த மருந்தும் இல்லை. அடுத்தது {time} மணிக்கு {label}.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.none": {
+  "text": "இன்னும் எந்த மருந்தும் சேமிக்கப்படவில்லை. உங்கள் குடும்பத்தினர் அமைப்புகளில் சேர்க்கலாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.purpose": {
+  "text": "{label}: {purpose} மருந்து என்று உங்கள் குடும்பத்தினர் சேமித்துள்ளனர்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.purpose_unknown": {
+  "text": "{label} எதற்கு என்று உங்கள் குடும்பத்தினர் சொல்லவில்லை. அவர்களிடம் கேளுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.answer.which": {
+  "text": "இந்த மருந்துகள் சேமிக்கப்பட்டுள்ளன: {labels}. எதைப் பற்றி கேட்கிறீர்கள்?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.decline": {
+  "text": "மருத்துவ கேள்விகளுக்கு என்னால் பதில் சொல்ல முடியாது. உங்கள் மருத்துவர் அல்லது குடும்பத்தினர் உதவுவார்கள். {family}-ஐ அழைக்கட்டுமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.decline.no_family": {
+  "text": "மருத்துவ கேள்விகளுக்கு என்னால் பதில் சொல்ல முடியாது. உங்கள் மருத்துவரிடம் கேளுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.ask": {
+  "text": "இது தீவிரமாகத் தெரிகிறது. இப்போதே உதவிக்கு அழைக்கட்டுமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.ambulance": {
+  "text": "108 அழைக்கவும்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.family": {
+  "text": "{family}-ஐ அழைக்கவும்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.button.no": {
+  "text": "வேண்டாம், நான் நலமாக இருக்கிறேன்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.dialer_opened": {
+  "text": "போனைத் திறந்துவிட்டேன். அழைக்க பச்சை பட்டனை அழுத்துங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "redflag.dismissed": {
+  "text": "சரி. உடல்நிலை மோசமானால் மீண்டும் என்னிடம் சொல்லுங்கள் அல்லது 108-ஐ அழையுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

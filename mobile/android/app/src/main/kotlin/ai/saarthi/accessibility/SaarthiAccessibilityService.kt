@@ -202,6 +202,11 @@ class SaarthiAccessibilityService : AccessibilityService() {
     private lateinit var overlayManager: OverlayManager
     private lateinit var ttsSpeaker: TtsSpeaker
     private val coordinator = SessionCoordinator()
+
+    /** Companion medicine hook: a voice or guidance session is running, so reminders stay quiet. */
+    fun isGuidanceActive(): Boolean =
+        coordinator.currentState != SessionCoordinator.State.IDLE && coordinator.currentState != SessionCoordinator.State.DONE
+
     private val debouncer = EventDebouncer(windowDebounceMs = 0L, contentDebounceMs = DEBOUNCE_REANCHOR_MS)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

@@ -142,5 +142,121 @@
  "memory.number_saved": {
   "text": "I saved {family}'s number on this phone only.",
   "review": "ok"
+ },
+ "med.channel.name": {
+  "text": "Medicine reminders",
+  "review": "ok"
+ },
+ "med.channel.quiet": {
+  "text": "Medicine reminders during calls",
+  "review": "ok"
+ },
+ "med.card.title": {
+  "text": "Time for your medicine",
+  "review": "ok"
+ },
+ "med.card.time": {
+  "text": "{time} dose",
+  "review": "ok"
+ },
+ "med.card.taken": {
+  "text": "Taken",
+  "review": "ok"
+ },
+ "med.card.later": {
+  "text": "Later",
+  "review": "ok"
+ },
+ "med.say.due": {
+  "text": "It is time for your medicine. {label}.",
+  "review": "ok"
+ },
+ "med.say.taken": {
+  "text": "Good. I have noted it.",
+  "review": "ok"
+ },
+ "med.say.snoozed": {
+  "text": "Okay. I will remind you again in {minutes} minutes.",
+  "review": "ok"
+ },
+ "med.say.snooze_limit": {
+  "text": "Please take it soon. I will remind you again.",
+  "review": "ok"
+ },
+ "med.purpose.bp": {
+  "text": "blood pressure",
+  "review": "ok"
+ },
+ "med.purpose.sugar": {
+  "text": "sugar",
+  "review": "ok"
+ },
+ "med.purpose.thyroid": {
+  "text": "thyroid",
+  "review": "ok"
+ },
+ "med.purpose.heart": {
+  "text": "the heart",
+  "review": "ok"
+ },
+ "med.purpose.pain": {
+  "text": "pain",
+  "review": "ok"
+ },
+ "med.answer.due": {
+  "text": "It is time for {label}, the {time} dose.",
+  "review": "ok"
+ },
+ "med.answer.next": {
+  "text": "Nothing is due right now. Next is {label} at {time}.",
+  "review": "ok"
+ },
+ "med.answer.none": {
+  "text": "No medicines are saved yet. Your family can add them in Settings.",
+  "review": "ok"
+ },
+ "med.answer.purpose": {
+  "text": "Your family saved {label} for {purpose}.",
+  "review": "ok"
+ },
+ "med.answer.purpose_unknown": {
+  "text": "Your family did not say what {label} is for. Please ask them.",
+  "review": "ok"
+ },
+ "med.answer.which": {
+  "text": "These medicines are saved: {labels}. Which one do you mean?",
+  "review": "ok"
+ },
+ "med.decline": {
+  "text": "I can't answer medical questions. Your doctor or family can help. Shall I call {family}?",
+  "review": "ok"
+ },
+ "med.decline.no_family": {
+  "text": "I can't answer medical questions. Please ask your doctor.",
+  "review": "ok"
+ },
+ "redflag.ask": {
+  "text": "This sounds serious. Do you want to call for help now?",
+  "review": "ok"
+ },
+ "redflag.button.ambulance": {
+  "text": "Call 108",
+  "review": "ok"
+ },
+ "redflag.button.family": {
+  "text": "Call {family}",
+  "review": "ok"
+ },
+ "redflag.button.no": {
+  "text": "No, I am okay",
+  "review": "ok"
+ },
+ "redflag.dialer_opened": {
+  "text": "I have opened the phone. Press the green button to call.",
+  "review": "ok"
+ },
+ "redflag.dismissed": {
+  "text": "Okay. If you feel worse, tell me again or call 108.",
+  "review": "ok"
  }
 }
