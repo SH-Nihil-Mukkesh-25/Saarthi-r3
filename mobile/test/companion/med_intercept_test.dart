@@ -38,6 +38,12 @@ void main() {
       }
     });
 
+    test('lets "I took it" through in every language, even without a medicine word', () {
+      for (final s in ['I took it', 'I have taken it', 'சாப்பிட்டேன்', 'போட்டுட்டேன்', 'saapten', 'ले ली', 'खा लिया', 'le li', 'kha liya']) {
+        expect(MedIntercept.mightHandle(s), isTrue, reason: s);
+      }
+    });
+
     test('everyday guide requests skip the native check', () {
       for (final s in ['show me again', 'Open WhatsApp settings', 'Instagram private account', 'Play bhajan songs', 'வாட்ஸ்அப் திற']) {
         expect(MedIntercept.mightHandle(s), isFalse, reason: s);
@@ -88,6 +94,13 @@ void main() {
       final out = await intercept(const MedRouteResult(kind: 'answer', text: 'It is time for small white tablet.')).handle('which tablet now', 'en');
       expect(out.handled, isTrue);
       expect(log, ['say:It is time for small white tablet.']);
+    });
+
+    test('taken is spoken and kept on the phone', () async {
+      final out = await intercept(const MedRouteResult(kind: 'taken', text: 'Good. I marked small white tablet as taken.')).handle('I took it', 'en');
+      expect(out.handled, isTrue);
+      expect(out.replies, ['Good. I marked small white tablet as taken.']);
+      expect(log, ['say:Good. I marked small white tablet as taken.']);
     });
 
     test('decline offers the family call and dials only on yes', () async {

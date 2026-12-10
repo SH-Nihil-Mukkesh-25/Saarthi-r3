@@ -40,7 +40,7 @@ class MedReminderInfo {
 class MedRouteResult {
   const MedRouteResult({required this.kind, this.text, this.ruleId, this.offerFamily = false, this.family});
 
-  /// 'red_flag', 'answer', 'decline' or 'none'.
+  /// 'red_flag', 'answer', 'decline', 'taken' (the phone already closed the dose) or 'none'.
   final String kind;
   final String? text;
   final String? ruleId;

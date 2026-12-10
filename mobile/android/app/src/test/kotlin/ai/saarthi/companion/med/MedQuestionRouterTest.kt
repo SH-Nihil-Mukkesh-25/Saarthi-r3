@@ -122,6 +122,87 @@ class MedQuestionRouterTest {
         ).forEach { assertEquals(it, MedRoute.Kind.NONE, router().route(it, "en").kind) }
     }
 
+    private fun open(id: String, h: Int, m: Int = 0, state: DoseState = DoseState.FIRED) =
+        Dose(id, "2026-12-10T%02d:%02d".format(h, m), at(h, m), state, nextActionAtMs = at(h, m + 10), updatedAtMs = at(h, m))
+
+    private fun closed(id: String, slot: String, state: DoseState) =
+        Dose(id, slot, at(6, 0), state, nextActionAtMs = null, updatedAtMs = at(6, 0))
+
+    @Test
+    fun saidTakenWhileADoseIsOpenMarksThatDose() {
+        doses = listOf(open("bp", 8))
+        listOf(
+            "I took it" to "en", "I have taken my tablet" to "en", "already took my BP tablet" to "en",
+            "சாப்பிட்டேன்" to "ta", "மாத்திரை போட்டுட்டேன்" to "ta", "saapten" to "ta",
+            "ले ली" to "hi", "मैंने दवा ले ली है" to "hi", "dawai le li" to "hi", "kha liya" to "hi",
+        ).forEach { (said, lang) ->
+            val r = router(at(8, 3)).route(said, lang)
+            assertEquals(said, MedRoute.Kind.TAKEN, r.kind)
+            assertEquals(said, listOf("bp@2026-12-10T08:00"), r.doseIds)
+            assertEquals(said, lines.text("med.taken.done", lang, mapOf("label" to "small white tablet")), r.text)
+        }
+    }
+
+    @Test
+    fun saidTakenWithTwoOpenDosesMarksOnlyTheNamedOneOrAsksWhich() {
+        doses = listOf(open("bp", 8), open("thyro", 6, state = DoseState.ESCALATING))
+        val named = router(at(8, 3)).route("I took my Thyronorm", "en")
+        assertEquals(MedRoute.Kind.TAKEN, named.kind)
+        assertEquals(listOf("thyro@2026-12-10T06:00"), named.doseIds)
+        val unnamed = router(at(8, 3)).route("I took it", "en")
+        assertEquals(MedRoute.Kind.ANSWER, unnamed.kind)
+        assertTrue(unnamed.doseIds.isEmpty())
+        assertEquals(lines.text("med.taken.which", "en", mapOf("labels" to "small white tablet, Thyronorm")), unnamed.text)
+    }
+
+    @Test
+    fun negationsQuestionsAndClosedDosesNeverMarkTaken() {
+        doses = listOf(open("bp", 8))
+        listOf(
+            "I didn't take my tablet" to "en", "I have not taken my medicine" to "en", "I forgot, not taken" to "en",
+            "மாத்திரை சாப்பிடல" to "ta", "மாத்திரை இன்னும் சாப்பிடவில்லை" to "ta",
+            "मैंने दवा नहीं ली" to "hi", "dawai nahi li" to "hi",
+            "should I take my tablet" to "en", "did I take my tablet" to "en", "क्या मैंने दवा ले ली?" to "hi",
+            "மாத்திரை சாப்பிட்டேனா" to "ta",
+        ).forEach { (said, lang) ->
+            val r = router(at(8, 3)).route(said, lang)
+            assertFalse(said, r.kind == MedRoute.Kind.TAKEN)
+            assertTrue(said, r.doseIds.isEmpty())
+        }
+        // A double-dose question after a forgotten dose is a medical question: decline, never "taken".
+        assertEquals(MedRoute.Kind.DECLINE, router(at(8, 3)).route("I forgot yesterday's tablet, can I take two now?", "en").kind)
+        // Nothing open: "I took it" is everyday talk, as before.
+        doses = listOf(closed("bp", "2026-12-10T08:00", DoseState.TAKEN))
+        assertEquals(MedRoute.Kind.NONE, router(at(9, 0)).route("I took it", "en").kind)
+    }
+
+    @Test
+    fun didITakeAnswersFromTodaysDoseLogOnly() {
+        doses = listOf(
+            closed("thyro", "2026-12-10T06:00", DoseState.TAKEN),
+            closed("bp", "2026-12-09T20:00", DoseState.TAKEN),
+            closed("vit", "2026-12-09T13:00", DoseState.MISSED),
+        )
+        val taken = router(at(7, 0)).route("Did I take my medicine today?", "en")
+        assertEquals(MedRoute.Kind.ANSWER, taken.kind)
+        assertEquals("Today you took: Thyronorm at 06:00.", taken.text)
+
+        doses = doses + closed("bp", "2026-12-10T08:00", DoseState.MISSED)
+        assertEquals(
+            "Today you took: Thyronorm at 06:00. Not marked taken today: small white tablet at 08:00.",
+            router(at(9, 0)).route("have I taken my tablets", "en").text,
+        )
+
+        doses = listOf(open("bp", 8))
+        assertEquals(
+            lines.text("med.status.open", "hi", mapOf("label" to "small white tablet", "time" to "08:00")),
+            router(at(8, 3)).route("क्या मैंने दवा ले ली?", "hi").text,
+        )
+
+        doses = emptyList()
+        assertEquals(lines.text("med.status.nothing", "ta"), router(at(7, 0)).route("மாத்திரை சாப்பிட்டேனா", "ta").text)
+    }
+
     @Test
     fun answersNeverCarryMoreThanLabelPurposeAndTime() {
         doses = listOf(Dose("bp", "2026-12-10T08:00", at(8, 0), DoseState.FIRED, nextActionAtMs = at(8, 10), updatedAtMs = at(8, 0)))

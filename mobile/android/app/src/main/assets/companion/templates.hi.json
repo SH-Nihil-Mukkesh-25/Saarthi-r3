@@ -262,5 +262,33 @@
  "med.button.no": {
   "text": "नहीं, धन्यवाद",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.done": {
+  "text": "ठीक है। मैंने {label} को ली हुई दर्ज कर दिया।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.which": {
+  "text": "आपने कौन सी ली: {labels}? कृपया उसके कार्ड पर 'ले ली' दबाएँ।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.open": {
+  "text": "अभी नहीं। {label} का समय है, {time} वाली खुराक।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.item": {
+  "text": "{time} बजे {label}",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.taken": {
+  "text": "आज आपने ये ली हैं: {items}।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.missed": {
+  "text": "आज ली हुई दर्ज नहीं: {items}।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.nothing": {
+  "text": "आज अभी तक किसी दवा का समय नहीं हुआ।",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

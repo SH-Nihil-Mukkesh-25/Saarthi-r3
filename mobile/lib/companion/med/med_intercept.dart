@@ -82,17 +82,19 @@ class MedIntercept {
     'lakwa', 'lakva', 'tedha', 'sunn', 'behosh', 'hosh', 'gir gay', 'uth nahi', 'khoon', 'ulti', 'daura', 'mirgi', 'zeher',
     'zehar', 'jahar', 'goli', 'gala ', 'marna', 'khudkushi', 'aatmahatya', 'bulao', 'chahiye', 'dawa', 'dawai', 'davai',
     'bukhar', 'khansi', 'kaun si', 'kaunsi', 'kis liye', 'kisliye', 'kis kaam', 'koopidu', 'venum',
+    // "I took it" (native rules mark a dose only while one is open).
+    'took', 'taken', 'saapt', 'saapit', 'sapten', 'potten', 'pottut', 'pottuten', 'eduthen', 'eduthut', 'le li', 'kha li',
     // Tamil.
     'நெஞ்ச', 'மார்பு', 'மாரடைப்பு', 'ஹார்ட்', 'மூச்சு', 'பக்கவாத', 'கோணல', 'மரத்து', 'உணர்ச்சி', 'பேச்சு', 'மயக்க',
     'மயங்கி', 'சுயநினைவு', 'எழுந்திருக்க', 'எழ முடிய', 'ரத்த', 'இரத்த', 'வலிப்பு', 'விஷ', 'மாத்திரை', 'மருந்து', 'தொண்டை',
     'நாக்கு', 'சாக', 'தற்கொலை', 'ஆம்புலன்ஸ்', 'ஊசி', 'காய்ச்சல்', 'இருமல்', 'வலி', 'சர்க்கரை', 'சுகர்', 'பிபி', 'டோஸ்',
-    'டாக்டர்', 'எதுக்கு', 'எதற்கு', 'கை கால்',
+    'டாக்டர்', 'எதுக்கு', 'எதற்கு', 'கை கால்', 'சாப்பிட்ட', 'சாப்ட', 'போட்டு', 'போட்டேன', 'எடுத்த',
     // Hindi.
     'सीन', 'सीना', 'छाती', 'दर्द', 'दबाव', 'भारी', 'जकड़', 'दिल', 'हार्ट', 'अटैक', 'सांस', 'साँस', 'दम घुट', 'लकवा', 'मुंह',
     'मुँह', 'सुन्न', 'बोल नहीं', 'हाथ नहीं', 'बेहोश', 'होश', 'गिर', 'उठ नहीं', 'खून', 'उल्टी', 'दौरा', 'मिर्गी', 'जहर', 'ज़हर',
     'गोली', 'गोलियां', 'गोलियाँ', 'गला', 'गले', 'जीभ', 'मरना', 'आत्महत्या', 'खुद को मार', 'एंबुलेंस', 'एम्बुलेंस', 'दवा',
     'दवाई', 'खुराक', 'डोज', 'इंजेक्शन', 'बुखार', 'खांसी', 'खाँसी', 'शुगर', 'बीपी', 'डॉक्टर', 'कौन सी', 'कौनसी', 'किस लिए',
-    'किसलिए', 'किस काम',
+    'किसलिए', 'किस काम', 'ले ली', 'ले लिया', 'खा ली', 'खा लिया',
   ];
 
   Future<MedOutcome> handle(String text, String lang) async {
@@ -106,6 +108,7 @@ class MedIntercept {
         if (after != null) await say(after);
         return MedOutcome(handled: true, replies: replies);
       case 'answer':
+      case 'taken':
         if (spoken == null) return MedOutcome.notHandled;
         await say(spoken);
         return MedOutcome(handled: true, replies: [spoken]);

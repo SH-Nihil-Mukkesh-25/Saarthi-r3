@@ -262,5 +262,33 @@
  "med.button.no": {
   "text": "வேண்டாம், நன்றி",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.done": {
+  "text": "சரி. {label} சாப்பிட்டதாகக் குறித்துவிட்டேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.which": {
+  "text": "எதைச் சாப்பிட்டீர்கள்: {labels}? அதன் அட்டையில் 'சாப்பிட்டேன்' என்பதைத் தட்டுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.open": {
+  "text": "இன்னும் இல்லை. இப்போது {label} சாப்பிடும் நேரம், {time} மருந்து.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.item": {
+  "text": "{time} மணிக்கு {label}",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.taken": {
+  "text": "இன்று நீங்கள் சாப்பிட்டவை: {items}.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.missed": {
+  "text": "இன்று சாப்பிட்டதாகக் குறிக்கப்படாதவை: {items}.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.status.nothing": {
+  "text": "இன்று இதுவரை எந்த மருந்துக்கும் நேரம் வரவில்லை.",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

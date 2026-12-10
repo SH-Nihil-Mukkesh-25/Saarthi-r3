@@ -13,14 +13,21 @@ data class MedRoute(
     val offerFamily: Boolean = false,
     /** RED_FLAG and DECLINE: the linked family member's name when a number is saved, for a "Call <name>" button. */
     val family: String? = null,
+    /** TAKEN: the open doses the senior said they took. The caller closes them through the engine. */
+    val doseIds: List<String> = emptyList(),
 ) {
-    enum class Kind { RED_FLAG, ANSWER, DECLINE, NONE }
+    enum class Kind { RED_FLAG, ANSWER, DECLINE, TAKEN, NONE }
 }
 
 /**
- * Medicine questions without the LLM. Order: red flag (always first), then label-only answers
- * built from what the family saved (label, purpose, schedule), then a safe decline for any
- * other medical question. Everything else passes through (NONE). Never logs the text.
+ * Medicine questions without the LLM. Order: red flag (always first), then "did I take it?" from
+ * today's dose log, then "I took it" while a dose is open, then label-only answers built from
+ * what the family saved (label, purpose, schedule), then a safe decline for any other medical
+ * question. Everything else passes through (NONE). Never logs the text.
+ *
+ * "I took it" closes a dose only when the dose is open, the sentence is not negated and not a
+ * question, and exactly one open dose fits (by name when one is said). Otherwise nothing is
+ * marked; the card's Taken button still works.
  */
 class MedQuestionRouter(
     private val redFlags: RedFlagDetector,
@@ -38,6 +45,12 @@ class MedQuestionRouter(
         val saved = reminders().filter { it.active }
         val named = saved.filter { r -> RedFlagRules.normalize(r.label).let { it.isNotEmpty() && t.contains(" $it ") } }
         val medical = named.isNotEmpty() || has(t, Phrases.MEDICAL)
+        val byId = saved.associateBy { it.id }
+        val open = doses().filter { it.state.isOpen && it.reminderId in byId }
+        val took = has(t, Phrases.TOOK)
+        val asked = has(t, Phrases.DID_TAKE) || (took && (text.contains('?') || has(t, Phrases.ASK)))
+        if (asked && (medical || open.isNotEmpty())) return MedRoute(MedRoute.Kind.ANSWER, status(byId, open, lang))
+        if (took && open.isNotEmpty() && !has(t, Phrases.NOT)) return taken(open, named, byId, lang)
         return when {
             medical && has(t, Phrases.WHICH_NOW) -> MedRoute(MedRoute.Kind.ANSWER, whichNow(saved, lang))
             medical && (Phrases.PURPOSE_EN.containsMatchIn(t) || has(t, Phrases.PURPOSE)) ->
@@ -63,6 +76,32 @@ class MedQuestionRouter(
         val due = next.filter { it.second.epochMs == soonest }
         val time = MedReminder.hhmm(due.first().second.local.let { it.hour * 60 + it.minute })
         return lines.text("med.answer.next", lang, mapOf("label" to labels(due.map { it.first }), "time" to time))
+    }
+
+    private fun taken(open: List<Dose>, named: List<MedReminder>, byId: Map<String, MedReminder>, lang: String): MedRoute {
+        val names = named.map { it.id }.toSet()
+        val fits = if (names.isEmpty()) open else open.filter { it.reminderId in names }
+        val one = fits.singleOrNull()
+            ?: return MedRoute(MedRoute.Kind.ANSWER, lines.text("med.taken.which", lang, mapOf("labels" to labels(open.sortedBy { it.dueAtMs }.mapNotNull { byId[it.reminderId] }.distinct().reversed()))))
+        val label = byId.getValue(one.reminderId).label
+        return MedRoute(MedRoute.Kind.TAKEN, lines.text("med.taken.done", lang, mapOf("label" to label)), doseIds = listOf(one.id))
+    }
+
+    /** Today's doses only, from the engine's own log: open first, else taken and missed. */
+    private fun status(byId: Map<String, MedReminder>, open: List<Dose>, lang: String): String {
+        if (open.isNotEmpty()) {
+            val latest = open.maxBy { it.dueAtMs }
+            return lines.text("med.status.open", lang, mapOf("label" to byId.getValue(latest.reminderId).label, "time" to latest.time))
+        }
+        val today = java.time.Instant.ofEpochMilli(clock()).atZone(zone()).toLocalDate().toString()
+        val todays = doses().filter { it.slot.startsWith(today) && it.reminderId in byId }.sortedBy { it.slot }
+        fun items(state: DoseState) = todays.filter { it.state == state }
+            .joinToString(", ") { lines.text("med.status.item", lang, mapOf("label" to byId.getValue(it.reminderId).label, "time" to it.time)) }
+        val parts = listOfNotNull(
+            items(DoseState.TAKEN).takeIf { it.isNotEmpty() }?.let { lines.text("med.status.taken", lang, mapOf("items" to it)) },
+            items(DoseState.MISSED).takeIf { it.isNotEmpty() }?.let { lines.text("med.status.missed", lang, mapOf("items" to it)) },
+        )
+        return if (parts.isEmpty()) lines.text("med.status.nothing", lang) else parts.joinToString(" ")
     }
 
     private fun purpose(saved: List<MedReminder>, named: List<MedReminder>, lang: String): String {
@@ -134,6 +173,31 @@ class MedQuestionRouter(
             "use of~", "why do i take~", "why am i taking~", "what does it do", "what is it for",
             "எதுக்கு~", "எதற்கு~", "எதுக்காக~", "ethukku~", "edhukku~", "ethuku~", "yethukku~",
             "किस लिए~", "किसलिए~", "किस काम~", "kis liye~", "kisliye~", "kis kaam~",
+        )
+
+        /** "I took it" (said while a dose is open). Whole words only, so "take" never matches. */
+        val TOOK = n(
+            "took", "taken", "i had my medicine", "i had my tablet",
+            "சாப்பிட்டேன்", "சாப்டேன்", "சாப்பிட்டுட்டேன்", "சாப்டுட்டேன்", "போட்டுட்டேன்", "போட்டேன்", "எடுத்துட்டேன்", "எடுத்தேன்",
+            "saapten", "saapitten", "sapten", "saaptuten", "saapttuten", "pottuten", "pottutten", "potten", "eduthuten", "eduthen",
+            "ले ली", "ले लिया", "खा ली", "खा लिया", "le li", "le liya", "kha li", "kha liya",
+        )
+
+        /** "Did I take it?" */
+        val DID_TAKE = n(
+            "did i take", "have i taken", "did i have my", "had i taken", "did i already take",
+            "சாப்பிட்டேனா", "சாப்டேனா", "போட்டேனா", "எடுத்தேனா", "saaptena", "saapittena", "pottena", "eduthena",
+            "ली क्या", "लिया क्या", "ली या नहीं", "li kya", "liya kya", "li ya nahi",
+        )
+
+        /** Turns a "took" sentence into a question. */
+        val ASK = n("did", "have i", "has it", "क्या~", "kya~")
+
+        /** Negation or forgetting next to "took": never mark taken. */
+        val NOT = n(
+            "not", "didn t", "did not", "haven t", "havent", "never", "forgot~", "forget~",
+            "இல்ல~", "illa~", "மறந்து~", "marand~", "maranth~",
+            "नहीं", "नही", "nahi~", "nahin", "भूल~", "bhool~", "bhul~",
         )
 
         /** "what is <x> for" in English. */

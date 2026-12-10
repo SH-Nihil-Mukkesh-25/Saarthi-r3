@@ -262,5 +262,33 @@
  "med.button.no": {
   "text": "No, thanks",
   "review": "ok"
+ },
+ "med.taken.done": {
+  "text": "Good. I marked {label} as taken.",
+  "review": "ok"
+ },
+ "med.taken.which": {
+  "text": "Which one did you take: {labels}? Please tap Taken on its card.",
+  "review": "ok"
+ },
+ "med.status.open": {
+  "text": "Not yet. It is time for {label}, the {time} dose.",
+  "review": "ok"
+ },
+ "med.status.item": {
+  "text": "{label} at {time}",
+  "review": "ok"
+ },
+ "med.status.taken": {
+  "text": "Today you took: {items}.",
+  "review": "ok"
+ },
+ "med.status.missed": {
+  "text": "Not marked taken today: {items}.",
+  "review": "ok"
+ },
+ "med.status.nothing": {
+  "text": "No medicine was due yet today.",
+  "review": "ok"
  }
 }

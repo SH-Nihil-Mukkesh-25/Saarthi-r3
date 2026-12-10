@@ -76,6 +76,21 @@ class MedBridgeTest {
     }
 
     @Test
+    fun routeTakenClosesTheOpenDoseAndSendsTheTakenEvent() {
+        val reminder = MedReminder("bp", "small white tablet", Purpose.BP, listOf(6 * 60), source = ReminderSource.FAMILY, activatedAtMs = 0L)
+        val slotMs = LocalDateTime.of(2026, 12, 10, 6, 0).atZone(zone).toInstant().toEpochMilli()
+        store.save(MedState(listOf(reminder), listOf(Dose("bp", "2026-12-10T06:00", slotMs, DoseState.ESCALATING, nextActionAtMs = now + 60_000L, updatedAtMs = slotMs)), now))
+        val routed = bridge.handle("med.route", mapOf("text" to "I took it", "lang" to "en")) as Map<*, *>
+        assertEquals("taken", routed["kind"])
+        assertEquals("Good. I marked small white tablet as taken.", routed["text"])
+        assertEquals(DoseState.TAKEN, store.load().doses.single().state)
+        assertEquals(listOf("dose_taken"), events.map { it.kind })
+        // Saying it again changes nothing: the dose is already closed.
+        assertEquals("none", (bridge.handle("med.route", mapOf("text" to "I took it", "lang" to "en")) as Map<*, *>)["kind"])
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun migrationIsIdempotent() {
         val old = listOf(
             mapOf("id" to "rem_1765000000000", "label" to "Morning Medicine", "hhmm" to "08:00", "status" to "due"),
