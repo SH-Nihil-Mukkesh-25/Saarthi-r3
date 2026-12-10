@@ -19,7 +19,7 @@ function Alerts({ parent }: { parent: Parent }) {
       {events.length === 0 ? (
         <p className="text-muted">Nothing yet.</p>
       ) : (
-        <ul className="space-y-2" aria-live="polite">
+        <ul className="space-y-2">
           {events.map((e) => (
             <li key={e.id} className={`flex items-center gap-4 rounded-2xl border-l-4 px-4 py-3 ${TONE[e.severity] ?? TONE.info}`}>
               <span className="tnum w-32 shrink-0 text-sm text-muted">

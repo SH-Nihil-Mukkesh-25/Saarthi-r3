@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Card, PageTitle } from "@/components/bits";
 import { ProfileForm } from "@/components/profile-form";
 import { api } from "@/lib/api";
@@ -18,6 +18,10 @@ function Pair() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [linked, setLinked] = useState<Parent | null>(null);
+  useEffect(() => {
+    // The code is read once; it should not stay in the address bar or history.
+    if (params.get("code")) router.replace("/pair");
+  }, [params, router]);
 
   const claim = async () => {
     setBusy(true);

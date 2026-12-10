@@ -31,9 +31,14 @@ export function ParentsProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
-  const save = useCallback((next: Parent[]) => {
-    localStorage.setItem(STORE_KEY, JSON.stringify(next));
-    setParents(next);
+  // Every change goes through the updater with the latest list, so two cards renaming their
+  // parent at the same moment cannot overwrite each other.
+  const update = useCallback((change: (prev: Parent[]) => Parent[]) => {
+    setParents((prev) => {
+      const next = change(prev);
+      if (next !== prev) localStorage.setItem(STORE_KEY, JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   const choose = useCallback((familyId: string) => {
@@ -41,23 +46,34 @@ export function ParentsProvider({ children }: { children: ReactNode }) {
     setChosen(familyId);
   }, []);
 
+  const add = useCallback(
+    (p: Parent) => {
+      update((prev) => addParent(prev, p));
+      choose(p.familyId);
+    },
+    [update, choose],
+  );
+  const remove = useCallback((id: string) => update((prev) => removeParent(prev, id)), [update]);
+  const rename = useCallback(
+    (id: string, name: string) =>
+      update((prev) => {
+        const next = renameParent(prev, id, name);
+        return next.some((p, i) => p.elderName !== prev[i]?.elderName) ? next : prev;
+      }),
+    [update],
+  );
+
   const value = useMemo<Ctx>(
     () => ({
       ready,
       parents,
       current: parents.find((p) => p.familyId === chosen) ?? parents[0] ?? null,
       choose,
-      add: (p) => {
-        save(addParent(parents, p));
-        choose(p.familyId);
-      },
-      remove: (id) => save(removeParent(parents, id)),
-      rename: (id, name) => {
-        const next = renameParent(parents, id, name);
-        if (next.some((p, i) => p.elderName !== parents[i]?.elderName)) save(next);
-      },
+      add,
+      remove,
+      rename,
     }),
-    [ready, parents, chosen, choose, save],
+    [ready, parents, chosen, choose, add, remove, rename],
   );
 
   return <ParentsContext.Provider value={value}>{children}</ParentsContext.Provider>;

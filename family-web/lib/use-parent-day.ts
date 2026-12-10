@@ -33,7 +33,12 @@ export function useParentDay(parent: Parent | null, live = true): ParentDay {
         api<{ nudges: Nudge[] }>(p, familyPath(p, "nudges"), { signal }),
       ]);
       if (signal.aborted) return;
-      setState({ day, brief, events: history.events, nudges: nudges.nudges, error: null, loading: false });
+      // Live events that arrived while history loaded are kept (deduped by id).
+      setState((s) => {
+        const seen = new Set(history.events.map((e) => e.id));
+        const early = s.events.filter((e) => !seen.has(e.id));
+        return { day, brief, events: [...early, ...history.events], nudges: nudges.nudges, error: null, loading: false };
+      });
       const elder = day.members[0]?.name;
       if (elder && elder !== p.elderName) rename(p.familyId, elder);
     } catch (e) {
@@ -58,6 +63,7 @@ export function useParentDay(parent: Parent | null, live = true): ParentDay {
           }
         },
         ctl.signal,
+        () => void load(parent, ctl.signal),
       );
     }
     return () => ctl.abort();

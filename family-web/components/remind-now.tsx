@@ -65,11 +65,9 @@ export function RemindNow({ parent, suggestions }: { parent: Parent; suggestions
           ))}
         </div>
       )}
-      {note && (
-        <p role="status" className={`mt-3 text-sm ${note.ok ? "text-sage" : "text-bad"}`}>
-          {note.text}
-        </p>
-      )}
+      <p role="status" className={`mt-3 min-h-5 text-sm ${note?.ok ? "text-sage" : "text-bad"}`}>
+        {note?.text}
+      </p>
       <p className="mt-2 text-xs text-muted">It is spoken when Saarthi is open on the phone.</p>
     </div>
   );

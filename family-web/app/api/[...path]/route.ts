@@ -6,7 +6,8 @@ import { upstreamQuery, upstreamTarget } from "@/lib/proxy";
 export const dynamic = "force-dynamic";
 
 const API = process.env.SAARTHI_API_URL ?? "http://127.0.0.1:8000";
-const MAX_BODY = 4096;
+const MAX_BODY = 4096; // bytes
+const TIMEOUT_MS = 15_000;
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
@@ -20,17 +21,33 @@ async function forward(req: Request, ctx: Ctx): Promise<Response> {
   if (token) headers.set("x-caregiver-token", token);
   let body: string | undefined;
   if (req.method === "POST") {
+    const declared = Number(req.headers.get("content-length") ?? "0");
+    if (declared > MAX_BODY) return Response.json({ detail: "Too large" }, { status: 413 });
     body = await req.text();
-    if (body.length > MAX_BODY) return Response.json({ detail: "Too large" }, { status: 413 });
+    if (new TextEncoder().encode(body).length > MAX_BODY) {
+      return Response.json({ detail: "Too large" }, { status: 413 });
+    }
     headers.set("content-type", "application/json");
   }
 
   const url = new URL(target + upstreamQuery(new URL(req.url).searchParams), API);
   let res: Response;
   try {
-    res = await fetch(url, { method: req.method, headers, body, cache: "no-store", signal: req.signal });
+    const stream = target.endsWith("/stream");
+    res = await fetch(url, {
+      method: req.method,
+      headers,
+      body,
+      cache: "no-store",
+      // Never follow a redirect: it would carry the caregiver token to another place.
+      redirect: "manual",
+      signal: stream ? req.signal : AbortSignal.any([req.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    });
   } catch {
     return Response.json({ detail: "Saarthi server is not reachable" }, { status: 502 });
+  }
+  if (res.status >= 300 && res.status < 400) {
+    return Response.json({ detail: "Unexpected redirect" }, { status: 502 });
   }
   const out = new Headers({ "cache-control": "no-store" });
   const type = res.headers.get("content-type");

@@ -2,7 +2,7 @@
 // The frame of every page: navigation and the parent switcher (one entry per linked parent).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Bell, BookOpen, Home, Mail, Menu, MessageCircleQuestion, Pill, Plus, Settings, Sun, X } from "lucide-react";
 import { useParents } from "@/lib/parents-context";
 import { Initials } from "./bits";
@@ -81,6 +81,12 @@ function Nav({ onPick }: { onPick: () => void }) {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="hidden border-r border-line bg-card px-5 py-6 lg:block">

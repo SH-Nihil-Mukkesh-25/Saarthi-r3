@@ -13,6 +13,15 @@ describe("event stream frames", () => {
     expect(rest).toBe('event: companion\ndata: {"id":"2"');
   });
 
+  it("reads CRLF line endings", () => {
+    const text = 'event: companion\r\ndata: {"id":"9"}\r\n\r\n';
+    expect(parseFrames(text).events.map((e) => e.id)).toEqual(["9"]);
+  });
+
+  it("drops an oversized partial frame instead of growing", () => {
+    expect(parseFrames("data: " + "x".repeat(70_000)).rest).toBe("");
+  });
+
   it("skips a broken frame", () => {
     expect(parseFrames("data: {nope\n\n").events).toEqual([]);
   });
