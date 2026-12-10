@@ -78,4 +78,10 @@ class CompanionBridgeLogicTest {
         assertEquals(true, logic.handle("clearFamilyLink", emptyMap()))
         assertTrue(cleared)
     }
+
+    @Test
+    fun medMethodsGoOnlyToTheMedBridge() {
+        assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("med.list", emptyMap()))
+        assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("memory.people", emptyMap()))
+    }
 }

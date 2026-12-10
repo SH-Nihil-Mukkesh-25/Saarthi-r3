@@ -1,15 +1,22 @@
 package ai.saarthi.companion
 
+import ai.saarthi.companion.med.MedBridge
+import ai.saarthi.companion.med.MedQuestionRouter
+import ai.saarthi.companion.med.MedRuntime
+import ai.saarthi.companion.med.RedFlagDetector
+import ai.saarthi.companion.med.RedFlagRules
 import ai.saarthi.companion.memory.AliasSeeds
 import ai.saarthi.companion.memory.MemoryBridge
 import ai.saarthi.companion.memory.MemoryNormalizer
 import ai.saarthi.companion.memory.MemoryStore
 import ai.saarthi.companion.memory.SqliteMemoryRepository
+import ai.saarthi.companion.scam.DialFollowUp
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.time.ZoneId
 
 /**
  * F7 bridge logic for MethodChannel("saarthi/companion"). Plain maps in, plain values out, so it
@@ -21,6 +28,7 @@ class CompanionBridgeLogic(
     private val setFamily: (familyId: String?, name: String?, phone: String?) -> Unit,
     private val clearFamily: () -> Unit = {},
     private val memory: MemoryBridge? = null,
+    private val med: MedBridge? = null,
 ) {
     fun handle(method: String, args: Map<String, Any?>): Any? = when (method) {
         "getConsents" -> ConsentKey.values().associate { it.wire to consent.isOn(it) }
@@ -42,7 +50,12 @@ class CompanionBridgeLogic(
             setFamily(args["familyId"] as? String, args["name"] as? String, args["phone"] as? String)
             true
         }
-        else -> memoryCall(method, args)
+        else -> if (method.startsWith("med.")) medCall(method, args) else memoryCall(method, args)
+    }
+
+    private fun medCall(method: String, args: Map<String, Any?>): Any? {
+        val value = med?.handle(method, args) ?: return NOT_IMPLEMENTED
+        return if (value === MedBridge.UNKNOWN) NOT_IMPLEMENTED else value
     }
 
     private fun memoryCall(method: String, args: Map<String, Any?>): Any? {
@@ -93,7 +106,11 @@ object CompanionBridge {
                 dial = { phone -> openDialer(app, phone) },
                 familyName = { link.familyName() },
             ),
+            med = medBridge(app, link, consent),
         )
+        // App start: the outbox binds its consent revoke hooks, reminders catch up and re-arm.
+        CompanionOutbox.get(app)
+        MedRuntime.resume(app)
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             @Suppress("UNCHECKED_CAST")
             val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
@@ -104,6 +121,32 @@ object CompanionBridge {
                 else -> result.success(value.getOrNull())
             }
         }
+    }
+
+    private fun medBridge(app: Context, link: PrefsFamilyLink, consent: ConsentStore): MedBridge {
+        val controller = MedRuntime.get(app)
+        val lines = TemplateLines.get(app)
+        return MedBridge(
+            controller = controller,
+            router = {
+                MedQuestionRouter(
+                    redFlags = RedFlagDetector(RedFlagRules.get(app)),
+                    lines = lines,
+                    reminders = controller::reminders,
+                    doses = controller::doses,
+                    familyName = { link.familyName()?.takeIf { link.familyPhone() != null } },
+                    clock = System::currentTimeMillis,
+                    zone = ZoneId::systemDefault,
+                )
+            },
+            lines = lines,
+            dial = { number -> DialFollowUp.open(app, number) },
+            familyPhone = { link.familyPhone() },
+            emergencySharingOn = { consent.isOn(ConsentKey.EMERGENCY_SHARING) },
+            emit = { CompanionOutbox.enqueue(app, it) },
+            flush = { CompanionOutbox.kick(app) },
+            status = { mapOf("wakeMechanism" to MedRuntime.lastWakeMechanism()?.name?.lowercase()) },
+        )
     }
 
     /** Opens the dialer with the number filled in. The senior presses call; we never do. */
