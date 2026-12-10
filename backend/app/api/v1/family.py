@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family import letters as family_letters
 from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
 from app.companion.family.core import claim_limiter, with_member_added, with_member_removed
@@ -270,6 +271,7 @@ async def revoke_pairing(
             delete(SafetyEventRow).where(SafetyEventRow.household_id == row.family_id)
         )
         await family_tasks.purge(db, row.family_id)
+        await family_letters.purge(db, row.family_id)
         await db.commit()
     return {"revoked": True}
 

@@ -702,6 +702,25 @@ class FamilyHouseholdRow(Base):
     )
 
 
+class FamilyLetterRow(Base):
+    """E12: one daily letter per household per finished day (IST).
+
+    Stores counts and curriculum skill ids only, never text: each family member reads it
+    rendered from templates in their own language. Deleted for the household on revoke.
+    """
+
+    __tablename__ = "family_letters"
+    __table_args__ = (UniqueConstraint("family_id", "day", name="uq_family_letters_day"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    family_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    day: Mapped[str] = mapped_column(String(10), nullable=False)  # YYYY-MM-DD, IST
+    counts: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class FamilyReminderRow(Base):
     """Consented medicine dose ring status synced from local phone alarms."""
 

@@ -88,6 +88,41 @@ def _learned(rows: Iterable[Mapping[str, Any]], lang: str) -> list[str]:
     return seen
 
 
+def day_summary(
+    *, taken: int, missed: int, scams: int, learned: list[str], lang: str
+) -> str:
+    """One day's line from counts and skill titles (shared by the brief and daily letters)."""
+    lang = _lang(lang)
+    parts = [
+        _T["doses"][lang].format(a=taken, b=taken + missed)
+        if taken + missed
+        else _T["no_doses"][lang]
+    ]
+    if scams == 1:
+        parts.append(_T["scam_one"][lang])
+    elif scams > 1:
+        parts.append(_T["scam_many"][lang].format(n=scams))
+    if learned:
+        parts.append(_T["learned"][lang].format(list=", ".join(learned)))
+    return _SEP.join(parts)
+
+
+def day_counts(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Counts and learned skill ids of one span of events: what a daily letter stores."""
+    rows = list(rows)
+    skills: list[str] = []
+    for r in rows:
+        sid = str(r["params"].get("skill_id", ""))
+        if r["kind"] in LEARN_KINDS and is_known_skill(sid) and sid not in skills:
+            skills.append(sid)
+    return {
+        "taken": sum(1 for r in rows if r["kind"] == "dose_taken"),
+        "missed": sum(1 for r in rows if r["kind"] == "missed_dose"),
+        "scams": sum(1 for r in rows if r["kind"] in ("scam_flagged", "scam_high")),
+        "skills": skills,
+    }
+
+
 def build_brief(
     events: Iterable[Mapping[str, Any]], *, lang: str, elder_name: str, now: datetime
 ) -> Brief:
@@ -96,26 +131,18 @@ def build_brief(
     day = [r for r in rows if now - r["ts"] <= DAY]
     week = [r for r in rows if now - r["ts"] <= WEEK]
 
-    taken = sum(1 for r in day if r["kind"] == "dose_taken")
-    missed = sum(1 for r in day if r["kind"] == "missed_dose")
-    parts = [
-        _T["doses"][lang].format(a=taken, b=taken + missed)
-        if taken + missed
-        else _T["no_doses"][lang]
-    ]
-    scams = sum(1 for r in day if r["kind"] in ("scam_flagged", "scam_high"))
-    if scams == 1:
-        parts.append(_T["scam_one"][lang])
-    elif scams > 1:
-        parts.append(_T["scam_many"][lang].format(n=scams))
-    learned_today = _learned(day, lang)
-    if learned_today:
-        parts.append(_T["learned"][lang].format(list=", ".join(learned_today)))
-
+    counts = day_counts(day)
+    summary = day_summary(
+        taken=counts["taken"],
+        missed=counts["missed"],
+        scams=counts["scams"],
+        learned=_learned(day, lang),
+        lang=lang,
+    )
     learned_week = _learned(week, lang)
     week_line = (
         _T["week"][lang].format(name=elder_name, list=", ".join(learned_week))
         if learned_week
         else _T["week_none"][lang]
     )
-    return Brief(summary=_SEP.join(parts), learned_week=week_line)
+    return Brief(summary=summary, learned_week=week_line)

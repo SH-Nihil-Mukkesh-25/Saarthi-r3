@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family import letters as family_letters
 from app.companion.family import tasks as family_tasks
 from app.companion.family.ask import answer_question
 from app.companion.family.brief import skill_list
@@ -221,3 +223,22 @@ async def send_contact_number(
     row.pending_contact_number = body.phone
     await db.commit()
     return {"queued": True}
+
+
+# ---- daily letters (E12) -------------------------------------------------------------------
+
+
+@router.get("/{family_id}/letters")
+async def daily_letters(
+    family_id: str,
+    lang: Annotated[Lang | None, Query()] = None,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[dict[str, Any]]]:
+    _, member = require_member(await household_by_id(db, family_id), x_caregiver_token)
+    use_lang = lang or member.get("lang") or "en"
+    return {
+        "letters": await family_letters.letters(
+            db, family_id, lang=str(use_lang), now=datetime.now(UTC)
+        )
+    }
