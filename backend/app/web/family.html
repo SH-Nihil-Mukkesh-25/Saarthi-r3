@@ -89,6 +89,15 @@
       <p id="liveState" class="muted" style="margin:4px 0 10px;font-size:14px;"></p>
       <ul id="alertList" style="margin:0;padding-left:20px;"><li>No alerts yet.</li></ul>
     </section>
+    <section class="card" id="askCard">
+      <h3 style="margin-top:0;">Ask about the day</h3>
+      <form id="askForm">
+        <input id="askQ" maxlength="200" placeholder="Were the morning tablets taken yesterday?" style="width:100%;margin-bottom:8px;" />
+        <button type="submit">Ask</button>
+      </form>
+      <p id="askAnswer" style="font-weight:700;margin:10px 0 4px;" role="status"></p>
+      <ul id="askRows" class="muted" style="margin:0;padding-left:20px;"></ul>
+    </section>
     <section class="card" id="taskCard">
       <h3 style="margin-top:0;">Teach a phone skill</h3>
       <p class="muted" style="margin-top:0;">Saarthi asks your parent first. Nothing starts unless they say yes.</p>
@@ -230,6 +239,23 @@ async function sendTask() {
   if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
   msg.textContent = r.ok ? 'Sent. Saarthi will ask your parent.' : 'Could not send. Please try again.';
   refreshTasks();
+}
+
+// --- ask about the day (L9): template answer + the event rows it used ---
+async function askDay(ev) {
+  ev.preventDefault();
+  const q = document.getElementById('askQ').value.trim();
+  if (q.length < 2) return;
+  const ans = document.getElementById('askAnswer');
+  const rows = document.getElementById('askRows');
+  ans.textContent = '…';
+  rows.replaceChildren();
+  const r = await fetch(`/v1/family/${activeFam}/ask`, { method: 'POST', headers: cgHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ question: q, lang }) });
+  if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
+  if (!r.ok) { ans.textContent = 'Could not ask right now.'; return; }
+  const j = await r.json();
+  ans.textContent = j.answer;
+  rows.replaceChildren(...j.rows.map(x => el('li', x.text)));
 }
 
 async function openDashboard() {
@@ -476,6 +502,7 @@ document.getElementById('profileForm').addEventListener('submit', saveProfile);
 document.getElementById('remindBtn').addEventListener('click', sendPoke);
 document.getElementById('soundBtn').addEventListener('click', unlockSound);
 document.getElementById('taskSend').addEventListener('click', sendTask);
+document.getElementById('askForm').addEventListener('submit', askDay);
 document.getElementById('bannerClose').addEventListener('click', () => { document.getElementById('highBanner').hidden = true; });
 
 (function boot() {

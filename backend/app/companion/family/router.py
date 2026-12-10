@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family import tasks as family_tasks
+from app.companion.family.ask import answer_question
 from app.companion.family.brief import skill_list
 from app.companion.family.core import (
     household_by_id,
@@ -154,3 +155,25 @@ async def answer_task(
     await db.commit()
     publish(row.family_id, public)
     return family_tasks.to_public(task)
+
+
+# ---- ask about the day (L9) ----------------------------------------------------------------
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=2, max_length=200)
+    lang: Lang | None = None
+
+
+@router.post("/{family_id}/ask")
+async def ask_about_day(
+    family_id: str,
+    body: AskIn,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    """Closed verdict + the event rows used; template text, never LLM prose."""
+    row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
+    return await answer_question(
+        db, row.family_id, body.question.strip(), body.lang or row.caregiver_lang or "en"
+    )
