@@ -1,12 +1,8 @@
 package ai.saarthi.safety
 
+import ai.saarthi.companion.scam.CallSignal
 import ai.saarthi.screen.ScreenNormalizer
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
-import android.telephony.TelephonyManager
-import androidx.core.content.ContextCompat
 
 /**
  * Scam guard: pauses guidance if a phone call is active while the user opens a
@@ -41,23 +37,12 @@ object ScamGuard {
         RegexOption.IGNORE_CASE,
     )
 
-    @SuppressLint("MissingPermission", "HardwareIds")
-    fun isCallActive(context: Context): Boolean {
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.READ_PHONE_STATE,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) return false
-
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return false
-        return try {
-            @Suppress("DEPRECATION")
-            val state = tm.callState
-            state == TelephonyManager.CALL_STATE_OFFHOOK || state == TelephonyManager.CALL_STATE_RINGING
-        } catch (_: SecurityException) {
-            false
-        }
-    }
+    /**
+     * Permission-free: audio mode IN_CALL (SIM) or IN_COMMUNICATION (WhatsApp and other VoIP).
+     * Before 2026-12-10 this returned false unless READ_PHONE_STATE was granted, which nothing
+     * requested, so the call-plus-payment-app guard never fired.
+     */
+    fun isCallActive(context: Context): Boolean = CallSignal.forContext(context).isCallActive()
 
     fun evaluate(
         packageName: String,
