@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* Saarthi palette: warm ivory, terracotta, muted peach, sage green, charcoal, deep brown. */
+@theme {
+  --color-ivory: #fbf6f0;
+  --color-card: #fffdf9;
+  --color-peach: #f5e3d3;
+  --color-peach-deep: #ecc9ad;
+  --color-terracotta: #b95a35;
+  --color-terracotta-deep: #94462a;
+  --color-sage: #5f8358;
+  --color-sage-soft: #e3ecdd;
+  --color-charcoal: #2b2724;
+  --color-brown: #5a3a24;
+  --color-muted: #75655a;
+  --color-line: #e8dccd;
+  --color-warn: #a8701c;
+  --color-warn-soft: #f8ead3;
+  --color-bad: #a3361f;
+  --color-bad-soft: #f7e0d8;
+
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Tamil",
+    "Noto Sans Devanagari", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+html {
+  background: var(--color-ivory);
+  color: var(--color-charcoal);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-terracotta);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.path-draw {
+  stroke-dasharray: 1;
+  animation: draw 1.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-draw {
+    animation: none;
+  }
+}
