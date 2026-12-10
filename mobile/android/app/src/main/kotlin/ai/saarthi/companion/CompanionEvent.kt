@@ -60,6 +60,8 @@ data class CompanionEvent(
         /** Curriculum skill ids are dotted ("wa.video_call"); same rule as the server. */
         private val SKILL_ID_RE = Regex("""^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,2}$""")
         private val SUMMARY_KEY_RE = Regex("""^[a-z][a-z_]*(\.[a-z][a-z_]*){1,4}$""")
+        /** Local dose time, 24-hour HH:MM; same rule as the server. */
+        private val DOSE_TIME_RE = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
         private val SENSITIVE_RE = Regex("""\d(?:[\s-]?\d){3,}|[A-Za-z]{5}\d{4}[A-Za-z]""")
         private const val SUMMARY_KEY_MAX = 64
         private const val LABEL_MAX = 40
@@ -74,6 +76,7 @@ data class CompanionEvent(
             "source" to { v -> v is String && v in SOURCES },
             "consent_key" to { v -> v is String && v in CONSENT_KEYS },
             "consent_on" to { v -> v is Boolean },
+            "dose_time" to { v -> v is String && DOSE_TIME_RE.matches(v) },
         )
 
         /** scam_flagged (warn) or scam_high (high); params hold scam_type and source only. */

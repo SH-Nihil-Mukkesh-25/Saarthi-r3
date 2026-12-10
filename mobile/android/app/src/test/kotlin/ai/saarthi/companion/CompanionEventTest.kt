@@ -63,4 +63,14 @@ class CompanionEventTest {
             assertTrue(id, ev(mapOf("skill_id" to id), kind = "task_done", key = "family.task.done").validate().isNotEmpty())
         }
     }
+
+    @Test
+    fun doseTimeIsHhmmOnlyAsOnTheServer() {
+        listOf("08:00", "23:59", "00:00").forEach { t ->
+            assertEquals(t, emptyList<String>(), ev(mapOf("dose_time" to t), kind = "missed_dose", key = "med.dose.missed").validate())
+        }
+        listOf<Any>("8:00", "24:00", "08:60", "08:00 BP", 800, "").forEach { t ->
+            assertTrue(t.toString(), ev(mapOf("dose_time" to t), kind = "missed_dose", key = "med.dose.missed").validate().isNotEmpty())
+        }
+    }
 }
