@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family import letters as family_letters
@@ -23,9 +24,12 @@ from app.companion.family.core import (
     require_valid_caregiver,
     with_member_changed,
 )
+from app.companion.family.nudges import WINDOW as NUDGE_WINDOW
+from app.companion.family.nudges import build_nudges
 from app.companion.sensitive import contains_sensitive
 from app.core.auth import get_current_install_id
 from app.db.database import get_db
+from app.db.models import SafetyEventRow
 
 router = APIRouter(prefix="/family", tags=["family"])
 
@@ -242,3 +246,36 @@ async def daily_letters(
             db, family_id, lang=str(use_lang), now=datetime.now(UTC)
         )
     }
+
+
+# ---- nudges with evidence (E22) ------------------------------------------------------------
+
+
+@router.get("/{family_id}/nudges")
+async def family_nudges(
+    family_id: str,
+    lang: Annotated[Lang | None, Query()] = None,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[dict[str, Any]]]:
+    _, member = require_member(await household_by_id(db, family_id), x_caregiver_token)
+    now = datetime.now(UTC)
+    rows = (
+        await db.execute(
+            select(SafetyEventRow).where(
+                SafetyEventRow.household_id == family_id,
+                SafetyEventRow.family_visible.is_(True),
+                SafetyEventRow.ts >= now - NUDGE_WINDOW,
+            )
+        )
+    ).scalars()
+    events = [
+        {
+            "id": r.id,
+            "kind": r.kind,
+            "ts": r.ts if r.ts.tzinfo else r.ts.replace(tzinfo=UTC),
+            "params": dict(r.params or {}),
+        }
+        for r in rows
+    ]
+    return {"nudges": build_nudges(events, lang=str(lang or member.get("lang") or "en"), now=now)}
