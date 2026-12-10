@@ -4,9 +4,11 @@ import '../../companion/companion_bridge.dart';
 import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
 import '../../companion/family/family_task_flow.dart';
+import '../../companion/med/med_bridge.dart';
 import '../../companion/memory/memory_bridge.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
+import '../../core/med_reminders.dart';
 import '../../core/saarthi_bridge.dart';
 import '../../core/starter_curriculum.dart';
 import '../conversation/chat_screen.dart';
@@ -60,9 +62,11 @@ class AppShellState extends State<AppShell> {
         onConnected: _onFamilyConnected,
         onContactNumber: _onFamilyNumber,
         onTaskOffer: _offerFamilyTask,
-        afterTick: _checkAwaitingDone,
+        afterTick: _afterFamilyTick,
       )..start();
     }
+    // Medicine: old Dart-only reminders move into the phone's engine once (idempotent).
+    MedRemindersStore().migrate();
   }
 
   Future<void> _onFamilyConnected(String name, String? relation) async {
@@ -107,6 +111,12 @@ class AppShellState extends State<AppShell> {
       FamilyTaskFlow.hasVerified(await SaarthiBridge.getTaskOutcomes(), skillId, since);
 
   /// A guide can finish after the chat screen closed; report done once the log shows it.
+  /// Every poll: finish accepted lessons, then ask the phone to send queued family events.
+  Future<void> _afterFamilyTick() async {
+    await _checkAwaitingDone();
+    await MedBridge.flush();
+  }
+
   Future<void> _checkAwaitingDone() async {
     for (final entry in _awaitingDone.entries.toList()) {
       final (skillId, since) = entry.value;

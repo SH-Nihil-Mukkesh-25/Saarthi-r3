@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../companion/family/sharing_control.dart';
+import '../../companion/med/med_intercept.dart';
 import '../../companion/med/med_live.dart';
 import '../../companion/memory/memory_intercept.dart';
 import '../../companion/memory/memory_live.dart';
@@ -227,7 +228,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     // Medicine Phase 6: a red flag, a medicine-label question or any other medical question is
     // answered on the phone and never sent to the backend. Red flags are checked first.
-    if (widget.medIntercept) {
+    if (widget.medIntercept && MedIntercept.mightHandle(text)) {
       final med = await liveMedIntercept(context).handle(text, lang.code);
       if (!mounted) return;
       if (med.handled) {

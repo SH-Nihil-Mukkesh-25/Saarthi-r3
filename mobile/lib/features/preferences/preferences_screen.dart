@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../companion/family/family_pair_screen.dart';
 import '../../companion/family/sharing_control.dart';
+import '../../companion/companion_bridge.dart';
+import '../../companion/med/med_add_dialog.dart';
+import '../../companion/med/med_bridge.dart';
 import '../../companion/scam_shield_settings.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
@@ -35,7 +38,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   CloudVisionConsentState _cloudVision = CloudVisionConsentStore.current.value;
   bool _familyStatusConsent = false;
   final MedRemindersStore _medStore = MedRemindersStore();
-  List<LocalMedReminder> _reminders = const [];
+  List<MedReminderInfo> _reminders = const [];
   OcrModelStatus _ocrStatus = OcrModelStatus.initial();
   String? _ocrNotice;
   String? _serverStatus;
@@ -90,8 +93,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   }
 
   Future<void> _loadFamilyState() async {
-    final consent = await _medStore.getFamilyConsent();
-    final items = await _medStore.loadReminders();
+    final consent = (await CompanionBridge.getConsents())['share_with_family'] ?? false;
+    final items = await _medStore.load();
     if (!mounted) return;
     setState(() {
       _familyStatusConsent = consent;
@@ -470,9 +473,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     setState(() => _familyStatusConsent = false);
                     return;
                   }
-                  await _medStore.setFamilyConsent(v);
-                  if (!mounted) return;
-                  setState(() => _familyStatusConsent = v);
+                  // Turning on is the native share_with_family consent, after its vetted disclosure.
+                  if (!await confirmConsentDisclosure(context, lang, 'share_with_family')) return;
+                  await CompanionBridge.setConsent('share_with_family', true);
+                  await _loadFamilyState();
                 },
               ),
               ListTile(
@@ -497,32 +501,62 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ),
               ),
               ListTile(
+                key: const Key('med_section'),
                 leading: const Icon(Icons.medication_outlined),
                 title: Text(
                   pickLang(
                     lang,
-                    en: 'Local Medicine Check-Ins (${_reminders.length})',
-                    ta: 'உள்ளூர் மருந்து நினைவூட்டல்கள் (${_reminders.length})',
-                    hi: 'लोकल दवा रिमाइंडर (${_reminders.length})',
+                    en: 'Medicine reminders (${_reminders.length})',
+                    ta: 'மருந்து நினைவூட்டல்கள் (${_reminders.length})',
+                    hi: 'दवा रिमाइंडर (${_reminders.length})',
                   ),
                 ),
                 subtitle: Text(
                   pickLang(
                     lang,
-                    en: 'Stored on your phone only unless family sharing is enabled.',
-                    ta: 'பகிர்வு இயக்கும் வரை உங்கள் ஃபோனில் மட்டும் இருக்கும்.',
-                    hi: 'परिवार साझाकरण चालू करने तक केवल आपके फ़ोन पर रहता है।',
+                    en: 'On your phone. Family sees only the time, if sharing is on.',
+                    ta: 'உங்கள் போனில். பகிர்வு இருந்தால் குடும்பம் நேரத்தை மட்டும் பார்க்கும்.',
+                    hi: 'आपके फ़ोन पर। साझा चालू हो तो परिवार सिर्फ़ समय देखता है।',
                   ),
                 ),
-                trailing: TextButton(
+                trailing: TextButton.icon(
                   key: const Key('add_local_med_btn'),
+                  icon: const Icon(Icons.add),
+                  label: Text(pickLang(lang, en: 'Add', ta: 'சேர்', hi: 'जोड़ें')),
                   onPressed: () async {
-                    await _medStore.addReminder('Morning Medicine', '08:00');
+                    final draft = await showAddMedicineDialog(context, lang);
+                    if (draft == null) return;
+                    final id = await MedBridge.upsert(label: draft.label, times: [draft.time], purpose: draft.purpose);
+                    if (!mounted) return;
+                    if (id == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(pickLang(lang,
+                            en: 'Could not save. Use a short name without numbers like PAN or phone.',
+                            ta: 'சேமிக்க முடியவில்லை. எண்கள் இல்லாத சிறிய பெயர் கொடுங்கள்.',
+                            hi: 'सेव नहीं हुआ। बिना नंबर का छोटा नाम दें।')),
+                      ));
+                    }
                     await _loadFamilyState();
                   },
-                  child: Text(pickLang(lang, en: '+ 08:00', ta: '+ 08:00', hi: '+ 08:00')),
                 ),
               ),
+              for (final r in _reminders)
+                ListTile(
+                  key: Key('med_item_${r.id}'),
+                  dense: true,
+                  contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 16),
+                  title: Text(r.label),
+                  subtitle: Text('${r.times.join(', ')} · ${medPurposeLabel(lang, r.purpose)}'),
+                  trailing: IconButton(
+                    key: Key('med_remove_${r.id}'),
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: pickLang(lang, en: 'Remove', ta: 'நீக்கு', hi: 'हटाएं'),
+                    onPressed: () async {
+                      await MedBridge.remove(r.id);
+                      await _loadFamilyState();
+                    },
+                  ),
+                ),
               const Divider(height: SaarthiSpace.xl),
               ListTile(
                 leading: const Icon(Icons.home_outlined),

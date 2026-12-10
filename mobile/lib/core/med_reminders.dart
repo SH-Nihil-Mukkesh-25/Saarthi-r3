@@ -2,98 +2,55 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// On-device medicine reminder schedule & opt-in family status sharing flag (default OFF).
-class LocalMedReminder {
-  const LocalMedReminder({
-    required this.id,
-    required this.label,
-    required this.hhmm,
-    this.status = 'due',
-  });
+import '../companion/med/med_bridge.dart';
 
-  final String id;
-  final String label;
-  final String hhmm;
-  final String status;
-
-  bool isDueAt(DateTime now) {
-    final parts = hhmm.split(':');
-    if (parts.length != 2) return false;
-    final h = int.tryParse(parts[0]);
-    final m = int.tryParse(parts[1]);
-    if (h == null || m == null) return false;
-    final scheduledMins = h * 60 + m;
-    final nowMins = now.hour * 60 + now.minute;
-    return status == 'due' && nowMins >= scheduledMins && nowMins <= scheduledMins + 15;
-  }
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'label': label,
-        'hhmm': hhmm,
-        'status': status,
-      };
-
-  static LocalMedReminder fromJson(Map<String, dynamic> raw) => LocalMedReminder(
-        id: (raw['id'] ?? '').toString(),
-        label: (raw['label'] ?? 'Medicine').toString(),
-        hhmm: (raw['hhmm'] ?? '08:00').toString(),
-        status: (raw['status'] ?? 'due').toString(),
-      );
-}
-
+/// Medicine reminders now live in the phone's native reminder engine (alarms, card, Taken/Later,
+/// family events). This facade keeps the Settings screen simple and moves the old Dart-only list
+/// into the engine once.
+///
+/// The old `saarthi_consent_family_status` flag is retired: it never gated anything, so it is
+/// deleted and not copied into ConsentStore (copying it would switch on real sharing without the
+/// vetted disclosure). Family sharing is the native `share_with_family` consent.
 class MedRemindersStore {
-  static const String _remKey = 'saarthi_local_med_reminders';
-  static const String _consentKey = 'saarthi_consent_family_status';
+  MedRemindersStore({
+    Future<int?> Function(List<Map<String, Object?>> items)? migrateNative,
+    Future<List<MedReminderInfo>> Function()? listNative,
+  })  : _migrateNative = migrateNative ?? MedBridge.migrate,
+        _listNative = listNative ?? MedBridge.list;
 
-  Future<bool> getFamilyConsent() async {
+  static const String legacyRemindersKey = 'saarthi_local_med_reminders';
+  static const String legacyFamilyFlagKey = 'saarthi_consent_family_status';
+
+  final Future<int?> Function(List<Map<String, Object?>> items) _migrateNative;
+  final Future<List<MedReminderInfo>> Function() _listNative;
+
+  /// Moves old reminders into the engine and deletes the old keys. Safe to run on every start:
+  /// with nothing left to move it does nothing, and the engine skips ids it already has. If the
+  /// phone side is not reachable the old list stays for the next try. Returns how many moved.
+  Future<int> migrate() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_consentKey) ?? false;
+    await prefs.remove(legacyFamilyFlagKey);
+    final raw = prefs.getString(legacyRemindersKey);
+    if (raw == null || raw.isEmpty) return 0;
+    final items = _decode(raw);
+    final moved = items.isEmpty ? 0 : await _migrateNative(items);
+    if (moved == null) return 0;
+    await prefs.remove(legacyRemindersKey);
+    return moved;
   }
 
-  Future<void> setFamilyConsent(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_consentKey, enabled);
-  }
+  Future<List<MedReminderInfo>> load() => _listNative();
 
-  Future<List<LocalMedReminder>> loadReminders() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_remKey);
-    if (raw == null || raw.isEmpty) return const [];
-    final decoded = jsonDecode(raw);
-    if (decoded is! List) return const [];
-    return decoded
-        .whereType<Map<dynamic, dynamic>>()
-        .map((m) => LocalMedReminder.fromJson(m.map((k, v) => MapEntry(k.toString(), v))))
-        .toList();
-  }
-
-  Future<void> _saveReminders(List<LocalMedReminder> items) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_remKey, jsonEncode(items.map((e) => e.toJson()).toList()));
-  }
-
-  Future<LocalMedReminder> addReminder(String label, String hhmm) async {
-    final list = List<LocalMedReminder>.from(await loadReminders());
-    final item = LocalMedReminder(
-      id: 'rem_${DateTime.now().microsecondsSinceEpoch}',
-      label: label.trim(),
-      hhmm: hhmm.trim(),
-    );
-    list.add(item);
-    await _saveReminders(list);
-    return item;
-  }
-
-  Future<void> markStatus(String id, String status) async {
-    final list = await loadReminders();
-    final updated = list
-        .map(
-          (r) => r.id == id
-              ? LocalMedReminder(id: r.id, label: r.label, hhmm: r.hhmm, status: status)
-              : r,
-        )
-        .toList();
-    await _saveReminders(updated);
+  static List<Map<String, Object?>> _decode(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map<dynamic, dynamic>>()
+          .map((m) => {'id': m['id']?.toString(), 'label': m['label']?.toString(), 'hhmm': m['hhmm']?.toString()})
+          .toList();
+    } on FormatException {
+      return const [];
+    }
   }
 }

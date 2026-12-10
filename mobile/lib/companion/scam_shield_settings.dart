@@ -32,12 +32,7 @@ class _ScamShieldSettingsTilesState extends State<ScamShieldSettingsTiles> {
   }
 
   Future<void> _toggle(String key, bool on) async {
-    if (on) {
-      final text = await CompanionBridge.getDisclosure(key, widget.lang.code);
-      if (text == null || !mounted) return;
-      final yes = await showDialog<bool>(context: context, builder: (_) => _DisclosureDialog(lang: widget.lang, text: text));
-      if (yes != true) return;
-    }
+    if (on && !await confirmConsentDisclosure(context, widget.lang, key)) return;
     await CompanionBridge.setConsent(key, on);
     await _load();
   }
@@ -92,6 +87,14 @@ class _ScamShieldSettingsTilesState extends State<ScamShieldSettingsTiles> {
         ),      ],
     );
   }
+}
+
+/// Shows the vetted disclosure for consent [key]; true only after an explicit yes.
+Future<bool> confirmConsentDisclosure(BuildContext context, AppLanguage lang, String key) async {
+  final text = await CompanionBridge.getDisclosure(key, lang.code);
+  if (text == null || !context.mounted) return false;
+  final yes = await showDialog<bool>(context: context, builder: (_) => _DisclosureDialog(lang: lang, text: text));
+  return yes == true;
 }
 
 class _DisclosureDialog extends StatelessWidget {

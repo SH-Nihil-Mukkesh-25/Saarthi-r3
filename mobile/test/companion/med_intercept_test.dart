@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saarthi/companion/companion_bridge.dart';
@@ -6,6 +8,42 @@ import 'package:saarthi/companion/med/med_intercept.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('MedIntercept.mightHandle', () {
+    test('lets every positive red-flag phrase through to the native rules', () {
+      final lines = File('android/app/src/test/resources/redflag/positive.txt')
+          .readAsLinesSync()
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty && !l.startsWith('#'))
+          .map((l) => l.substring(l.indexOf('|') + 1))
+          .toList();
+      expect(lines.length, greaterThanOrEqualTo(30));
+      for (final l in lines) {
+        expect(MedIntercept.mightHandle(l), isTrue, reason: l);
+      }
+    });
+
+    test('lets medicine questions through, including Hindi spelling variants', () {
+      for (final q in [
+        'Which tablet should I take now?',
+        'What is Thyronorm for?',
+        'இந்த மருந்து எதுக்கு?',
+        'अभी कौन सी दवा लेनी है?',
+        'ज़हर खा लिया',
+        'उसने जहर खा लिया',
+        'साँस नहीं आ रही',
+        'dolo saapdalama fever ku',
+      ]) {
+        expect(MedIntercept.mightHandle(q), isTrue, reason: q);
+      }
+    });
+
+    test('everyday guide requests skip the native check', () {
+      for (final s in ['show me again', 'Open WhatsApp settings', 'Instagram private account', 'Play bhajan songs', 'வாட்ஸ்அப் திற']) {
+        expect(MedIntercept.mightHandle(s), isFalse, reason: s);
+      }
+    });
+  });
 
   group('MedIntercept', () {
     late List<String> log;
