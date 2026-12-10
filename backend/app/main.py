@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 
 from app.agent.schemas import ErrorBody, ErrorDetail
 from app.api.v1 import (
+    companion_events,
     demo,
     devices,
     family,
@@ -131,6 +132,7 @@ def create_app() -> FastAPI:
     app.include_router(nav_admin.router, prefix="/v1")
     app.include_router(family.router, prefix="/v1")
     app.include_router(family.page_router)
+    app.include_router(companion_events.router, prefix="/v1")
     app.include_router(demo.router, prefix="/v1")
     app.include_router(demo.page_router)
 

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_install_id
 from app.core.logging import get_logger
 from app.db.database import get_db
-from app.db.models import FamilyHouseholdRow, FamilyReminderRow, TaskRun
+from app.db.models import FamilyHouseholdRow, FamilyReminderRow, SafetyEventRow, TaskRun
 from app.db.models import Session as DbSession
 
 router = APIRouter(prefix="/family", tags=["family"])
@@ -236,6 +236,9 @@ async def revoke_pairing(
         row.pending_poke_label = None
         await db.execute(
             delete(FamilyReminderRow).where(FamilyReminderRow.family_id == row.family_id)
+        )
+        await db.execute(
+            delete(SafetyEventRow).where(SafetyEventRow.household_id == row.family_id)
         )
         await db.commit()
     return {"revoked": True}
