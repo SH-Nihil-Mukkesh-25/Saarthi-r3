@@ -24,6 +24,7 @@ from app.agent.prompts.persona import (
 )
 from app.agent.prompts.scam_guard import assess_scam_text_with_llm
 from app.agent.prompts.system_v1 import SYSTEM_PROMPT_V1
+from app.agent.recent_turns import recent_turns_block
 from app.agent.schemas import AskDirective, EndDirective, GuideStepDirective, Plan, SpeakDirective
 from app.agent.state import SessionState
 from app.core.config import get_settings
@@ -520,6 +521,7 @@ async def intent_node(state: SessionState) -> dict[str, Any]:
     prompt = (
         f"{apps_block}"
         f"{prior_ctx}"
+        f"{recent_turns_block(state.turns)}"
         f"User language: {state.prefs.language}\n"
         f"Utterance: {transcript}\n"
         f"Normalized gloss: {norm.english_gloss}\n"
