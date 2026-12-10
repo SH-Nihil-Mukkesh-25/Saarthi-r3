@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../companion/scam_shield_settings.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/cloud_vision_consent.dart';
@@ -291,6 +292,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 value: _settings.alwaysConfirm,
                 onChanged: (v) => _update(_settings.copyWith(alwaysConfirm: v)),
               ),
+              ScamShieldSettingsTiles(lang: lang),
               SwitchListTile(
                 key: const Key('settings_natural_voice'),
                 secondary: Icon(Icons.record_voice_over_outlined, color: p.inkMuted),

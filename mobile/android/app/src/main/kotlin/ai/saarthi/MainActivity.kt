@@ -11,5 +11,6 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         SaarthiHostApiImpl(this, coordinator).register(flutterEngine)
+        ai.saarthi.companion.CompanionBridge.register(flutterEngine, this)
     }
 }

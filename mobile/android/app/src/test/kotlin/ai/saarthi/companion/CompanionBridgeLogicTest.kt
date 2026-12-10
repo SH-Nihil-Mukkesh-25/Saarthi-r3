@@ -1,0 +1,62 @@
+package ai.saarthi.companion
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CompanionBridgeLogicTest {
+
+    private class Mem : ConsentBackingStore {
+        val v = mutableMapOf<String, String>()
+        override fun read(key: String) = v[key]
+        override fun write(key: String, value: String) { v[key] = value }
+    }
+
+    private val consent = ConsentStore(Mem(), clock = { 42L })
+    private val lines = TemplateLines(mapOf(
+        "en" to mapOf("consent.scam_read_messages.disclosure" to TemplateLines.Entry("Say yes to turn this on.", "ok")),
+        "ta" to mapOf("consent.scam_read_messages.disclosure" to TemplateLines.Entry("ஆம் என்று சொல்லுங்கள்.", "NEEDS NATIVE REVIEW")),
+    ))
+    private var family: Triple<String?, String?, String?>? = null
+    private val logic = CompanionBridgeLogic(consent, lines) { id, name, phone -> family = Triple(id, name, phone) }
+
+    @Test
+    fun everyConsentStartsOff() {
+        @Suppress("UNCHECKED_CAST")
+        val all = logic.handle("getConsents", emptyMap()) as Map<String, Boolean>
+        assertEquals(ConsentKey.values().map { it.wire }.toSet(), all.keys)
+        assertTrue(all.values.none { it })
+    }
+
+    @Test
+    fun setConsentRecordsSourceAndCanBeRevoked() {
+        assertEquals(true, logic.handle("setConsent", mapOf("key" to "scam_read_messages", "on" to true, "source" to "voice")))
+        assertTrue(consent.isOn(ConsentKey.SCAM_READ_MESSAGES))
+        assertEquals(ConsentSource.VOICE, consent.record(ConsentKey.SCAM_READ_MESSAGES)!!.source)
+        logic.handle("setConsent", mapOf("key" to "scam_read_messages", "on" to false, "source" to "settings"))
+        assertFalse(consent.isOn(ConsentKey.SCAM_READ_MESSAGES))
+    }
+
+    @Test
+    fun badConsentArgumentsAreRefused() {
+        assertEquals(false, logic.handle("setConsent", mapOf("key" to "read_everything", "on" to true, "source" to "settings")))
+        assertEquals(false, logic.handle("setConsent", mapOf("key" to "scam_read_messages", "on" to "yes", "source" to "settings")))
+        assertEquals(false, logic.handle("setConsent", mapOf("key" to "scam_read_messages", "on" to true, "source" to "web")))
+        assertFalse(consent.isOn(ConsentKey.SCAM_READ_MESSAGES))
+    }
+
+    @Test
+    fun disclosureComesFromVettedLines() {
+        assertEquals("ஆம் என்று சொல்லுங்கள்.", logic.handle("getDisclosure", mapOf("key" to "scam_read_messages", "lang" to "ta")))
+        assertNull(logic.handle("getDisclosure", mapOf("key" to "nope", "lang" to "en")))
+    }
+
+    @Test
+    fun familyLinkIsPassedThroughAndUnknownMethodsAreNotHandled() {
+        logic.handle("setFamilyLink", mapOf("familyId" to "fam-1", "name" to "Karthik", "phone" to "+91 98765 43210"))
+        assertEquals(Triple("fam-1", "Karthik", "+91 98765 43210"), family)
+        assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("deleteEverything", emptyMap()))
+    }
+}

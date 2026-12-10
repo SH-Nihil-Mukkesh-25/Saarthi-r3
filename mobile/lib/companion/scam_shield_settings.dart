@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+import '../core/app_language.dart';
+import 'companion_bridge.dart';
+
+/// Scam Shield consents (S7): "Warn me about scam messages" and "Tell my family about warnings".
+/// Both start OFF. Turning one on shows the vetted disclosure line first and saves only on yes.
+/// Turning one off is immediate; the phone then deletes what that feature kept.
+/// TA/HI labels here NEED NATIVE REVIEW.
+class ScamShieldSettingsTiles extends StatefulWidget {
+  const ScamShieldSettingsTiles({super.key, required this.lang});
+
+  final AppLanguage lang;
+
+  @override
+  State<ScamShieldSettingsTiles> createState() => _ScamShieldSettingsTilesState();
+}
+
+class _ScamShieldSettingsTilesState extends State<ScamShieldSettingsTiles> {
+  Map<String, bool> _consents = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final all = await CompanionBridge.getConsents();
+    if (mounted) setState(() => _consents = all);
+  }
+
+  Future<void> _toggle(String key, bool on) async {
+    if (on) {
+      final text = await CompanionBridge.getDisclosure(key, widget.lang.code);
+      if (text == null || !mounted) return;
+      final yes = await showDialog<bool>(context: context, builder: (_) => _DisclosureDialog(lang: widget.lang, text: text));
+      if (yes != true) return;
+    }
+    await CompanionBridge.setConsent(key, on);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = widget.lang;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          key: const Key('consent_scam_read_messages'),
+          secondary: const Icon(Icons.shield_outlined),
+          title: Text(pickLang(lang,
+              en: 'Warn me about scam messages',
+              ta: 'மோசடி செய்திகள் பற்றி எச்சரி',
+              hi: 'धोखाधड़ी वाले संदेशों की चेतावनी दें')),
+          subtitle: Text(pickLang(lang,
+              en: 'Checks new WhatsApp and SMS messages on this phone.',
+              ta: 'இந்த போனில் வரும் புதிய WhatsApp, SMS செய்திகளை சரிபார்க்கும்.',
+              hi: 'इस फ़ोन पर आए नए WhatsApp और SMS संदेश जाँचता है।')),
+          value: _consents['scam_read_messages'] ?? false,
+          onChanged: (v) => _toggle('scam_read_messages', v),
+        ),
+        SwitchListTile(
+          key: const Key('consent_share_with_family'),
+          secondary: const Icon(Icons.family_restroom_outlined),
+          title: Text(pickLang(lang,
+              en: 'Tell my family about warnings',
+              ta: 'எச்சரிக்கைகளை என் குடும்பத்தினருக்கு சொல்',
+              hi: 'चेतावनियों के बारे में मेरे परिवार को बताएं')),
+          subtitle: Text(pickLang(lang,
+              en: 'They see short alerts only, never your messages.',
+              ta: 'அவர்கள் சிறு அறிவிப்புகளை மட்டுமே பார்ப்பார்கள், உங்கள் செய்திகளை அல்ல.',
+              hi: 'उन्हें सिर्फ़ छोटी सूचनाएँ दिखती हैं, आपके संदेश नहीं।')),
+          value: _consents['share_with_family'] ?? false,
+          onChanged: (v) => _toggle('share_with_family', v),
+        ),
+      ],
+    );
+  }
+}
+
+class _DisclosureDialog extends StatelessWidget {
+  const _DisclosureDialog({required this.lang, required this.text});
+
+  final AppLanguage lang;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      content: SingleChildScrollView(child: Text(text)),
+      actions: [
+        TextButton(
+          key: const Key('consent_not_now'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது வேண்டாம்', hi: 'अभी नहीं')),
+        ),
+        FilledButton(
+          key: const Key('consent_allow'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(pickLang(lang, en: 'Yes, turn on', ta: 'ஆம், இயக்கு', hi: 'हाँ, चालू करें')),
+        ),
+      ],
+    );
+  }
+}
