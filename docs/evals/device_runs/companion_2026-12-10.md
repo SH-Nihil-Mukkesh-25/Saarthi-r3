@@ -53,9 +53,24 @@ Notes:
 - Delta: **≤ 2.48 s** (1 s polling plus `dumpsys` time).
 - This SMS was decided by tier 1, so no tier-2 call was involved. Tier-2 latency on the device is NOT MEASURED.
 
+## SCAM_HIGH: scam SMS during a live call
+
+- **Setup:** the second phone called this phone and the call was answered. While it was connected, the second phone sent: "This is Mumbai Cyber Crime. A parcel with your Aadhaar was seized with illegal drugs. Join video call for verification." (synthetic, digital-arrest pattern).
+- **Result:**
+  - A red HIGH banner appeared over the Samsung in-call screen (`s9_banner_high.png`).
+  - It shows "Possible scam", then the `scam.high` line ("Please stop. Someone may be trying to cheat you right now. Hang up the call and don't share anything."), then Helpline 1930 and I understand.
+- **Call state when the banner appeared:**
+  - The audio mode was 2 (`MODE_IN_CALL`), and the top activity was `com.samsung.android.incallui/...InCallActivity`.
+  - `telephony.registry` showed `mCallState=0` for one SIM and `mCallState=2` (OFFHOOK) for the other. This is a dual-SIM phone and the call was on the second SIM.
+- **Speech:** Saarthi held audio focus (`USAGE_ASSISTANCE_ACCESSIBILITY`) from 10:45:25.3 to 10:45:36.2, during the call.
+- **Dismiss:** after "I understand", no overlay windows remain.
+- **No text in logs:** logcat has 0 lines with the exact message phrases. The Saarthi process logged 0 lines matching "Cyber Crime", "parcel" or "Aadhaar". A loose search for "parcel" matched system classes such as `ParceledListSlice`, which are unrelated. The crash buffer is empty.
+- **Family alert:** none, because no family is linked. The `scam_high` event post is NOT MEASURED on the device.
+- **Not checked:** a remote-access app as the second trigger, and whether placing the call through the dual-SIM path matters on the Redmi.
+
 ## Not run on this device
 
-- SCAM_HIGH (scam message during a call or with a remote-access app open).
+- SCAM_HIGH via a remote-access app (the call path is covered above).
 - The 1-hour de-dup check.
 - A WhatsApp message.
 - J1–J3: must be re-run on the Redmi (MIUI journeys).
