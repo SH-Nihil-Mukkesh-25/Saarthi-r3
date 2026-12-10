@@ -275,6 +275,9 @@ void main() {
     await tester.pumpAndSettle();
     final list = find.descendant(of: find.byKey(const Key('settings_list')), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.byKey(const Key('settings_advanced')), 200, scrollable: list);
+    // The list grew (voice, stop-when-I-speak): bring the whole tile on screen before tapping it.
+    await tester.ensureVisible(find.byKey(const Key('settings_advanced')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings_advanced')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

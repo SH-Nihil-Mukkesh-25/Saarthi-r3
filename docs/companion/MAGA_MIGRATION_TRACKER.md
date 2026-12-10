@@ -80,15 +80,15 @@ Real dependencies behind the edges:
 | ID | Maga feature | Class | Status | Saarthi location and tests | Acceptance or gap | Phase |
 |---|---|---|---|---|---|---|
 | A01 | Voice over one WebSocket | REUSE | DONE-UNVERIFIED | `B/api/v1/voice.py` (`/listen` WS, `/tts/stream`), `K/voice/StreamingTranscriber.kt` | TTS is streamed HTTP PCM, not the same socket. No change needed. | 3 |
-| A02 | Per-turn language detection | IMPROVE | NOT IMPLEMENTED | `B/integrations/voice/stt.py` returns a language; `B/agent/nodes/intent.py` ignores it | Reply in the language she spoke when STT confidence is high; tests for EN/TA/HI switches mid-session. | 3 |
+| A02 | Per-turn language detection | IMPROVE | DONE-UNVERIFIED | `B/agent/nodes/intent.py` spoken-script language; `tests/agent/test_spoken_language.py` (`9c5726a`) | Script decides: Tamil gives ta, Devanagari gives hi. Romanised Hindi/Tamil keeps the saved language. | 3 |
 | A03 | Hindi, Kannada, English | ADAPT | DONE-UNVERIFIED | `L/core/app_language.dart`, `B/agent/normalizer.py` (EN/TA/HI and code-mixed) | Saarthi's languages are EN/TA/HI. TA/HI lines NEEDS NATIVE REVIEW. | — |
 | A04 | "Hey Maga" wake word | DEFER | DEFERRED | none | Always-on mic, battery and model licence need an owner decision before a feasibility spike. | 3 |
 | A05 | Tap mic, turn-scoped listen | REUSE | DONE-UNVERIFIED | `K/overlay/MicBubbleView.kt`, `K/bridge/SaarthiHostApiImpl.kt` | — | — |
-| A06 | Silence endpointing, answer window | IMPROVE | NOT IMPLEMENTED | `K/voice/VoiceClipRecorder.kt` (1100 ms end silence) | Short listen window after a yes/no question only; never after media. | 3 |
-| A07 | Barge-in | IMPLEMENT | NOT IMPLEMENTED | `K/accessibility/SaarthiAccessibilityService.kt` stops TTS only on a mic tap | Speech during TTS stops playback; test with a fake VAD. | 3 |
+| A06 | Silence endpointing, answer window | IMPROVE | DONE-UNVERIFIED | `L/companion/voice_answer.dart` `AnswerWindow` (6 s, never after media); `test/companion/voice_answer_test.dart` (`d975118`) | No device run. | 3 |
+| A07 | Barge-in | IMPLEMENT | DONE-UNVERIFIED | `K/voice/BargeInDetector.kt`, `BargeInMonitor.kt`; `BargeInDetectorTest` (`ab5c62d`) | Default OFF. Thresholds untuned; no device run. | 3 |
 | A08 | Spoken ack after 800 ms | REUSE | DONE-UNVERIFIED | `B/api/v1/sessions.py` slow-turn filler, `B/core/config.py` `slow_turn_filler_ms=800`, `/v1/voice/ack` | — | — |
-| A09 | Son or daughter voice persona | ADAPT | NOT IMPLEMENTED | `B/agent/prompts/persona.py` (one speaker per language) | She picks a voice; Hindi/Tamil self-reference agrees with it in templates. | 3 |
-| A10 | Voice test in onboarding | IMPLEMENT | NOT IMPLEMENTED | `L/features/onboarding/consent_screen.dart` (read-aloud only) | Plays a sample, asks "Can you hear me clearly?", offers slower or louder. | 3 |
+| A09 | Son or daughter voice persona | ADAPT | DONE-UNVERIFIED | `B/integrations/voice/persona.py`, `K/voice/NeuralVoicePlayer.kt`, Settings voice choice (`11f1ab3`) | Son voices not listened to; Hindi caption text not gender-fixed (speech only). | 3 |
+| A10 | Voice test in onboarding | IMPLEMENT | DONE-UNVERIFIED | `L/features/onboarding/voice_test_card.dart`; `test/onboarding_voice_test.dart` (`60fadef`) | Sample, "Can you hear me clearly?", Slower, Louder (system volume panel). Music vs accessibility stream unverified. | 3 |
 | A11 | Instruct mode pointing | REUSE | COMPLETE (J1-en, Redmi) | `K/overlay/OverlayManager.kt`, `SpotlightGeometry.kt`, `HighlightGate.kt`, StepEngine | Saarthi's verified-step engine is stronger. Maga's "highlight lands mid-sentence" timing to be measured in Phase 4 before adoption. J2/J3 baseline FAIL unchanged. | 4 |
 | A12 | Auto mode: Maga taps and types | EXCLUDE | EXCLUDED | `scripts/check_guide_only.sh` blocks `performAction`, `dispatchGesture`, `performGlobalAction` | Guide-only. | — |
 | A13 | "You do it" | EXCLUDE | EXCLUDED | Same gate | Saarthi offers "show me again" and "slower" instead. | — |
@@ -96,7 +96,7 @@ Real dependencies behind the edges:
 | A15 | SMS interception | EXCLUDE | EXCLUDED | none; A14 covers SMS-app notifications with consent | No `RECEIVE_SMS`. | — |
 | A16 | Screen observation, screenshot fallback | REUSE | DONE-UNVERIFIED | `K/accessibility/AndroidSnapshotSource.kt`, `K/screen/SnapshotBuilder.kt`, `K/perception/LocalVisualPipeline.kt` | On-device OCR fallback; cloud vision built OFF. | 4 |
 | A17 | Draggable orb | REUSE | DONE-UNVERIFIED | `K/overlay/MicBubbleView.kt`, `OrbPlacement.kt` | — | — |
-| A18 | Ask and confirm cards, tap or voice | IMPROVE | DONE-UNVERIFIED (tap) | `K/voice/ControlGrammar.kt`, `L/features/confirm/confirm_screen.dart`; family invite in `L/companion/family/family_task_flow.dart` is tap-only | Voice yes/no on the family lesson invite. | 6 |
+| A18 | Ask and confirm cards, tap or voice | IMPROVE | DONE-UNVERIFIED (tap and voice) | `L/companion/family/family_task_flow.dart` with voice yes/no (`d975118`) | Scam "call family" offer stays tap-only (may show during a call). | 6 |
 | A19 | Captions beside the orb | REUSE | DONE-UNVERIFIED | `K/overlay/StepCardView.kt`, `CardPlacement.kt` | Captions sit in the callout near the target. | — |
 | A20 | Open an app by name | REUSE | DONE-UNVERIFIED | `K/resolve/AppLaunchHelper.kt` | — | — |
 | A21 | Global back, home, recents | ADAPT | DONE-UNVERIFIED | `K/resolve/BackNavigation.kt` spotlights Back; never presses it | — | — |
@@ -113,12 +113,12 @@ Real dependencies behind the edges:
 | A32 | Missed-dose escalation | REUSE | DONE-UNVERIFIED | `ReminderEngine` (repeat ×3, missed at T+40), `MedEvents.kt`, event outbox | No WebSocket dependency. Phone-off limit documented (no server watchdog, owner decision 7). | 1 |
 | A33 | Scam warning spoken, family alerted | REUSE | DONE-UNVERIFIED | `K/companion/scam/ScamShield.kt`, `ScamBannerOverlay.kt` | Speech and banner COMPLETE (S9, Samsung); the family event (S10) was not run on a device. | 5 |
 | A34 | Emergency detection in speech | REUSE | DONE-UNVERIFIED | `K/companion/med/RedFlagDetector.kt`, `assets/companion/redflag_rules.json`; `RedFlagDetectorTest` | Asks her first, dial-prefill only. Two known false positives (past tense, TV mention) to fix in Phase 5. | 5 |
-| A35 | Urgent full-screen card | IMPROVE | NOT IMPLEMENTED | the red flag is a Flutter dialog inside the app | A red flag heard outside the app gets the same overlay treatment as the scam banner. | 5 |
+| A35 | Urgent full-screen card | IMPROVE | DONE-UNVERIFIED (in-app) | `L/companion/med/red_flag_card.dart` full-screen card (`1c19c95`) | Orb voice always lands in the app, so the card is in-app. A lock-screen native card is not done. | 5 |
 | A36 | Proactive routine offers | ADAPT | DEFERRED | `MemoryModel.kt` has a ROUTINE kind only | Opt-in offers of a lesson or music, never an action; needs a consent decision. | 9 |
 | A37 | Family-sent tasks | ADAPT | DONE-UNVERIFIED | `B/companion/family/tasks.py`, `L/companion/family/family_task_flow.dart` | Lessons only, her yes first. Invite and accept COMPLETE on Samsung; the poller-blocked bug was fixed in `5f899f6`, not re-run. | 6 |
-| A38 | Task banner on her phone | IMPROVE | NOT IMPLEMENTED | in-app dialog only | Banner visible over other apps while a family lesson waits. | 6 |
+| A38 | Task banner on her phone | IMPROVE | DONE-UNVERIFIED | `K/companion/FamilyTaskBanner.kt`, `L/companion/family/task_banner.dart` (`1c19c95`) | Banner over other apps; Open only brings Saarthi to front. No device run. | 6 |
 | A39 | Live screen JPEG to family | EXCLUDE | EXCLUDED | events only (`B/api/v1/companion_events.py`) | No screen content leaves the phone. | — |
-| A40 | Voice-guided onboarding with an arrow | IMPLEMENT | NOT IMPLEMENTED | `L/features/onboarding/onboarding_screen.dart` (text and a Settings button) | Spoken steps and Saarthi's own spotlight in Settings for accessibility and notifications. | 3 |
+| A40 | Voice-guided onboarding with an arrow | IMPLEMENT | DONE-UNVERIFIED (partial) | `L/features/onboarding/onboarding_screen.dart` speaks each step (`60fadef`) | Saarthi's own spotlight inside Android Settings NOT DONE. | 3 |
 | A41 | Family screen on her phone behind a PIN | EXCLUDE | EXCLUDED | the family uses the web dashboard with a hashed caregiver token | The fixed PIN is rejected. | — |
 | A42 | Mic foreground service | REUSE | DONE-UNVERIFIED | `K/overlay/FloatingOverlayService.kt` | Service type is `specialUse`; check in Phase 3 whether the `microphone` type is needed on Android 14+. | 3 |
 | A43 | Snooze other apps' notifications | EXCLUDE | EXCLUDED | would need NotificationListenerService | Medicine reminders already go quiet during a guide. | — |
@@ -134,14 +134,14 @@ Real dependencies behind the edges:
 |---|---|---|---|---|---|---|
 | B01 | Turn pipeline, guard and context in parallel | IMPROVE | DONE-UNVERIFIED | `B/agent/graph.py`, `B/api/v1/sessions.py` | Runs in sequence; measure before parallelising. | 3 |
 | B02 | Streaming STT with fallback | REUSE | DONE-UNVERIFIED | `B/integrations/voice/listen.py`, `stt.py` | — | — |
-| B03 | TTS chain, clause streaming, cache | IMPROVE | DONE-UNVERIFIED | `B/integrations/voice/providers.py`, `cache.py`, `K/voice/TtsSpeaker.kt` | Neural voice is not streamed by clause. | 3 |
+| B03 | TTS chain, clause streaming, cache | IMPROVE | DONE-UNVERIFIED | `B/integrations/voice/text.py` `split_clauses`, `service.py`; `tests/voice/test_tts_clauses.py` (`de3acd3`) | Neural voice now streamed by clause. First-audio time NOT MEASURED. | 3 |
 | B04 | LLM gateway with fallback | REUSE | DONE-UNVERIFIED | `B/llm/groq.py`, `factory.py` | Groq only (no OpenAI/Bedrock). | — |
 | B05 | Fixed-rule intents before the LLM | REUSE | DONE-UNVERIFIED | `B/agent/nodes/intent.py`, `L/companion/med/med_intercept.dart`, `memory_intercept.dart` | Dose check added in `72d47ee`. | — |
 | B06 | Tool calling | ADAPT | DONE-UNVERIFIED | `B/agent/schemas.py`, `K/resolve/SafeIntentShortcuts.kt` | Allowlisted screen-opening intents only. | — |
 | B07 | Guard: rules, then LLM on a weak signal | REUSE | COMPLETE (S3, Samsung) | `K/companion/scam/ScamRuleEngine.kt`, `/v1/scam/check` | Diff Maga's rule list (digital arrest, relative in trouble, `.apk`, raw-IP links, enter-PIN-to-receive) against ScamRuleEngine in Phase 5. Tier 2 was not reached on the device. | 5 |
 | B08 | Negation and mild symptoms | IMPROVE | DONE-UNVERIFIED | `redflag_rules.json` `unless` lists | Fix the two eval false positives; add past-tense handling. | 5 |
 | B09 | Safety gate for payment and secure screens | REUSE | DONE-UNVERIFIED | `K/safety/SensitiveScreenDetector.kt`, `B/safety/policy.py` | Stronger than Maga. | — |
-| B10 | Situation awareness | IMPROVE | NOT IMPLEMENTED | `B/agent/state.py` stores turns; the intent prompt does not use them | Last 2 turns in the intent prompt, redacted. | 3 |
+| B10 | Situation awareness | IMPROVE | DONE-UNVERIFIED | `B/agent/recent_turns.py`; `tests/agent/test_recent_turns.py` (`4749370`) | Last 2 turns, redacted and capped, in the intent prompt. No live-model eval. | 3 |
 | B11 | Conversation episodes to memory | DEFER | DEFERRED | none | Only on the phone, behind `memory_save`; Memory M2+ is post-finale. | 7 |
 | B12 | Daily summary to family | ADAPT | DONE-UNVERIFIED (pull) | `B/companion/family/brief.py` | Template brief on request; a stored daily letter is E12. | 2 |
 | B13 | Alerts: severity, dedupe, rate limit, Telegram | IMPROVE | DONE-UNVERIFIED | `B/companion/events.py`, `K/companion/EventOutbox.kt` | Add a server rate limit per household. Telegram is E17. | 2 |
@@ -152,7 +152,7 @@ Real dependencies behind the edges:
 | B18 | Authentication | REUSE | DONE-UNVERIFIED | `B/core/auth.py` (device JWT, hashed caregiver token) | Maga has none. | — |
 | B19 | Pairing code create and claim | REUSE | DONE-UNVERIFIED | `/v1/family/pair/create`, `/claim`, `/revoke` | Rate-limited claim, single-use code. | — |
 | B20 | Family "ask" with a trace | REUSE | DONE-UNVERIFIED | `B/companion/family/ask.py` | Closed verdict with cited event rows. | — |
-| B21 | Brief and rule nudges with evidence | IMPLEMENT | NOT IMPLEMENTED (nudges) | the brief exists | Rule nudges from event rows only, each with the rows it cites. | 2 |
+| B21 | Brief and rule nudges with evidence | IMPLEMENT | DONE-UNVERIFIED | rule nudges in the backend; `tests/companion/test_family_nudges.py` (`2a22267`) | Rules over 7 days of derived events; each nudge cites its rows. | 2 |
 | B22 | Onboarding progress to family | IMPLEMENT | NOT IMPLEMENTED | `skill_learned` kind defined, never sent | The phone sends `skill_learned` and onboarding-step events with consent. | 2 |
 | B23 | Family task kinds | IMPROVE | DONE-UNVERIFIED (lessons) | `B/companion/family/tasks.py` | Add "family adds a medicine reminder" (E04). | 1 |
 | B24 | Ride lifecycle | EXCLUDE | EXCLUDED | none | Booking on a third party's approval and reading her OTP. | — |
@@ -162,7 +162,7 @@ Real dependencies behind the edges:
 | B28 | Family photo store | DEFER | BLOCKED | none | Owner decision: should family photos be stored on the server? | 9 |
 | B29 | Activity log | REUSE | DONE-UNVERIFIED | `K/history/TaskOutcomeLog.kt`, family event timeline | — | — |
 | B30 | Consent rows | REUSE | COMPLETE (S7 opt-in, Samsung) | `K/companion/ConsentStore.kt` (six keys, default OFF) | Revoke clearing on the device NOT MEASURED. | — |
-| B31 | Households with several members | IMPLEMENT | NOT IMPLEMENTED | `FamilyHouseholdRow.install_id` is unique | One caregiver per household today (L10 not started). | 2 |
+| B31 | Households with several members | IMPLEMENT | DONE-UNVERIFIED | caregiver rows with own token hash; `tests/companion/test_family_members.py` (`a35540f`, `0648a15`) | Several family members per household; each can be removed alone. | 2 |
 | B32 | Per-user settings | REUSE | DONE-UNVERIFIED | `B/api/v1/preferences.py`, `K/settings/NativeSettings.kt` | — | — |
 
 ## C. Memory engine
@@ -173,13 +173,13 @@ Real dependencies behind the edges:
 | C02 | Shared household namespace | DEFER | DEFERRED | none | Only family-entered items relayed to the phone; never server memory. | 7 |
 | C03 | Background LLM fact extraction | EXCLUDE | EXCLUDED | none | No server extraction of her speech. An on-phone rule extractor may come in Phase 7. | — |
 | C04 | Entities and aliases across scripts | REUSE | COMPLETE (M1.2, Samsung) | `MemoryNormalizer.kt`, `PersonResolver.kt`; `MemoryNormalizerTest`, `PersonResolverTest` | — | — |
-| C05 | Keyword retrieval (FTS) | IMPROVE | NOT IMPLEMENTED | `facts_fts` created in `MemorySchema.kt`, never queried | Query it once facts are written. | 7 |
+| C05 | Keyword retrieval (FTS) | IMPROVE | DONE-UNVERIFIED | `K/companion/memory/MemoryStore.kt` `search`, `facts_fts`; `MemoryStoreTest` (`ad1db81`) | Names and relation words only, never numbers. SQLite FTS5/FTS4 not run on a device; no UI caller yet. | 7 |
 | C06 | Dense retrieval | DEFER | DEFERRED | embeddings used for navigation only | APK size and on-device cost first. | 7 |
 | C07 | Graph retrieval (PPR) | DEFER | DEFERRED | `edges` table unused | — | 7 |
 | C08 | Rank fusion and intent budgets | DEFER | DEFERRED | RRF exists for navigation (`B/nav/memory.py`) | — | 7 |
 | C09 | Typed profile kinds | IMPROVE | NOT IMPLEMENTED | `EntityType` declares person, routine, doc_fact, skill, preference; only person is written | — | 7 |
 | C10 | Saved places | IMPLEMENT | NOT IMPLEMENTED | none | On the phone, entered by her or relayed from the family. | 7 |
-| C11 | Supersede, never overwrite | IMPLEMENT | NOT IMPLEMENTED | `upsertPerson` overwrites | `valid_to` on facts; forget hides every version. | 7 |
+| C11 | Supersede, never overwrite | IMPLEMENT | DONE-UNVERIFIED | `valid_to`/`supersedes` in `MemorySchema.kt` v2; `MemoryStoreTest` (`ad1db81`) | Forget removes every version. v1 to v2 upgrade not run on a device. | 7 |
 | C12 | Forget a fact | REUSE | COMPLETE (M1.5, Samsung) | `MemoryStore.forget`, `L/companion/memory/memory_intercept.dart` | Revoke wipe NOT MEASURED on the device. | — |
 | C13 | Context X-ray | ADAPT | DEFERRED | family Ask cites rows (`ask.py`) | On-phone "what I remembered" view, for her only. | 7 |
 | C14 | Memory graph for the family | EXCLUDE | EXCLUDED | none | Memory never leaves the phone. | — |
@@ -213,7 +213,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 |---|---|---|---|---|---|---|
 | E01 | Parent overview and status sentence | REUSE | DONE-UNVERIFIED | `family.html` header and brief | — | 2 |
 | E02 | Daily brief | REUSE | DONE-UNVERIFIED | `B/companion/family/brief.py`, `GET /v1/family/{id}/brief` | Template text only. | 2 |
-| E03 | Day arc with dose rings | IMPROVE | NOT IMPLEMENTED (rings) | `dose_rings` from `/day`, rendered as a list | Render rings in the design-system palette. | 2 |
+| E03 | Day arc with dose rings | IMPROVE | DONE-UNVERIFIED | `family-web/` day view renders dose rings (`389db4d`) | Local browser check only; not deployed. | 2 |
 | E04 | Medicine management by the family | IMPLEMENT | NOT IMPLEMENTED | `ReminderSource.FAMILY` and the `medicine_from_family` consent exist; no route sends reminders | The family adds or edits a reminder; it reaches the phone on the next poll only when `medicine_from_family` is ON; same label rules as on the phone; revoke deletes family reminders. | 1 |
 | E05 | Ask about the parent | REUSE | DONE-UNVERIFIED | `ask.py`, `POST /v1/family/{id}/ask` | — | — |
 | E06 | Family tasks with progress | REUSE | DONE-UNVERIFIED | `tasks.py` | Lessons only. | 6 |
@@ -222,7 +222,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E09 | Memory graph and facts | EXCLUDE | EXCLUDED | none | Phone-only memory; C15 covers what the family entered. | — |
 | E10 | Conversation history | EXCLUDE | EXCLUDED | none | No transcripts reach the family. | — |
 | E11 | Alerts and history | REUSE | COMPLETE (L5 SSE, Samsung) | `companion_events.py`, `#alerts`, `#highBanner` | Sticky banner NOT MEASURED on the device. | — |
-| E12 | Daily letters | IMPLEMENT | NOT IMPLEMENTED | the brief is built per request | Store one template brief per day; list them on the page. | 2 |
+| E12 | Daily letters | IMPLEMENT | DONE-UNVERIFIED | stored daily letters; `tests/companion/test_family_letters.py` (`55fb6c2`); `family-web/app/letters` | One template brief per household per day, newest first. | 2 |
 | E13 | Expert catalog and toggles | DEFER | DEFERRED | skill select in `#taskCard` | After D01/D02. | 8 |
 | E14 | Family settings, parent management | IMPROVE | DONE-UNVERIFIED (partial) | profile route | Add a dashboard "disconnect" button; her settings stay on the phone. | 2 |
 | E15 | QR and six-digit pairing | REUSE | COMPLETE (L2, Samsung) | `family_pair_screen.dart`, `/v1/family/pair/*` | — | — |
@@ -232,8 +232,8 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E19 | Onboarding ticks | IMPLEMENT | NOT IMPLEMENTED | none | Needs B22. | 2 |
 | E20 | Remind now | IMPROVE | DONE-UNVERIFIED | `POST /v1/family/{id}/remind-now`, `/v1/family/poke/poll`, `L/companion/family/family_poller.dart`; tests `remind now from the family is spoken with the cleaned label (E20)`, `a blank remind-now label says nothing` | Was BROKEN: the server cleared the poke on poll and no phone code read it, so every press was lost. Fixed in `621f854`: the phone speaks `family.remind_now` with the family's label. Gaps: only while the app is open (15 s poll); no card. | 1 |
 | E21 | Context X-ray page | EXCLUDE | EXCLUDED | none | Memory stays on the phone; C13 is her view. | — |
-| E22 | Nudges with evidence | IMPLEMENT | NOT IMPLEMENTED | none | Same as B21. | 2 |
-| E23 | Parent switcher | IMPLEMENT | NOT IMPLEMENTED | one household per token | Needs B31. | 2 |
+| E22 | Nudges with evidence | IMPLEMENT | DONE-UNVERIFIED | same as B21; "Why?" on each nudge in `family-web/` (`2a22267`, `389db4d`) | Evidence shown on request. | 2 |
+| E23 | Parent switcher | IMPLEMENT | DONE-UNVERIFIED | `family-web/lib/parents-context.tsx` switcher (`389db4d`, `e15d9e9`) | One token per parent, kept in the browser. | 2 |
 
 ## F. Developer infrastructure
 
@@ -266,18 +266,19 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | Status | Count |
 |---|---:|
 | COMPLETE | 9 |
-| DONE-UNVERIFIED | 67 |
+| DONE-UNVERIFIED | 84 |
 | BLOCKED | 3 |
 | BROKEN | 0 |
 | DEFERRED | 13 |
 | EXCLUDED | 17 |
-| NOT IMPLEMENTED | 35 |
+| NOT IMPLEMENTED | 18 |
 | **Total** | **144** |
 
 ## Change log
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | `4749370`..`ad1db81` | B10, A02, B31, E12, B21, E22, E03, E23, B03, A09, A07, A06, A18, A10, A40, A38, A35, C05, C11 | Maga parity plan P1–P14 (`docs/companion/MAGA_PARITY_PLAN.md`), plus the `family-web/` website. All DONE-UNVERIFIED: tests only, no device run. Backend 560 passed (3 baseline failures); Kotlin 755 passed; Flutter 495 passed (36 baseline golden failures); family-web 28 passed. |
 | 2026-12-10 | `621f854` | E20 | "Remind now" was silently dropped on the phone; now spoken. Flutter `test/companion` 61/61. |
 | 2026-12-10 | `2464f32` | A30, D04 | Review fixes: false-taken holes (time, rules, negations, other person, other medicine), another-dose decline, engine-confirmed reply. Kotlin companion 192 tests, 0 failures. |
 | 2026-12-10 | `4bf500a` | F01, F02, F08 | Tracker created (144/144 IDs, checked by script); `SAARTHI_MOCK` compose passthrough; CI on `companion-layer`; `docs/contracts.md` sections 7 and 9 updated for `taken`. |

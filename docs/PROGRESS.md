@@ -1832,3 +1832,17 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - E20 "Remind now" was BROKEN: the server clears the poke on poll and no phone code read it, so every press from the dashboard was lost. Fixed in `621f854` (spoken line with the family's label); Flutter `test/companion` 61 passed. Limits: only while the app is open; no card.
 - TA/HI lines added in this work (NEEDS NATIVE REVIEW): `med.taken.done`, `med.taken.which`, `med.taken.tap`, `med.status.open`, `med.status.item`, `med.status.taken`, `med.status.missed`, `med.status.nothing`, `family.remind_now`, plus the TA/HI "took", time and negation cue words in `MedQuestionRouter`.
 - Next in Phase 1: E04 (the family adds a medicine reminder from the dashboard, delivered on the next poll only with `medicine_from_family` ON).
+
+## Maga parity plan: the 14 "Maga is better" gaps and the family website (code DONE-UNVERIFIED on device)
+
+- Date: 2026-12-11. Branch `companion-layer`, commits `4749370`..HEAD, not pushed. Plan and step log: [docs/companion/MAGA_PARITY_PLAN.md](companion/MAGA_PARITY_PLAN.md).
+- Agent: last 2 turns in the intent prompt (B10); reply in the script she spoke (A02).
+- Family: several members per household (B31); daily letters stored per day (E12); rule nudges citing their event rows (B21, E22).
+- Website: `family-web/` (Next.js, TypeScript, Tailwind) with pairing, parent switcher (E23), day view with dose rings (E03), letters, alerts by SSE, lessons and settings, behind a same-origin allowlisted proxy with CSP. CI job added.
+- Voice: neural TTS by clause (B03); son or daughter voice (A09); barge-in, default OFF (A07); 6 s answer window after a yes/no question, never after media (A06); voice yes/no on a lesson invite (A18).
+- Onboarding: spoken steps and a voice test (A10, A40 partial: no Settings spotlight).
+- Companion: lesson banner over other apps that only opens Saarthi (A38); red flag as a full-screen in-app card (A35).
+- Memory: `facts_fts` search over names and relation words, never numbers (C05); superseded versions, forget removes all (C11); DB v2.
+- Guide-only kept: nothing taps, types or confirms for her; the banner and cards only open Saarthi or pre-fill the dialer.
+- Tests: backend 560 passed (3 baseline failures); Kotlin 755 passed; Flutter 495 passed (36 baseline golden failures, none new); family-web 28 passed. Guards OK.
+- NOT MEASURED (no device): first-audio time, son voices, barge-in thresholds, answer window, overlay banner over other apps, SQLite FTS and the v1 to v2 upgrade, volume stream used by the voice test.
