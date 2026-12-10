@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../companion/family/family_link_api.dart';
 import 'app_language.dart';
 import 'saarthi_bridge.dart';
 
@@ -488,6 +489,37 @@ class SaarthiBackendApi {
       return null;
     }
   }
+
+  /// Family Link and other companion calls: [method] [path] with the device token.
+  /// Null when the server cannot be reached; never throws.
+  Future<DeviceReply?> deviceCall(String method, String path, Map<String, dynamic>? body) async {
+    await _ensureSession(appLanguage.value);
+    if (_activeBase == null || _deviceJwt == null) return null;
+    try {
+      final uri = Uri.parse('$_activeBase$path');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $_deviceJwt',
+      };
+      final resp = await (method == 'GET'
+              ? _client.get(uri, headers: headers)
+              : _client.post(uri, headers: headers, body: body == null ? null : jsonEncode(body)))
+          .timeout(_probeTimeout);
+      final decoded = resp.body.isEmpty ? null : jsonDecode(resp.body);
+      return DeviceReply(resp.statusCode, decoded is Map<String, dynamic> ? decoded : null);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The Family Link client bound to this backend.
+  FamilyLinkApi familyLink() => FamilyLinkApi(
+        call: deviceCall,
+        baseUrl: () async {
+          await _ensureSession(appLanguage.value);
+          return _activeBase;
+        },
+      );
 
   String? get activeBase => _activeBase;
   String? get deviceJwt => _deviceJwt;

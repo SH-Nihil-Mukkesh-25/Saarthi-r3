@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../companion/family/family_pair_screen.dart';
 import '../../companion/scam_shield_settings.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
@@ -465,6 +466,27 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   if (!mounted) return;
                   setState(() => _familyStatusConsent = v);
                 },
+              ),
+              ListTile(
+                key: const Key('family_connect_tile'),
+                leading: const Icon(Icons.qr_code_2_rounded),
+                title: Text(pickLang(lang, en: 'Connect family', ta: 'குடும்பத்தை இணை', hi: 'परिवार जोड़ें')),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'Shows a QR code for your son or daughter to scan.',
+                    ta: 'உங்கள் மகன் அல்லது மகள் ஸ்கேன் செய்ய QR குறியீட்டைக் காட்டும்.',
+                    hi: 'आपके बेटे या बेटी के स्कैन करने के लिए QR कोड दिखाता है।',
+                  ),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FamilyPairScreen(
+                      api: SaarthiBackendApi.shared.familyLink(),
+                      elderName: pickLang(lang, en: 'Elder', ta: 'பெரியவர்', hi: 'बुज़ुर्ग'),
+                    ),
+                  ),
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.medication_outlined),
