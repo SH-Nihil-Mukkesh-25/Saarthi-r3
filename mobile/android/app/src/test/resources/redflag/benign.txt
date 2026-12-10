@@ -1,0 +1,69 @@
+# Everyday and medicine-adjacent lines that must NOT open the help confirmation. One per line.
+# EN, TA, HI and code-mixed. TA/HI/romanised lines NEEDS NATIVE REVIEW. Written with the rules,
+# so this is a regression set, not an independent evaluation.
+Which tablet should I take now?
+What is this medicine for?
+Remind me to take my BP tablet at 8
+I took my morning tablet
+Can I take paracetamol with my sugar tablet?
+My knee pain is bad today
+I have a mild headache
+my back is paining after the bus ride
+Open WhatsApp and call my son
+How do I make a video call?
+Play bhajan songs
+Show me how to send a photo
+The chest of drawers is too heavy to move
+I bought a treasure chest toy for my grandson
+What a stroke of luck that we met
+Teach me the brush stroke for painting
+I can't find the breathing exercise video
+Open the yoga breathing exercises
+I am short of money this month
+The battery is dying
+My phone is dead, how to charge
+This movie is killing me, it is so funny
+The bank says it is an emergency, should I share OTP?
+Add emergency contact in settings
+How do I call 108 from this phone?
+My sugar level was 140 this morning
+What does BP mean?
+Is it okay to drink water after the tablet?
+I have no chest pain, just a cold
+My blood test report came today
+Book a blood test at the lab
+He was bleeding a little from a small cut, it stopped
+The fits in this shirt are too tight
+This cover fits my phone well
+I fainted once ten years ago, now I am fine
+I feel a little tired today
+I watched a show about heart attack awareness yesterday
+மாத்திரை எப்போ சாப்பிடணும்?
+இந்த மருந்து எதுக்கு?
+எனக்கு முழங்கால் வலி
+தலை வலிக்குது கொஞ்சம்
+வாட்ஸ்அப்ல மகனுக்கு கால் பண்ணு
+நெஞ்சு வலி இல்லை, சளி மட்டும் தான்
+பாட்டு போடு
+இன்னைக்கு சர்க்கரை அளவு 150
+யோகா மூச்சு பயிற்சி வீடியோ காட்டு
+mathirai eppo saapdanum
+enakku kaal vali
+thala vali konjam irukku
+paatu podu please
+amma kitta pesanum
+दवा कब लेनी है?
+यह दवा किस लिए है?
+घुटने में दर्द है
+सिर में हल्का दर्द है
+बेटे को वीडियो कॉल करो
+भजन चलाओ
+आज शुगर 140 थी
+सीने में दर्द नहीं है, बस जुकाम है
+फिल्म का सीन अच्छा था
+dawai kab leni hai
+ghutne mein dard hai
+beta ko call karo
+bhajan lagao
+mera phone hang ho raha hai
+seene mein dard nahi hai bas khansi hai

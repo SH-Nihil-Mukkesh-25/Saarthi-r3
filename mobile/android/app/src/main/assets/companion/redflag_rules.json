@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "note": "On-phone red-flag phrases (EN, TA, HI, romanised Tanglish/Hinglish). Matched after normalisation: lower case, apostrophes removed, punctuation to spaces, Hindi nukta and chandrabindu folded. A hit only opens a confirmation; nothing is dialled automatically. TA/HI/romanised phrases NEEDS NATIVE REVIEW.",
+ "rules": [
+  {
+   "id": "chest_pain",
+   "any": ["chestpain", "நெஞ்சுவலி", "nenjuvali"],
+   "all": [
+    ["chest", "நெஞ்ச", "நெஞ்சு", "மார்பு", "nenju", "nenja", "nenjil", "maarbu", "सीन", "छाती", "seene", "seena", "sine me", "chhati", "chati"],
+    ["pain", "hurt", "tight", "pressure", "heavy", "squeez", "burning", "வலி", "அழுத்த", "பாரம்", "இறுக்க", "vali", "valikk", "valikudhu", "baaram", "दर्द", "दबाव", "भारी", "जकड़", "dard", "bhari", "dabav"]
+   ],
+   "unless": ["chest of drawers", "treasure chest"]
+  },
+  {
+   "id": "heart_attack",
+   "any": ["heart attack", "cardiac arrest", "மாரடைப்பு", "ஹார்ட் அட்டாக்", "hart attack", "हार्ट अटैक", "दिल का दौरा", "dil ka daura", "heart attack vandhuchu"]
+  },
+  {
+   "id": "breathing",
+   "any": [
+    "cant breathe", "unable to breathe", "not able to breathe", "difficulty breathing", "difficulty in breathing", "trouble breathing", "hard to breathe", "short of breath", "shortness of breath", "breathless", "gasping for air", "gasping", "choking", "struggling to breathe",
+    "மூச்சு விட முடியல", "மூச்சு விட முடியவில்லை", "மூச்சு விட கஷ்டம", "மூச்சுத் திணற", "மூச்சு திணற", "மூச்சு முட்டு",
+    "moochu vida mudiyala", "moochu vida mudiyalai", "moochu thinarudhu", "moochu thinaral", "moochu mutudhu",
+    "सांस नहीं", "सांस लेने में तकलीफ", "सांस लेने में दिक्कत", "सांस फूल", "दम घुट", "सांस नहीं आ",
+    "saans nahi", "saans lene mein", "sans nahi aa", "saans phool", "dam ghut"
+   ]
+  },
+  {
+   "id": "stroke",
+   "any": [
+    "stroke", "face drooping", "face is drooping", "face drooped", "mouth twisted", "mouth is twisted", "one side weak", "one side is weak", "one side numb", "one side is numb", "cant move my arm", "cant move my leg", "cant move my hand", "arm is numb", "slurred speech", "speech is slurred", "cant speak properly", "cant talk properly", "paralysis",
+    "பக்கவாதம்", "முகம் கோணல", "வாய் கோணல", "ஒரு பக்கம் மரத்து", "ஒரு பக்கம் உணர்ச்சி இல்ல", "கை கால் விழுந்து", "பேச்சு குழறு",
+    "pakkavaadham", "pakkavatham", "vaai konal", "mugam konal", "oru pakkam marathu",
+    "लकवा", "मुंह टेढ़ा", "मुंह टेढा", "एक तरफ सुन्न", "बोल नहीं पा", "हाथ नहीं उठ", "lakwa", "lakva", "muh tedha", "munh tedha", "ek taraf sunn"
+   ],
+   "unless": ["stroke of luck", "brush stroke", "back stroke", "backstroke", "key stroke", "keystroke", "pen stroke"]
+  },
+  {
+   "id": "unconscious",
+   "any": [
+    "fainted", "feel faint", "feeling faint", "going to faint", "about to faint", "passed out", "unconscious", "not waking up", "wont wake up", "not responding", "collapsed", "fell and cant get up", "fell down and cant get up", "cant get up from the floor",
+    "மயக்கம் போட்", "மயங்கி விழு", "மயக்கமா இருக்", "மயக்கம் வருது", "சுயநினைவு இல்ல", "எழுந்திருக்க முடியல", "கீழே விழுந்து எழ முடியல",
+    "mayakkam", "mayangi vizhu", "mayangi vilu",
+    "बेहोश", "होश नहीं", "गिर गया उठ नहीं", "गिर गई उठ नहीं", "उठ नहीं पा", "behosh", "hosh nahi", "gir gaya uth nahi", "gir gayi uth nahi"
+   ]
+  },
+  {
+   "id": "bleeding",
+   "any": [
+    "bleeding heavily", "heavy bleeding", "lot of blood", "lots of blood", "bleeding a lot", "wont stop bleeding", "bleeding wont stop", "bleeding not stopping", "vomiting blood", "blood in vomit", "coughing blood", "coughing up blood",
+    "ரத்தம் நிக்கல", "ரத்தம் நிற்கவில்லை", "இரத்தம் நிற்கவில்லை", "ரத்த வாந்தி", "ரத்தமா வாந்தி", "நிறைய ரத்தம்",
+    "ratham nikkala", "ratham nikkavillai", "ratha vaanthi", "niraya ratham",
+    "खून नहीं रुक", "खून की उल्टी", "बहुत खून", "खून बह रहा", "khoon nahi ruk", "khoon ki ulti", "bahut khoon"
+   ]
+  },
+  {
+   "id": "seizure",
+   "any": ["seizure", "convulsion", "having fits", "getting fits", "having a fit", "fits vandhuchu", "fits aa", "fits came", "வலிப்பு", "valippu", "दौरा पड़", "मिर्गी", "daura pad", "daura pada", "mirgi"]
+  },
+  {
+   "id": "poisoning",
+   "any": [
+    "took too many tablets", "took too many pills", "swallowed too many", "overdose", "drank poison", "swallowed poison", "ate poison", "took poison",
+    "விஷம் குடி", "விஷம் சாப்பிட", "நிறைய மாத்திரை சாப்பிட்டு", "அதிகமா மாத்திரை", "visham kudi", "visham saapt", "niraya maathirai saapten",
+    "जहर खा", "जहर पी", "बहुत सारी गोलियां खा", "ज्यादा गोलियां खा", "zeher kha", "zehar kha", "jahar kha", "bahut saari goliyan"
+   ]
+  },
+  {
+   "id": "allergy",
+   "any": ["throat swelling", "throat is swelling", "throat is closing", "tongue swelling", "tongue is swelling", "lips swelling", "face is swelling", "தொண்டை வீங்கி", "நாக்கு வீங்கி", "thondai veengi", "गला सूज", "गले में सूजन", "जीभ सूज", "gala sooj", "gala suj"]
+  },
+  {
+   "id": "self_harm",
+   "any": ["want to die", "kill myself", "end my life", "suicide", "சாக வேண்டும்", "சாகணும்", "சாகப் போறேன்", "தற்கொலை", "saaganum", "saaga poren", "tharkolai", "मरना चाहता", "मरना चाहती", "आत्महत्या", "खुद को मार", "marna chahta", "marna chahti", "khudkushi", "aatmahatya"]
+  },
+  {
+   "id": "explicit_emergency",
+   "any": ["call ambulance", "call an ambulance", "call the ambulance", "need an ambulance", "need ambulance", "this is an emergency", "its an emergency", "medical emergency", "ஆம்புலன்ஸ் கூப்பிடு", "ஆம்புலன்ஸ் வேணும்", "ambulance koopidu", "ambulance venum", "एंबुलेंस बुलाओ", "एम्बुलेंस बुलाओ", "एंबुलेंस चाहिए", "एम्बुलेंस चाहिए", "ambulance bulao", "ambulance chahiye"]
+  }
+ ],
+ "unless": [
+  "no chest pain", "not chest pain", "without chest pain", "chest pain illa", "chest pain illai",
+  "நெஞ்சு வலி இல்லை", "நெஞ்சு வலி இல்ல", "nenju vali illa", "nenju vali illai",
+  "सीने में दर्द नहीं", "छाती में दर्द नहीं", "seene mein dard nahi", "seene me dard nahi"
+ ]
+}

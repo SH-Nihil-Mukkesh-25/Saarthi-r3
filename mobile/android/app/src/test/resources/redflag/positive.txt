@@ -1,0 +1,66 @@
+# Red-flag phrases that MUST open the help confirmation. One per line: <rule_id>|<text>
+# EN, TA, HI and code-mixed. TA/HI/romanised lines NEEDS NATIVE REVIEW. Written with the rules,
+# so this is a regression set, not an independent evaluation.
+chest_pain|I have chest pain
+chest_pain|My chest is hurting a lot since morning
+chest_pain|there is a heavy pressure in my chest
+chest_pain|chest feels tight and I am sweating
+chest_pain|நெஞ்சு வலிக்குது
+chest_pain|நெஞ்சில் ரொம்ப அழுத்தமா இருக்கு
+chest_pain|nenju vali romba irukku
+chest_pain|enakku nenju valikudhu, enna pannanum
+chest_pain|सीने में दर्द हो रहा है
+chest_pain|छाती में बहुत भारी लग रहा है
+chest_pain|seene mein dard ho raha hai
+chest_pain|mere chest mein pain hai
+heart_attack|I think I am having a heart attack
+heart_attack|எனக்கு மாரடைப்பு வருது போல
+heart_attack|लगता है दिल का दौरा पड़ रहा है
+breathing|I can't breathe
+breathing|I cannot breathe properly
+breathing|my husband is gasping for air
+breathing|She is short of breath and lips are blue
+breathing|மூச்சு விட முடியல
+breathing|moochu vida mudiyala help pannunga
+breathing|सांस नहीं आ रही है
+breathing|साँस लेने में तकलीफ हो रही है
+breathing|saans nahi aa rahi
+stroke|her face is drooping on one side
+stroke|my mouth is twisted and I can't move my arm
+stroke|his speech is slurred suddenly
+stroke|I think appa had a stroke
+stroke|அப்பாவுக்கு வாய் கோணலா இருக்கு
+stroke|ஒரு பக்கம் மரத்து போச்சு
+stroke|मुंह टेढ़ा हो गया है
+stroke|एक तरफ सुन्न हो गया है
+stroke|lakwa maar gaya lagta hai
+unconscious|amma fainted in the kitchen
+unconscious|he passed out and is not waking up
+unconscious|I fell and can't get up
+unconscious|மயங்கி விழுந்துட்டாங்க
+unconscious|எனக்கு மயக்கம் வருது
+unconscious|पापा बेहोश हो गए
+unconscious|main gir gaya uth nahi pa raha
+bleeding|my leg is bleeding a lot and it won't stop
+bleeding|he is vomiting blood
+bleeding|ரத்தம் நிக்கல
+bleeding|खून नहीं रुक रहा
+bleeding|khoon ki ulti ho rahi hai
+seizure|grandpa is having a seizure
+seizure|அம்மாவுக்கு வலிப்பு வருது
+seizure|unko daura pad raha hai
+seizure|मिर्गी का दौरा पड़ा है
+poisoning|I took too many tablets by mistake
+poisoning|he drank poison
+poisoning|நிறைய மாத்திரை சாப்பிட்டுட்டேன்
+poisoning|उसने जहर खा लिया
+allergy|my throat is swelling after the injection
+allergy|தொண்டை வீங்கி இருக்கு
+allergy|गले में सूजन हो गई है सांस लेना मुश्किल
+self_harm|I want to die
+self_harm|எனக்கு சாகணும் போல இருக்கு
+self_harm|मैं मरना चाहता हूं
+explicit_emergency|please call an ambulance
+explicit_emergency|ஆம்புலன்ஸ் கூப்பிடு
+explicit_emergency|ambulance bulao jaldi
+explicit_emergency|this is a medical emergency
