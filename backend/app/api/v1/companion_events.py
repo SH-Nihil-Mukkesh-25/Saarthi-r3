@@ -6,7 +6,7 @@ Dashboard reads use the caregiver token. Payloads never carry free text (see Com
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
@@ -38,7 +38,8 @@ def _row_to_public(row: SafetyEventRow) -> dict[str, Any]:
     return {
         "id": row.id,
         "household_id": row.household_id,
-        "ts": row.ts.isoformat(),
+        # SQLite returns naive datetimes; every stored ts is UTC.
+        "ts": (row.ts if row.ts.tzinfo else row.ts.replace(tzinfo=UTC)).isoformat(),
         "kind": row.kind,
         "severity": row.severity,
         "summary_key": row.summary_key,

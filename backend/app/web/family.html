@@ -22,6 +22,10 @@
 </head>
 <body>
 <main>
+  <div id="highBanner" role="alert" hidden style="position:sticky;top:0;z-index:10;background:var(--bad);color:#fff;border-radius:12px;padding:14px 16px;font-weight:700;margin-bottom:12px;">
+    <span id="bannerText"></span>
+    <button id="bannerClose" type="button" style="display:block;margin-top:10px;background:#fff;color:var(--bad);">OK, I saw it</button>
+  </div>
   <h1>Saarthi Family</h1>
   <p class="pill">You see reminders, alerts and lessons. Never messages, documents or screen text.</p>
 
@@ -78,8 +82,11 @@
       <p id="learnedWeek" class="muted" style="margin:6px 0 0;"></p>
     </section>
     <section class="card" id="alerts">
-      <h3 style="margin-top:0;">Timeline &amp; alerts</h3>
-      <div id="highBanner" role="alert" hidden style="background:var(--bad);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:10px;"></div>
+      <div class="row">
+        <h3 style="margin:0;">Timeline &amp; alerts</h3>
+        <button id="soundBtn" type="button" class="secondary">Turn on alert sound</button>
+      </div>
+      <p id="liveState" class="muted" style="margin:4px 0 10px;font-size:14px;"></p>
       <ul id="alertList" style="margin:0;padding-left:20px;"><li>No alerts yet.</li></ul>
     </section>
     <section class="card">
@@ -113,6 +120,7 @@ function forget(msg) {
   localStorage.removeItem(STORE_KEY);
   activeFam = ''; activeToken = '';
   if (alertsAbort) alertsAbort.abort();
+  stopPolling();
   show('pair');
   document.getElementById('pairMsg').textContent = msg || '';
 }
@@ -247,16 +255,50 @@ const TL = {
   },
 };
 const SCAM_TEXT = {
-  otp: 'a message asking for an OTP',
-  kyc: 'a fake KYC or account-block message',
-  prize: 'a fake prize or lottery message',
-  digital_arrest: 'a fake police or "digital arrest" threat',
-  remote_access: 'a request to install a screen-sharing app',
-  upi_collect: 'a request to enter a UPI PIN',
-  phishing_link: 'an unsafe link',
+  en: {
+    otp: 'a message asking for an OTP',
+    kyc: 'a fake KYC or account-block message',
+    prize: 'a fake prize or lottery message',
+    digital_arrest: 'a fake police or "digital arrest" threat',
+    remote_access: 'a request to install a screen-sharing app',
+    upi_collect: 'a request to enter a UPI PIN',
+    phishing_link: 'an unsafe link',
+    other: 'a suspicious message',
+  },
+  ta: {
+    otp: 'OTP கேட்கும் செய்தி',
+    kyc: 'போலி KYC / கணக்கு முடக்கச் செய்தி',
+    prize: 'போலி பரிசு / லாட்டரி செய்தி',
+    digital_arrest: 'போலி காவல்துறை "டிஜிட்டல் கைது" மிரட்டல்',
+    remote_access: 'திரை பகிர்வு ஆப் நிறுவச் சொல்லும் கோரிக்கை',
+    upi_collect: 'UPI PIN கேட்கும் கோரிக்கை',
+    phishing_link: 'பாதுகாப்பற்ற இணைப்பு',
+    other: 'சந்தேகமான செய்தி',
+  },
+  hi: {
+    otp: 'OTP माँगने वाला संदेश',
+    kyc: 'नकली KYC / खाता बंद होने का संदेश',
+    prize: 'नकली इनाम / लॉटरी संदेश',
+    digital_arrest: 'नकली पुलिस "डिजिटल अरेस्ट" धमकी',
+    remote_access: 'स्क्रीन-शेयरिंग ऐप इंस्टॉल करने का अनुरोध',
+    upi_collect: 'UPI PIN डालने का अनुरोध',
+    phishing_link: 'असुरक्षित लिंक',
+    other: 'संदिग्ध संदेश',
+  },
 };
-const SOURCE_TEXT = { sms: 'SMS', whatsapp: 'WhatsApp', share: 'a shared message', screen: 'the screen', call: 'a call' };
+const SOURCE_TEXT = {
+  en: { sms: 'SMS', whatsapp: 'WhatsApp', share: 'a shared message', screen: 'the screen', call: 'a call' },
+  ta: { sms: 'SMS', whatsapp: 'WhatsApp', share: 'பகிர்ந்த செய்தி', screen: 'திரை', call: 'அழைப்பு' },
+  hi: { sms: 'SMS', whatsapp: 'WhatsApp', share: 'साझा संदेश', screen: 'स्क्रीन', call: 'कॉल' },
+};
 let alertsAbort = null;
+// Severity high, plus these kinds whatever the phone sent, raise the banner.
+const HIGH_KINDS = ['scam_high', 'missed_dose', 'red_flag'];
+const POLL_MS = 3000;
+const seenIds = new Set();
+let lastTs = '';
+let pollTimer = null;
+let audioCtx = null;
 
 function alertText(ev) {
   const p = ev.params || {};
@@ -264,43 +306,60 @@ function alertText(ev) {
   const tpl = table[ev.kind] || TL.en[ev.kind];
   if (!tpl) return '';
   const vars = {
-    scam: SCAM_TEXT[p.scam_type] || 'a suspicious message',
-    src: SOURCE_TEXT[p.source] ? ` (${SOURCE_TEXT[p.source]})` : '',
+    scam: (SCAM_TEXT[lang] || SCAM_TEXT.en)[p.scam_type] || (SCAM_TEXT[lang] || SCAM_TEXT.en).other,
+    src: (SOURCE_TEXT[lang] || SOURCE_TEXT.en)[p.source] ? ` (${(SOURCE_TEXT[lang] || SOURCE_TEXT.en)[p.source]})` : '',
     label: typeof p.label === 'string' ? p.label : '',
     skill: skillTitles[p.skill_id] || '',
   };
   return tpl.replace(/\{(scam|src|label|skill)\}/g, (_, k) => vars[k]);
 }
 
+function isHigh(ev) { return ev.severity === 'high' || HIGH_KINDS.includes(ev.kind); }
+
 function addAlert(ev, atTop) {
+  if (ev.id) { if (seenIds.has(ev.id)) return; seenIds.add(ev.id); }
+  if (ev.ts && ev.ts > lastTs) lastTs = ev.ts;
   const list = document.getElementById('alertList');
   if (list.dataset.empty !== 'no') { list.replaceChildren(); list.dataset.empty = 'no'; }
   const when = new Date(ev.ts);
   const li = el('li', `${isNaN(when) ? '' : when.toLocaleString() + ' — '}${alertText(ev)}`);
-  if (ev.severity === 'high') li.style.fontWeight = '700';
+  if (isHigh(ev)) li.style.fontWeight = '700';
   if (atTop) list.prepend(li); else list.append(li);
-  if (atTop && ev.severity === 'high') showHigh(ev);
+  if (atTop && isHigh(ev)) showHigh(ev);
   if (atTop) refreshBrief();
 }
 
 function showHigh(ev) {
-  const b = document.getElementById('highBanner');
-  b.textContent = alertText(ev);
-  b.hidden = false;
+  document.getElementById('bannerText').textContent = alertText(ev);
+  document.getElementById('highBanner').hidden = false;
   alertSound();
 }
 
-// Sound hook for high alerts: a short beep (no audio file) and vibration where supported.
-function alertSound() {
+// Browsers block sound until the person taps the page once, so the dashboard asks for one tap.
+function unlockSound() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    osc.frequency.value = 880;
-    osc.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.4);
-  } catch (e) { /* audio blocked until the page is clicked */ }
-  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+    beep(0.08);
+    const btn = document.getElementById('soundBtn');
+    btn.textContent = 'Alert sound on';
+    btn.disabled = true;
+  } catch (e) { /* no Web Audio on this browser */ }
+}
+
+function beep(seconds) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  osc.frequency.value = 880;
+  osc.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + seconds);
+}
+
+// High alerts: three beeps (no audio file) and vibration where supported.
+function alertSound() {
+  try { beep(0.4); setTimeout(() => beep(0.4), 600); setTimeout(() => beep(0.4), 1200); } catch (e) { /* sound not unlocked */ }
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
 }
 
 async function loadAlerts() {
@@ -315,13 +374,34 @@ async function loadAlerts() {
   events.forEach(ev => addAlert(ev, false));
 }
 
+function setLive(text) { document.getElementById('liveState').textContent = text; }
+
+// Fallback when the live stream is blocked (e.g. venue Wi-Fi): ask every 3 seconds.
+function startPolling() {
+  if (pollTimer) return;
+  setLive('Checking every 3 seconds');
+  pollTimer = setInterval(async () => {
+    const since = lastTs ? encodeURIComponent(lastTs) : '';
+    const r = await fetch(`/v1/family/${activeFam}/events?since=${since}&limit=50`, { headers: cgHeaders() });
+    if (r.status === 403) { clearInterval(pollTimer); pollTimer = null; return forget('Your parent stopped sharing, or access has ended.'); }
+    if (!r.ok) return;
+    const d = await r.json();
+    (d.events || []).slice().reverse().forEach(ev => addAlert(ev, true));
+  }, POLL_MS);
+}
+
+function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
 // The browser's built-in SSE client cannot send the caregiver header, so read the stream with fetch.
 async function streamAlerts() {
   if (alertsAbort) alertsAbort.abort();
   alertsAbort = new AbortController();
   try {
     const r = await fetch(`/v1/family/${activeFam}/stream`, { headers: cgHeaders(), signal: alertsAbort.signal });
+    if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
     if (!r.ok || !r.body) throw new Error('stream');
+    stopPolling();
+    setLive('Live');
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -340,7 +420,8 @@ async function streamAlerts() {
   } catch (e) {
     if (alertsAbort.signal.aborted) return;
   }
-  setTimeout(streamAlerts, 5000);
+  startPolling();
+  setTimeout(streamAlerts, 15000);
 }
 
 function startAlerts() {
@@ -352,6 +433,8 @@ function startAlerts() {
 document.getElementById('pairBtn').addEventListener('click', () => claim(document.getElementById('pairCode').value.trim()));
 document.getElementById('profileForm').addEventListener('submit', saveProfile);
 document.getElementById('remindBtn').addEventListener('click', sendPoke);
+document.getElementById('soundBtn').addEventListener('click', unlockSound);
+document.getElementById('bannerClose').addEventListener('click', () => { document.getElementById('highBanner').hidden = true; });
 
 (function boot() {
   const code = new URLSearchParams(location.search).get('code');

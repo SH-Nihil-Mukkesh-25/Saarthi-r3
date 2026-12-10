@@ -45,3 +45,27 @@ def test_alert_rows_are_rendered_as_text_not_html() -> None:
     alerts_part = script.split("// --- timeline & alerts ---", 1)[1]
     assert "innerHTML" not in alerts_part
     assert re.search(r"textContent\s*=", alerts_part)
+
+
+# ---- L5: live alerts with fallback, sound unlock, vibration ---------------------------------
+
+
+def test_stream_falls_back_to_3s_polling_with_since() -> None:
+    html = _page()
+    assert "POLL_MS = 3000" in html
+    assert "/events?since=" in html
+    assert "seenIds" in html  # stream and poll never show an event twice
+
+
+def test_sound_needs_one_tap_and_high_alerts_vibrate() -> None:
+    html = _page()
+    assert 'id="soundBtn"' in html
+    assert "Turn on alert sound" in html
+    assert "navigator.vibrate" in html
+    for kind in ("scam_high", "missed_dose", "red_flag"):
+        assert f"'{kind}'" in html.split("HIGH_KINDS", 1)[1].split(";", 1)[0]
+
+
+def test_high_banner_can_be_dismissed() -> None:
+    html = _page()
+    assert 'id="bannerClose"' in html
