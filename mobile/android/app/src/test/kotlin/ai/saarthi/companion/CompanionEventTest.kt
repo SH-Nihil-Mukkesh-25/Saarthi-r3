@@ -55,4 +55,12 @@ class CompanionEventTest {
         assertEquals("scam.flagged.generic", generic.summaryKey)
         assertEquals(emptyList<String>(), generic.validate())
     }
+
+    @Test
+    fun skillIdAcceptsDottedCurriculumIdsOnly() {
+        assertEquals(emptyList<String>(), ev(mapOf("skill_id" to "wa.video_call"), kind = "task_done", key = "family.task.done").validate())
+        listOf("Wa.video", "wa..x", "wa.video call", "a.b.c.d").forEach { id ->
+            assertTrue(id, ev(mapOf("skill_id" to id), kind = "task_done", key = "family.task.done").validate().isNotEmpty())
+        }
+    }
 }

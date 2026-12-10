@@ -8,12 +8,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family.brief import WEEK, build_brief
 from app.companion.family.core import claim_limiter
 from app.companion.family.core import hash_token as _hash_token
 from app.companion.family.core import require_valid_caregiver as _require_valid_caregiver
@@ -104,12 +105,16 @@ class FamilyDayResponse(BaseModel):
     task_outcomes: list[dict[str, object]]
     safety_alerts: dict[str, int]
     pending_poke_label: str | None = None
+    caregiver_language: str = "en"
+    caregiver_relation: str | None = None
 
 
 class FamilyBriefResponse(BaseModel):
     family_id: str
     summary: str
     consent_family_status: bool
+    lang: str = "en"
+    learned_week: str = ""
 
 
 def _demo_day_payload() -> FamilyDayResponse:
@@ -330,6 +335,16 @@ async def get_family_day(
             )
         ).scalars().all()
     )
+    scam_count = len(
+        (
+            await db.execute(
+                select(SafetyEventRow.id).where(
+                    SafetyEventRow.household_id == verified.family_id,
+                    SafetyEventRow.kind.in_(("scam_flagged", "scam_high")),
+                )
+            )
+        ).all()
+    )
     dose_rings = [
         DoseRingOut(label=r.label, scheduled_hhmm=r.scheduled_hhmm, status=r.status) for r in rems
     ]
@@ -348,28 +363,59 @@ async def get_family_day(
         ],
         dose_rings=dose_rings,
         task_outcomes=[{"category": "Guided Tasks", "outcome": "completed", "count": run_count}],
-        safety_alerts={"scam_warnings_blocked": 0, "sensitive_holds": 0},
+        safety_alerts={"scam_warnings_blocked": scam_count, "sensitive_holds": 0},
         pending_poke_label=verified.pending_poke_label,
+        caregiver_language=verified.caregiver_lang or "en",
+        caregiver_relation=verified.caregiver_relation,
     )
 
 
 @router.get("/{family_id}/brief", response_model=FamilyBriefResponse)
 async def get_family_brief(
     family_id: str,
+    lang: Annotated[str | None, Query(pattern="^(en|ta|hi)$")] = None,
     x_caregiver_token: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> FamilyBriefResponse:
-    day = await get_family_day(family_id, x_caregiver_token=x_caregiver_token, db=db)
-    names = ", ".join(m.name for m in day.members)
-    taken = sum(1 for d in day.dose_rings if d.status == "taken")
+    """One template line from counts (doses, scams, skills) plus the week's learning line."""
+    now = datetime.now(UTC)
+    if family_id == _DEMO_FAMILY_ID:
+        b = build_brief([], lang=lang or "en", elder_name="", now=now)
+        return FamilyBriefResponse(
+            family_id=family_id, summary=b.summary, consent_family_status=True,
+            lang=lang or "en", learned_week=b.learned_week,
+        )
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == family_id)
+        )
+    ).scalar_one_or_none()
+    verified = _require_valid_caregiver(row, x_caregiver_token)
+    use_lang = lang or verified.caregiver_lang or "en"
+    rows = (
+        await db.execute(
+            select(SafetyEventRow).where(
+                SafetyEventRow.household_id == verified.family_id,
+                SafetyEventRow.family_visible.is_(True),
+                SafetyEventRow.ts >= now - WEEK,
+            )
+        )
+    ).scalars().all()
+    events = [
+        {"kind": r.kind, "ts": _aware(r.ts), "params": dict(r.params or {})} for r in rows
+    ]
+    b = build_brief(events, lang=use_lang, elder_name=verified.elder_name, now=now)
     return FamilyBriefResponse(
-        family_id=day.family_id,
-        summary=(
-            f"{names}: {taken}/{len(day.dose_rings)} medicine reminders logged; "
-            f"{sum(m.tasks_completed for m in day.members)} guided tasks finished."
-        ),
-        consent_family_status=day.consent_family_status,
+        family_id=verified.family_id,
+        summary=b.summary,
+        consent_family_status=verified.consent_family_status,
+        lang=use_lang,
+        learned_week=b.learned_week,
     )
+
+
+def _aware(ts: datetime) -> datetime:
+    return ts if ts.tzinfo is not None else ts.replace(tzinfo=UTC)
 
 
 @router.post("/{family_id}/remind-now")

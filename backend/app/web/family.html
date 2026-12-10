@@ -73,8 +73,12 @@
       </div>
       <p id="pokeStatus" style="margin:10px 0 0;color:var(--ok);font-weight:600;"></p>
     </section>
+    <section class="card" id="briefCard">
+      <p id="brief" style="margin:0;font-size:19px;font-weight:700;"></p>
+      <p id="learnedWeek" class="muted" style="margin:6px 0 0;"></p>
+    </section>
     <section class="card" id="alerts">
-      <h3 style="margin-top:0;">Safety alerts</h3>
+      <h3 style="margin-top:0;">Timeline &amp; alerts</h3>
       <div id="highBanner" role="alert" hidden style="background:var(--bad);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:10px;"></div>
       <ul id="alertList" style="margin:0;padding-left:20px;"><li>No alerts yet.</li></ul>
     </section>
@@ -91,10 +95,12 @@
 <script>
 // Token storage: the caregiver token is sent as the X-Caregiver-Token header, which page script
 // must read, so it lives in localStorage (an HttpOnly cookie could not be read). The page loads
-// no third-party script, and every server value is rendered with textContent, never innerHTML.
+// no third-party script, and every server value is set as textContent (plain text only).
 const STORE_KEY = 'saarthi.family';
 let activeFam = '';
 let activeToken = '';
+let lang = 'en';
+let skillTitles = {};
 
 function loadStored() {
   try {
@@ -149,6 +155,8 @@ async function refreshDay() {
   if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
   if (!r.ok) return;
   const d = await r.json();
+  lang = ['en', 'ta', 'hi'].includes(d.caregiver_language) ? d.caregiver_language : 'en';
+  document.documentElement.lang = lang;
   document.getElementById('hhTitle').textContent = d.members.map(m => m.name).join(' & ');
   document.getElementById('cgLabel').textContent = `Connected as ${d.caregiver_name}`;
   const doses = document.getElementById('doses');
@@ -161,10 +169,83 @@ async function sendPoke() {
   if (r.ok) document.getElementById('pokeStatus').textContent = 'A gentle reminder will play on the phone.';
 }
 
-function openDashboard() { show('dash'); refreshDay(); startAlerts(); }
+async function refreshBrief() {
+  const r = await fetch(`/v1/family/${activeFam}/brief`, { headers: cgHeaders() });
+  if (!r.ok) return;
+  const b = await r.json();
+  document.getElementById('brief').textContent = b.summary;
+  document.getElementById('learnedWeek').textContent = b.learned_week;
+}
 
-// --- safety alerts ---
-// Events carry a template key and closed params only: never message text. Rendered as text only.
+async function loadSkills() {
+  const r = await fetch(`/v1/family/${activeFam}/skills?lang=${lang}`, { headers: cgHeaders() });
+  if (!r.ok) return;
+  const j = await r.json();
+  skillTitles = Object.fromEntries(j.skills.map(x => [x.id, x.title]));
+  if (typeof renderSkillPicker === 'function') renderSkillPicker(j.skills);
+}
+
+async function openDashboard() {
+  show('dash');
+  await refreshDay();
+  await loadSkills();
+  refreshBrief();
+  startAlerts();
+}
+
+// --- timeline & alerts ---
+// Events carry a kind, a template key and closed params only: never message text.
+// Each line is built from this table in the caregiver's language and set as plain text.
+const TL = {
+  en: {
+    scam_flagged: 'Saarthi warned about {scam}{src}.',
+    scam_high: 'Urgent: Saarthi stopped {scam}{src} during a call or screen-sharing. Please call now.',
+    dose_taken: 'Took {label}.',
+    dose_snoozed: 'Snoozed {label}.',
+    missed_dose: 'Missed {label}.',
+    red_flag: 'A health warning sign was reported. Please call now.',
+    task_sent: 'You sent a lesson: {skill}.',
+    task_accepted: 'Started your lesson: {skill}.',
+    task_declined: 'Not now: {skill}.',
+    task_done: 'Finished your lesson: {skill}.',
+    read_done: 'Read a paper with Saarthi.',
+    skill_learned: 'Learned: {skill}.',
+    pairing_connected: '{label} connected.',
+    consent_changed: 'A sharing setting was changed on the phone.',
+  },
+  ta: {
+    scam_flagged: '{scam}{src} பற்றி சாரதி எச்சரித்தது.',
+    scam_high: 'அவசரம்: அழைப்பின் போது {scam}{src} சாரதி தடுத்தது. உடனே அழைக்கவும்.',
+    dose_taken: '{label} எடுத்தார்.',
+    dose_snoozed: '{label} தள்ளிவைத்தார்.',
+    missed_dose: '{label} தவறவிட்டார்.',
+    red_flag: 'உடல்நல எச்சரிக்கை அறிகுறி. உடனே அழைக்கவும்.',
+    task_sent: 'நீங்கள் அனுப்பிய பாடம்: {skill}.',
+    task_accepted: 'உங்கள் பாடத்தைத் தொடங்கினார்: {skill}.',
+    task_declined: 'இப்போது வேண்டாம்: {skill}.',
+    task_done: 'உங்கள் பாடத்தை முடித்தார்: {skill}.',
+    read_done: 'சாரதியுடன் ஒரு காகிதத்தைப் படித்தார்.',
+    skill_learned: 'கற்றது: {skill}.',
+    pairing_connected: '{label} இணைந்தார்.',
+    consent_changed: 'ஃபோனில் ஒரு பகிர்வு அமைப்பு மாற்றப்பட்டது.',
+  },
+  hi: {
+    scam_flagged: 'सारथी ने {scam}{src} के बारे में चेतावनी दी।',
+    scam_high: 'ज़रूरी: कॉल के दौरान सारथी ने {scam}{src} रोका। अभी कॉल करें।',
+    dose_taken: '{label} ली।',
+    dose_snoozed: '{label} टाली।',
+    missed_dose: '{label} छूट गई।',
+    red_flag: 'स्वास्थ्य चेतावनी का संकेत मिला। अभी कॉल करें।',
+    task_sent: 'आपने पाठ भेजा: {skill}।',
+    task_accepted: 'आपका पाठ शुरू किया: {skill}।',
+    task_declined: 'अभी नहीं: {skill}।',
+    task_done: 'आपका पाठ पूरा किया: {skill}।',
+    read_done: 'सारथी के साथ एक काग़ज़ पढ़ा।',
+    skill_learned: 'सीखा: {skill}।',
+    pairing_connected: '{label} जुड़ गए।',
+    consent_changed: 'फ़ोन पर साझा करने की एक सेटिंग बदली गई।',
+  },
+};
 const SCAM_TEXT = {
   otp: 'a message asking for an OTP',
   kyc: 'a fake KYC or account-block message',
@@ -179,11 +260,16 @@ let alertsAbort = null;
 
 function alertText(ev) {
   const p = ev.params || {};
-  const what = SCAM_TEXT[p.scam_type] || 'a suspicious message';
-  const where = SOURCE_TEXT[p.source] ? ` (${SOURCE_TEXT[p.source]})` : '';
-  if (ev.kind === 'scam_high') return `Urgent: Saarthi stopped ${what}${where} during a call or screen-sharing. Please call now.`;
-  if (ev.kind === 'scam_flagged') return `Saarthi warned about ${what}${where}.`;
-  return `Update: ${ev.kind.replace(/_/g, ' ')}`;
+  const table = TL[lang] || TL.en;
+  const tpl = table[ev.kind] || TL.en[ev.kind];
+  if (!tpl) return '';
+  const vars = {
+    scam: SCAM_TEXT[p.scam_type] || 'a suspicious message',
+    src: SOURCE_TEXT[p.source] ? ` (${SOURCE_TEXT[p.source]})` : '',
+    label: typeof p.label === 'string' ? p.label : '',
+    skill: skillTitles[p.skill_id] || '',
+  };
+  return tpl.replace(/\{(scam|src|label|skill)\}/g, (_, k) => vars[k]);
 }
 
 function addAlert(ev, atTop) {
@@ -194,6 +280,7 @@ function addAlert(ev, atTop) {
   if (ev.severity === 'high') li.style.fontWeight = '700';
   if (atTop) list.prepend(li); else list.append(li);
   if (atTop && ev.severity === 'high') showHigh(ev);
+  if (atTop) refreshBrief();
 }
 
 function showHigh(ev) {

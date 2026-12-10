@@ -51,6 +51,8 @@ CONSENT_KEYS = frozenset(
     }
 )
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
+# Curriculum skill ids are dotted ("wa.video_call").
+_SKILL_ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,2}$")
 _SUMMARY_KEY_RE = re.compile(r"^[a-z][a-z_]*(\.[a-z][a-z_]*){1,4}$")
 _LABEL_MAX = 40
 _COUNT_MAX = 10_000
@@ -74,6 +76,11 @@ def _check_id(value: Any) -> None:
         raise ValueError("id must be lower_snake_case")
 
 
+def _check_skill_id(value: Any) -> None:
+    if not isinstance(value, str) or not _SKILL_ID_RE.match(value):
+        raise ValueError("skill_id must be a curriculum id")
+
+
 def _check_label(value: Any) -> None:
     if not isinstance(value, str) or not 0 < len(value) <= _LABEL_MAX:
         raise ValueError("label must be 1..40 characters")
@@ -89,7 +96,7 @@ def _check_bool(value: Any) -> None:
 _PARAM_CHECKS: dict[str, Any] = {
     "count": _check_count,
     "label": _check_label,
-    "skill_id": _check_id,
+    "skill_id": _check_skill_id,
     "task_id": _check_id,
     "scam_type": _check_enum(SCAM_TYPES),
     "source": _check_enum(SOURCES),

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family.brief import skill_list
 from app.companion.family.core import (
     household_by_id,
     publish,
@@ -73,3 +74,15 @@ async def set_caregiver_profile(
     return ProfileOut(
         display_name=body.display_name, relation=body.relation, language=body.language
     )
+
+
+@router.get("/{family_id}/skills")
+async def list_skills(
+    family_id: str,
+    lang: Lang | None = None,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[dict[str, str]]]:
+    """The verified starter-curriculum skills, titled in the caregiver's language."""
+    row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
+    return {"skills": skill_list(lang or row.caregiver_lang or "en")}

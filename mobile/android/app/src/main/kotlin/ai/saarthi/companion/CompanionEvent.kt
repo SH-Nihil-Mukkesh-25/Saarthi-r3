@@ -57,6 +57,8 @@ data class CompanionEvent(
         private val CONSENT_KEYS = ConsentKey.values().map { it.wire }.toSet()
         private val ID_RE = Regex("^[0-9a-fA-F-]{36}$")
         private val SNAKE_ID_RE = Regex("^[a-z][a-z0-9_]{0,47}$")
+        /** Curriculum skill ids are dotted ("wa.video_call"); same rule as the server. */
+        private val SKILL_ID_RE = Regex("""^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,2}$""")
         private val SUMMARY_KEY_RE = Regex("""^[a-z][a-z_]*(\.[a-z][a-z_]*){1,4}$""")
         private val SENSITIVE_RE = Regex("""\d(?:[\s-]?\d){3,}|[A-Za-z]{5}\d{4}[A-Za-z]""")
         private const val SUMMARY_KEY_MAX = 64
@@ -66,7 +68,7 @@ data class CompanionEvent(
         private val PARAM_CHECKS: Map<String, (Any) -> Boolean> = mapOf(
             "count" to { v -> v is Int && v in 0..COUNT_MAX },
             "label" to { v -> v is String && v.length in 1..LABEL_MAX && !SENSITIVE_RE.containsMatchIn(v) },
-            "skill_id" to { v -> v is String && SNAKE_ID_RE.matches(v) },
+            "skill_id" to { v -> v is String && SKILL_ID_RE.matches(v) },
             "task_id" to { v -> v is String && SNAKE_ID_RE.matches(v) },
             "scam_type" to { v -> v is String && v in SCAM_TYPES },
             "source" to { v -> v is String && v in SOURCES },

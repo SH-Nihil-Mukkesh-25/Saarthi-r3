@@ -26,7 +26,8 @@ Branch `companion-layer`. These are the shapes the phone, backend and family pag
 |---|---|
 | `count` | int 0..10000 |
 | `label` | string 1..40 chars, no 4+ digit run, no PAN shape |
-| `skill_id`, `task_id` | `^[a-z][a-z0-9_]{0,47}$` |
+| `skill_id` | curriculum id, `^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,2}$` (e.g. `wa.video_call`) |
+| `task_id` | `^[a-z][a-z0-9_]{0,47}$` |
 | `scam_type` | `otp, kyc, prize, digital_arrest, remote_access, upi_collect, phishing_link` |
 | `source` | `sms, whatsapp, screen, share, call` |
 | `consent_key` | one of the six consent keys |

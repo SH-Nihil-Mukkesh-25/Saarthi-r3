@@ -42,6 +42,6 @@ def test_family_page_maps_every_scam_type_to_caregiver_text() -> None:
 def test_alert_rows_are_rendered_as_text_not_html() -> None:
     html = _page()
     script = html.split("<script>", 1)[1]
-    alerts_part = script.split("// --- safety alerts ---", 1)[1]
+    alerts_part = script.split("// --- timeline & alerts ---", 1)[1]
     assert "innerHTML" not in alerts_part
     assert re.search(r"textContent\s*=", alerts_part)
