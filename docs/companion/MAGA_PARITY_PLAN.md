@@ -1,0 +1,54 @@
+# Maga parity plan: the 14 places Maga is better, and the family website
+
+Branch `companion-layer`. Created 2026-12-10, after the Saarthi vs Maga comparison. Feature IDs come from [MAGA_MIGRATION_TRACKER.md](MAGA_MIGRATION_TRACKER.md).
+
+Scope:
+- every row of the comparison's "Maga is better" list;
+- a family website modelled on Maga's `web/` ("Maga for Family"), in its own folder, `family-web/`.
+
+Rules that still apply to every step:
+- Guide-only. No tap, type, gesture or call is made for her.
+- Consent stays OFF by default. No transcript, screen text or memory goes to the family.
+- Authenticated APIs only. The website uses the caregiver token, and the backend checks it on every route.
+- EN/TA/HI. Every new TA/HI line is NEEDS NATIVE REVIEW.
+- Each step: tests first, implement, run tests, record it in the log below, then commit only the step's paths.
+- No device runs without the owner's go-ahead. Device behaviour stays DONE-UNVERIFIED.
+
+## Steps
+
+| Step | IDs | What | Where | Done when |
+|---|---|---|---|---|
+| P1 | B10 | The intent prompt gets the last two turns (redacted, capped) so "that one" and "yes, do it" make sense | `backend/app/agent/nodes/intent.py` | pytest shows the turns in the prompt, capped and redacted |
+| P2 | A02 | Reply in the language she spoke this turn. The transcript's script decides: Tamil script gives `ta`, Devanagari gives `hi`; Latin text keeps her saved language. Captions follow. Her saved setting is not changed. | `backend/app/api/v1/sessions.py`, new `backend/app/agent/spoken_language.py` | pytest for each switch and for "ok"/Latin text keeping the setting |
+| P3 | B31 | More than one family member per household. Each claim adds a caregiver row with its own token hash instead of replacing the last one. Revoke removes them all. A caregiver can leave on their own. | `backend/app/db/models.py`, migration `0011`, `backend/app/companion/family/core.py`, `backend/app/api/v1/family.py` | pytest: two caregivers both read; one leaves, the other still reads; revoke removes both |
+| P4 | E12 | Daily letters: one template brief stored per household per day, in the caregiver's language, listed newest first | `backend/app/companion/family/letters.py`, `GET /v1/family/{id}/letters` | pytest: stored once a day (idempotent), template text only |
+| P5 | E22 | Nudges with evidence: rules over the last 7 days of derived events, each nudge citing the event rows it came from | `backend/app/companion/family/nudges.py`, `GET /v1/family/{id}/nudges` | pytest per rule; no nudge without rows |
+| P6 | E03, E23, website | `family-web/`: Next.js + TypeScript + Tailwind in the Saarthi palette. Pages: home (status sentence, brief, dose rings, day timeline, nudges, Remind now), medicines, alerts (live), lessons, ask, letters, settings, pair. Parent switcher across every parent this browser has paired. API calls go through a same-origin proxy to the backend. | `family-web/` | `npm run build` and lint pass; unit tests for status, rings and the parent store; browser check against a local backend |
+| P7 | B03 | Neural voice by clause: the first clause is synthesised and played while the rest is made | `backend/app/integrations/voice/service.py` `/tts/stream`, `K/voice/NeuralVoicePlayer.kt` | pytest for clause splitting in EN/TA/HI; first audio no later than before |
+| P8 | A09 | She picks a son or daughter voice. Each language gets a male and a female speaker. Hindi lines where Saarthi speaks of itself agree with the voice. | `backend/app/core/config.py`, preferences, Settings, templates | pytest for speaker choice; template check for both forms |
+| P9 | A07 | Barge-in: speaking while Saarthi talks stops its voice. An energy detector watches the microphone during playback, with echo cancelling, and needs a level above the playback leak for 300 ms. Setting "Stop when I speak", default OFF until a device run proves no false stops. | `K/voice/BargeInDetector.kt` (pure), `TtsSpeaker.kt`, `NeuralVoicePlayer.kt` | Kotlin tests for the detector (speech, echo, silence, short noise) |
+| P10 | A06, A18 | Answer window: after Saarthi asks a yes/no question, the mic opens once for 6 s; never after media or music. The family lesson invite and the "Shall I call your family?" offer accept a spoken yes or no as well as a tap. | `L/companion/family/family_task_flow.dart`, `L/companion/med/med_intercept.dart` callers, `K/voice/ControlGrammar.kt` | Dart tests: spoken yes starts, spoken no declines, silence leaves the buttons |
+| P11 | A10, A40 | Onboarding speaks each step and has a voice test: plays a sample, asks "Can you hear me clearly?", offers Slower and Louder. After accessibility is on, Saarthi's own spotlight shows the next Settings switch. | `L/features/onboarding/` | widget tests for the voice test and spoken steps |
+| P12 | A38 | When a family lesson is waiting and Saarthi is not in front, a banner shows over other apps (overlay permission already held). Tapping it opens the invite; nothing starts by itself. | `K/companion/FamilyBanner.kt`, bridge, poller | Kotlin/Dart tests for show, tap and expiry |
+| P13 | A35 | A red flag heard through the orb outside the app gets a full-screen card (108 / Call family / No), like the medicine card. Dialer pre-fill only. | `K/companion/med/RedFlagActivity.kt`, voice path | Kotlin tests for routing and the three buttons |
+| P14 | C05, C11 | Memory: facts are searched through `facts_fts`; a changed fact is superseded (`valid_to`), never overwritten; "forget" hides every version | `K/companion/memory/` | Kotlin tests for search, supersede and forget |
+| P15 | all | Full Android, Flutter and pytest suites; tracker and PROGRESS updated | docs | results recorded below |
+
+`K/` = `mobile/android/app/src/main/kotlin/ai/saarthi/`, `L/` = `mobile/lib/`.
+
+Order: P1–P5 (backend) first, because the website (P6) needs P3–P5. P7–P13 are phone work. P14 memory. P15 last.
+
+## Defaults chosen in this plan
+
+- Barge-in ships OFF (P9). Speaker echo can stop Saarthi mid-sentence, and that can only be ruled out on a phone.
+- The website proxies to the backend, so no CORS change is needed. The backend URL comes from `SAARTHI_API_URL`.
+- The old `backend/app/web/family.html` stays. The new site lives beside it, and nothing is deleted.
+
+## Log
+
+Each step is recorded when it finishes: date, commit, tests and their results, and anything left open.
+
+| Step | Status | Commit | Tests | Notes |
+|---|---|---|---|---|
+| P1 B10 | DONE-UNVERIFIED (tests only) | see git log `feat(agent): recent turns` | `tests/agent/test_recent_turns.py` 5 passed; `tests/agent` + `tests/api` 188 passed, 2 failed (both on the baseline list) | Only her own turns are stored (`role: user`), so the block has her words, not Saarthi's. Numbers masked with `redact_for_companion`, 120 chars a line, last 2 turns. |
+| P2 A02 | DONE-UNVERIFIED (tests only) | see git log `feat(agent): reply in the spoken script` | `tests/agent/test_spoken_language.py` 11 passed | Script decides: 2+ Tamil letters and no Devanagari give `ta`, and the reverse gives `hi`. Latin text keeps the saved language, as does `ta_mixed` with Tamil script. If an install has no preference row, the per-turn copy carries into the next Latin turn. Every install made through `POST /v1/sessions` has a row. `test_invariant6_consent_and_pii_gate_enforced` failed once in 4 full runs and passed alone and in the other 3. It is flaky, not caused by this step. |

@@ -52,6 +52,7 @@ from app.agent.schemas import (
     UtterancePayload,
 )
 from app.agent.session_store import apply_screen_diff, get_session_store
+from app.agent.spoken_language import prefs_for_turn
 from app.agent.state import SessionState
 from app.core.auth import get_current_install_id, verify_ws_install_id
 from app.core.config import get_settings
@@ -267,6 +268,8 @@ async def _run_agent(
         state.sensitive_reason = None
     if event.utterance:
         state.transcript = event.utterance.text
+        # A02: answer in the script she spoke this turn; her saved setting stays.
+        state.prefs = prefs_for_turn(state.prefs, event.utterance.text)
         if event.utterance.device_apps:
             state.device_apps = [
                 {"label": app.label, "package_name": app.package_name}
