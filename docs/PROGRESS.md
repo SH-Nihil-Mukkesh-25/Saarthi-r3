@@ -1717,3 +1717,38 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Blocked on the owner:
   - Phone-side pairing. There is no family id or family phone on the phone, so family events and "call family" stay off until `setFamilyLink` gets called.
   - Senior language outside a guidance session falls back to the last session language, which defaults to "en".
+
+## Companion layer 02: Family Link (code DONE-UNVERIFIED on device)
+
+- Branch `companion-layer`, not pushed. Commits: `21d87d4` L1, `ad1f9d3` L2, `030974d` L3, `b9da557` L4, `e6ca249` L5, `f7d2573` L6, `8101889` L7/L8, `61bcf4d` L9.
+- What exists now:
+  - L1 inventory: [docs/companion/family_link_inventory.md](companion/family_link_inventory.md).
+  - L2 the senior's phone shows a QR and a spaced 6-digit code (Settings, "Connect family"). It turns on `share_with_family` and stores the family id on the phone.
+  - L3 the QR opens `/family/pair?code=…`. The family member claims with the code alone (10 wrong tries per 10 minutes per client, then 429), then enters name, relation and dashboard language. The phone says "<name> is now connected" once.
+  - L4 timeline and a template brief in EN/TA/HI. Only derived events are shown (kinds, counts, skill ids, family-entered labels).
+  - L5 live alerts over SSE with a 3 s polling fallback. High alerts (scam_high, missed_dose, red_flag) show a sticky banner, beep after "Turn on alert sound", and vibrate.
+  - L6 "stop sharing with my family" by voice (EN/TA/HI) or the Settings switch. A spoken confirmation comes first. Then consent goes OFF, the server purges reminders, events, tasks and caregiver details, and the phone forgets the link.
+  - L7/L8 the family sends a lesson by skill id. The phone asks the senior; nothing starts without a yes. "Done" is reported only after a VERIFIED task outcome with the same task id after the yes. At most 3 open tasks; unanswered tasks expire after 2 h.
+  - L9 "ask about the day": the answer is a closed yes / no / not in records from the fast Groq tier over the last 7 days of derived events, shown with the rows it cites. Uncited answers become "not in records".
+- Tests: pytest `tests/companion` 91 passing; Flutter companion + shell + chat suites 139 passing; Kotlin companion suites all passing.
+- Browser check on a local server (desktop only): pair from the QR URL, profile, Tamil brief, live scam_high banner, polling missed_dose banner, no duplicate alerts.
+- Not done or not measured:
+  - No device run yet: pairing time, task round trip and alert latency are NOT MEASURED. All L-tasks stay DONE-UNVERIFIED.
+  - Voice "yes" for a family lesson is not wired; the senior taps Yes.
+  - L10 (more than one family member, voice notes, Web Push) is not started. Only one family member per household.
+  - The live LLM path of L9 is exercised only through a fake in tests.
+- Owner decisions: the dashboard URL the QR should carry on the demo network; native review of the TA/HI lines marked NEEDS NATIVE REVIEW.
+
+## Companion layer 03: Saarthi Memory, stage M1 (code DONE-UNVERIFIED on device)
+
+- Branch `companion-layer`, not pushed. Commits: `00c1f90` M1.1/M1.2, `c241288` M1.3, `7093e6c` M1.4/M1.5.
+- Memory lives on the phone only, in `saarthi_memory.db` (`ai.saarthi.companion.memory`). Tables: entities, aliases, edges, facts_fts (FTS5, FTS4 fallback), memory_log.
+- Nothing is saved unless `memory_save` is ON (default OFF). Turning it OFF deletes everything memory stored.
+- M1.2 names and relation words meet across scripts: "Ravi", "ரவி" and "रवि" give the same key. Relation words for son, daughter, grandson, granddaughter, nephew, niece, sibling and spouse exist in EN/TA/HI (NEEDS NATIVE REVIEW).
+- M1.3 the family types their own number on the dashboard. The server holds it only until the phone's next poll, then clears it; revoke also clears it. No event or log carries it. The phone keeps it in the family link (for "Shall I call your family?") and in memory only when `memory_save` is ON.
+- M1.4 "call my son", "magan-ukku call pannu", "बेटे को फोन करो": the phone opens the dialer pre-filled and says so. It never places a call. Two matches ask "Do you mean A or B?". No number says so. "WhatsApp call my son" becomes the existing guided WhatsApp call with the name only.
+- M1.5 "forget that" (EN/TA/HI) asks first, then deletes the newest remembered item.
+- Deviation: the resolver runs on the phone before the utterance is sent, not in the server intent node, because the server must never learn who the senior's people are.
+- No contacts permission, no address book, no new dependency (APK size change NOT MEASURED).
+- Tests: Kotlin `MemoryStoreTest` 7, `MemoryNormalizerTest` 5, `PersonResolverTest` 5, `MemoryBridgeTest` 5; Dart `memory_intercept_test` 9; pytest `test_family_contact_number` 4.
+- Not done: M1.6 device run (not run). M2–M4 are post-finale and not started.
