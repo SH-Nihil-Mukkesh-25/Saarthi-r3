@@ -1662,3 +1662,47 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - Android 539 tests, 0 failures.
 - Guards OK.
 - Device runs (Part C), `gfxinfo`, the TalkBack pass and the A1 coverage table: NOT MEASURED. The phone was in use by someone else.
+
+## Companion layer 01: Scam Shield (code DONE-UNVERIFIED on device)
+- Date: 2026-12-10. Branch `companion-layer` (from `d07d7b2`), not pushed.
+- Owner questions from Prompt 00 F0 are still open. Defaults used:
+  - branch name `companion-layer`
+  - every new TA/HI line marked NEEDS NATIVE REVIEW
+- Foundations built only where Scam Shield needs them:
+  - server and phone redaction (`redact_for_companion` / `Redactor.redactForCompanion`)
+  - CompanionEvent: ingest, history and SSE (`safety_events`, migration `0007`)
+  - ConsentStore (6 keys, default OFF, revoke hooks)
+  - TemplateLines: 24 keys x EN/TA/HI
+  - bridge `saarthi/companion`
+  - `docs/contracts.md`
+- Scam Shield:
+  - S1 permission-free call signal
+  - S2 remote-access tracker
+  - S3 `ScamRuleEngine`
+  - S4 corpus v1 and harness
+  - S5 notification intake via accessibility
+  - S6 share target
+  - S7 consent switches and revoke clearing
+  - S8 `/v1/scam/check`
+  - S9 `ScamShield` with banner, speech and ACTION_DIAL follow-ups
+  - S10 family events and the alerts card on `/family`
+- Tier 1, corpus v1 split B (agent-written, 30 scam / 30 benign):
+  - precision 1.00 in every language
+  - recall (SCAM verdict) en 0.80, ta 0.60, hi 0.80
+  - false positives 0
+  - full table: `eval/scam/tier1_results_v1.md`
+- Tests:
+  - Android 605 tests, 0 failures, 1 skipped. Baseline was 539.
+  - Flutter non-golden 410 passing. The 36 golden failures are unchanged from the baseline.
+  - pytest 452 passing. Baseline was 403.
+  - `verifyNoTeachModeInRelease` OK.
+- Guards: `check_guide_only.sh` OK, `check_secrets.sh` OK.
+- No new permissions: no SMS, no NotificationListenerService, no call-log or contacts access. READ_PHONE_STATE is used only if it was already granted.
+- Not measured:
+  - device runs (no phone attached)
+  - S11 latency on the Redmi
+  - MIUI notification delivery
+  - the Postgres run of migration `0007`
+- Blocked on the owner:
+  - Phone-side pairing. There is no family id or family phone on the phone, so family events and "call family" stay off until `setFamilyLink` gets called.
+  - Senior language outside a guidance session falls back to the last session language, which defaults to "en".
