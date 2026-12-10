@@ -98,7 +98,11 @@ class MedBridge(
 
     private fun route(text: String, lang: String): Map<String, Any?> {
         val r = router().route(text, lang)
-        if (r.kind == MedRoute.Kind.TAKEN) r.doseIds.forEach { controller.taken(it) }
+        if (r.kind == MedRoute.Kind.TAKEN) {
+            // Confirm only what the engine closed: the dose may have changed since the router looked.
+            val closed = r.doseIds.isNotEmpty() && r.doseIds.all { controller.taken(it).feedback == Feedback.TAKEN }
+            if (!closed) return mapOf("kind" to "answer", "text" to lines.text("med.taken.tap", lang), "ruleId" to null, "offerFamily" to false, "family" to null)
+        }
         return mapOf("kind" to r.kind.name.lowercase(), "text" to r.text, "ruleId" to r.ruleId, "offerFamily" to r.offerFamily, "family" to r.family)
     }
 

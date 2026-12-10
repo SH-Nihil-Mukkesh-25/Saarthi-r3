@@ -290,5 +290,13 @@
  "med.status.nothing": {
   "text": "आज अभी तक किसी दवा का समय नहीं हुआ।",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.remind_now": {
+  "text": "आपके परिवार ने याद दिलाया है: {label}।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.tap": {
+  "text": "कृपया दवा के कार्ड पर 'ले ली' दबाएँ।",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

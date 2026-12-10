@@ -177,6 +177,61 @@ class MedQuestionRouterTest {
     }
 
     @Test
+    fun reviewHolesNeverMarkTaken() {
+        doses = listOf(open("bp", 8))
+        listOf(
+            // past time or another slot
+            "I took it this morning" to "en", "I took it yesterday" to "en", "took it earlier" to "en", "I took the morning one" to "en",
+            "நேத்து மாத்திரை சாப்பிட்டேன்" to "ta", "कल दवा ले ली" to "hi", "subah le li" to "hi",
+            // rules and questions without a question mark
+            "when should this be taken" to "en", "should it be taken after food" to "en", "tablet is taken twice a day" to "en",
+            // negations normalize strips the apostrophe from
+            "The tablet hasn't been taken" to "en", "I hadn't taken it" to "en", "it wasn't taken" to "en", "not taken yet" to "en",
+            // someone else
+            "उसने दवा ले ली" to "hi",
+        ).forEach { (said, lang) ->
+            val r = router(at(8, 3)).route(said, lang)
+            assertFalse(said, r.kind == MedRoute.Kind.TAKEN)
+            assertTrue(said, r.doseIds.isEmpty())
+        }
+    }
+
+    @Test
+    fun anotherDoseIsDeclinedNeverMarked() {
+        doses = listOf(open("bp", 8))
+        listOf(
+            "I took it, can I take another" to "en", "I took it can I take another?" to "en", "took it, one more now" to "en",
+            "did I take too many tablets" to "en", "மாத்திரை சாப்பிட்டேன் இன்னொரு சாப்பிடலாமா" to "ta", "दवा ले ली, एक और ले लूं" to "hi",
+        ).forEach { (said, lang) ->
+            val r = router(at(8, 3)).route(said, lang)
+            assertEquals(said, MedRoute.Kind.DECLINE, r.kind)
+            assertTrue(said, r.doseIds.isEmpty())
+        }
+    }
+
+    @Test
+    fun anotherMedicineNamedNeverClosesTheOpenOne() {
+        doses = listOf(open("thyro", 6))
+        listOf("I took my paracetamol", "I took my BP tablet", "I took my sugar tablet").forEach { said ->
+            val r = router(at(6, 3)).route(said, "en")
+            assertFalse(said, r.kind == MedRoute.Kind.TAKEN)
+            assertTrue(said, r.doseIds.isEmpty())
+        }
+        // The saved purpose counts as a name: BP is the bp reminder.
+        doses = listOf(open("bp", 8), open("thyro", 6))
+        assertEquals(listOf("bp@2026-12-10T08:00"), router(at(8, 3)).route("I took my BP tablet", "en").doseIds)
+    }
+
+    @Test
+    fun plainClaimsStillWork() {
+        doses = listOf(open("bp", 8))
+        listOf("I did take it" to "en", "yes I took it" to "en", "taken" to "en", "already taken" to "en").forEach { (said, lang) ->
+            assertEquals(said, MedRoute.Kind.TAKEN, router(at(8, 3)).route(said, lang).kind)
+        }
+        assertEquals(MedRoute.Kind.NONE, router(at(8, 3)).route("did I take the bus to the market", "en").kind)
+    }
+
+    @Test
     fun didITakeAnswersFromTodaysDoseLogOnly() {
         doses = listOf(
             closed("thyro", "2026-12-10T06:00", DoseState.TAKEN),

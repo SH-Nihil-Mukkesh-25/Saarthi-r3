@@ -83,7 +83,7 @@ class MedIntercept {
     'zehar', 'jahar', 'goli', 'gala ', 'marna', 'khudkushi', 'aatmahatya', 'bulao', 'chahiye', 'dawa', 'dawai', 'davai',
     'bukhar', 'khansi', 'kaun si', 'kaunsi', 'kis liye', 'kisliye', 'kis kaam', 'koopidu', 'venum',
     // "I took it" (native rules mark a dose only while one is open).
-    'took', 'taken', 'saapt', 'saapit', 'sapten', 'potten', 'pottut', 'pottuten', 'eduthen', 'eduthut', 'le li', 'kha li',
+    'took', 'taken', 'did take', 'did i take', 'li kya', 'liya kya', 'saapt', 'saapit', 'sapten', 'potten', 'pottut', 'pottuten', 'eduthen', 'eduthut', 'le li', 'kha li',
     // Tamil.
     'நெஞ்ச', 'மார்பு', 'மாரடைப்பு', 'ஹார்ட்', 'மூச்சு', 'பக்கவாத', 'கோணல', 'மரத்து', 'உணர்ச்சி', 'பேச்சு', 'மயக்க',
     'மயங்கி', 'சுயநினைவு', 'எழுந்திருக்க', 'எழ முடிய', 'ரத்த', 'இரத்த', 'வலிப்பு', 'விஷ', 'மாத்திரை', 'மருந்து', 'தொண்டை',

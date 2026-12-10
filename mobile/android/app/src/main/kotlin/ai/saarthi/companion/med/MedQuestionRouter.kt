@@ -25,9 +25,11 @@ data class MedRoute(
  * what the family saved (label, purpose, schedule), then a safe decline for any other medical
  * question. Everything else passes through (NONE). Never logs the text.
  *
- * "I took it" closes a dose only when the dose is open, the sentence is not negated and not a
- * question, and exactly one open dose fits (by name when one is said). Otherwise nothing is
- * marked; the card's Taken button still works.
+ * "I took it" closes a dose only when the dose is open and the sentence is a plain first-person
+ * claim about now: not negated, not a question or a rule ("should be taken twice a day"), no
+ * other time ("this morning", "yesterday"), nobody else ("उसने"), and exactly one open dose fits
+ * (by its label or saved purpose when a medicine is named). Asking for another or a double dose
+ * is declined. Otherwise nothing is marked; the card's Taken button still works.
  */
 class MedQuestionRouter(
     private val redFlags: RedFlagDetector,
@@ -49,8 +51,10 @@ class MedQuestionRouter(
         val open = doses().filter { it.state.isOpen && it.reminderId in byId }
         val took = has(t, Phrases.TOOK)
         val asked = has(t, Phrases.DID_TAKE) || (took && (text.contains('?') || has(t, Phrases.ASK)))
-        if (asked && (medical || open.isNotEmpty())) return MedRoute(MedRoute.Kind.ANSWER, status(byId, open, lang))
-        if (took && open.isNotEmpty() && !has(t, Phrases.NOT)) return taken(open, named, byId, lang)
+        val takeTalk = took || asked || has(t, Phrases.TAKE_VERB)
+        if (takeTalk && has(t, Phrases.ANOTHER) && (medical || open.isNotEmpty())) return decline(lang)
+        if (asked && (medical || words(t) <= SHORT_WORDS)) return MedRoute(MedRoute.Kind.ANSWER, status(byId, open, lang))
+        if (took && open.isNotEmpty() && plainClaim(t)) return taken(open, t, named, byId, lang)
         return when {
             medical && has(t, Phrases.WHICH_NOW) -> MedRoute(MedRoute.Kind.ANSWER, whichNow(saved, lang))
             medical && (Phrases.PURPOSE_EN.containsMatchIn(t) || has(t, Phrases.PURPOSE)) ->
@@ -78,9 +82,24 @@ class MedQuestionRouter(
         return lines.text("med.answer.next", lang, mapOf("label" to labels(due.map { it.first }), "time" to time))
     }
 
-    private fun taken(open: List<Dose>, named: List<MedReminder>, byId: Map<String, MedReminder>, lang: String): MedRoute {
-        val names = named.map { it.id }.toSet()
-        val fits = if (names.isEmpty()) open else open.filter { it.reminderId in names }
+    /** A claim about taking it just now, by the speaker; see the class comment. */
+    private fun plainClaim(t: String): Boolean {
+        if (has(t, Phrases.NOT) || has(t, Phrases.QUESTION) || has(t, Phrases.RULE) || has(t, Phrases.OTHER_TIME) || has(t, Phrases.OTHER_PERSON)) return false
+        val englishOnly = has(t, Phrases.TOOK_EN) && !has(t, Phrases.TOOK_TA_HI)
+        return !englishOnly || has(t, Phrases.FIRST_PERSON) || words(t) <= CLAIM_WORDS
+    }
+
+    private fun words(t: String): Int = t.trim().split(' ').count { it.isNotEmpty() }
+
+    private fun taken(open: List<Dose>, t: String, named: List<MedReminder>, byId: Map<String, MedReminder>, lang: String): MedRoute {
+        val purposes = Phrases.PURPOSE_WORDS.filter { (_, terms) -> has(t, terms) }.keys
+        val specific = purposes.isNotEmpty() || has(t, Phrases.SPECIFIC)
+        val names = named.map { it.id }.toSet() + byId.values.filter { it.purpose in purposes }.map { it.id }
+        val fits = when {
+            names.isNotEmpty() -> open.filter { it.reminderId in names }
+            specific -> emptyList() // she named a medicine that is not the one waiting
+            else -> open
+        }
         val one = fits.singleOrNull()
             ?: return MedRoute(MedRoute.Kind.ANSWER, lines.text("med.taken.which", lang, mapOf("labels" to labels(open.sortedBy { it.dueAtMs }.mapNotNull { byId[it.reminderId] }.distinct().reversed()))))
         val label = byId.getValue(one.reminderId).label
@@ -132,6 +151,14 @@ class MedQuestionRouter(
 
     private fun labels(list: List<MedReminder>): String = list.joinToString(", ") { it.label }
 
+    private companion object {
+        /** "did I take it?" without a medicine word is answered only when this short. */
+        const val SHORT_WORDS = 4
+
+        /** An English "taken" with no "I" counts only this short ("taken", "already taken"). */
+        const val CLAIM_WORDS = 2
+    }
+
     /** A term ending in "~" matches as a word start (inflected Tamil/Hindi stems); others as whole words. */
     private fun has(t: String, terms: List<String>): Boolean = terms.any { term ->
         if (term.endsWith("~")) t.contains(" " + term.dropLast(1)) else t.contains(" $term ")
@@ -175,13 +202,57 @@ class MedQuestionRouter(
             "किस लिए~", "किसलिए~", "किस काम~", "kis liye~", "kisliye~", "kis kaam~",
         )
 
-        /** "I took it" (said while a dose is open). Whole words only, so "take" never matches. */
-        val TOOK = n(
-            "took", "taken", "i had my medicine", "i had my tablet",
+        /** "I took it" in English. Whole words only, so "take" never matches. */
+        val TOOK_EN = n("took", "taken", "did take", "i had my medicine", "i had my tablet")
+
+        /** Tamil verbs here are first person by their ending; Hindi forms need OTHER_PERSON. */
+        val TOOK_TA_HI = n(
             "சாப்பிட்டேன்", "சாப்டேன்", "சாப்பிட்டுட்டேன்", "சாப்டுட்டேன்", "போட்டுட்டேன்", "போட்டேன்", "எடுத்துட்டேன்", "எடுத்தேன்",
             "saapten", "saapitten", "sapten", "saaptuten", "saapttuten", "pottuten", "pottutten", "potten", "eduthuten", "eduthen",
             "ले ली", "ले लिया", "खा ली", "खा लिया", "le li", "le liya", "kha li", "kha liya",
         )
+
+        val TOOK = TOOK_EN + TOOK_TA_HI
+
+        /** Any form of "take", for the another/double-dose guard. */
+        val TAKE_VERB = n(
+            "take~", "தின்ன~", "சாப்பிட~", "சாப்ட~", "எடுக்க~", "போட~", "saapd~", "saapid~", "edukk~",
+            "लूं", "लू", "ले सकत~", "लेनी", "लेना", "खा सकत~", "lu", "loon", "le sakt~", "kha sakt~",
+        )
+
+        /** Another, again, double: a dose-amount question, always declined. */
+        val ANOTHER = n(
+            "another", "again", "one more", "extra", "double", "twice", "second dose", "too many", "two more",
+            "இன்னொரு~", "மறுபடி~", "மறுபடியும்", "ரெண்டு~", "இரண்டு~", "innoru~", "marupadi~", "rendu~",
+            "एक और", "दोबारा", "फिर से", "दूसरी", "दो गोली~", "ek aur", "dobara", "phir se", "doosri", "dusri",
+        )
+
+        /** A rule or a general statement, not her own act. */
+        val RULE = n("should", "must", "be", "is", "are", "was", "were", "will", "would", "can", "could", "every", "daily", "times", "after", "before")
+
+        /** Another time than now. */
+        val OTHER_TIME = n(
+            "yesterday", "earlier", "ago", "last", "morning", "afternoon", "evening", "night", "tonight",
+            "நேத்து", "நேற்று", "nethu", "netru", "காலை~", "kaalai~", "மதியம்~", "madhiyam~", "ராத்திரி~", "raathiri~", "இரவு~", "iravu~",
+            "முன்னாடி~", "munnadi~", "முன்பு", "munbu",
+            "कल", "kal", "सुबह", "subah", "दोपहर", "dopahar", "शाम", "shaam", "sham", "रात", "raat", "पहले", "pehle", "pahle",
+        )
+
+        /** Somebody else took it. */
+        val OTHER_PERSON = n("he", "she", "they", "उसने", "usne", "उन्होंने", "unhone", "unhonne")
+
+        val FIRST_PERSON = n("i", "ive", "im", "already", "yes", "just")
+
+        /** A medicine named by kind; mapped to the purpose the family saved. */
+        val PURPOSE_WORDS: Map<Purpose, List<String>> = mapOf(
+            Purpose.BP to n("bp", "blood pressure", "பிபி~", "बीपी"),
+            Purpose.SUGAR to n("sugar", "diabetes", "metformin~", "insulin~", "சர்க்கரை~", "சுகர்~", "sakkarai~", "शुगर"),
+            Purpose.THYROID to n("thyroid~", "தைராய்டு~", "थायराइड~"),
+            Purpose.HEART to n("heart", "இதய~", "दिल"),
+        )
+
+        /** A specific medicine that is not a saved label or purpose word. */
+        val SPECIFIC = n("paracetamol~", "dolo~", "crocin~", "antibiotic~", "syrup~", "injection~", "cholesterol~", "ஊசி~", "oosi~", "इंजेक्शन~")
 
         /** "Did I take it?" */
         val DID_TAKE = n(
@@ -190,12 +261,13 @@ class MedQuestionRouter(
             "ली क्या", "लिया क्या", "ली या नहीं", "li kya", "liya kya", "li ya nahi",
         )
 
-        /** Turns a "took" sentence into a question. */
-        val ASK = n("did", "have i", "has it", "क्या~", "kya~")
+        /** Turns a "took" sentence into a question. A bare "did" is a claim ("I did take it"). */
+        val ASK = n("have i", "has it", "क्या~", "kya~")
 
-        /** Negation or forgetting next to "took": never mark taken. */
+        /** Negation or forgetting next to "took": never mark taken. Apostrophes are already gone. */
         val NOT = n(
-            "not", "didn t", "did not", "haven t", "havent", "never", "forgot~", "forget~",
+            "not", "no", "nor", "never", "yet", "didnt", "did not", "havent", "hadnt", "hasnt", "wasnt", "isnt", "werent", "dont", "cant", "cannot",
+            "forgot~", "forget~", "இன்னும்", "innum",
             "இல்ல~", "illa~", "மறந்து~", "marand~", "maranth~",
             "नहीं", "नही", "nahi~", "nahin", "भूल~", "bhool~", "bhul~",
         )

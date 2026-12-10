@@ -290,5 +290,13 @@
  "med.status.nothing": {
   "text": "இன்று இதுவரை எந்த மருந்துக்கும் நேரம் வரவில்லை.",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.remind_now": {
+  "text": "உங்கள் குடும்பத்தினர் ஒரு நினைவூட்டல் அனுப்பியுள்ளனர்: {label}.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.taken.tap": {
+  "text": "மருந்து அட்டையில் 'சாப்பிட்டேன்' என்பதைத் தட்டுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

@@ -290,5 +290,13 @@
  "med.status.nothing": {
   "text": "No medicine was due yet today.",
   "review": "ok"
+ },
+ "family.remind_now": {
+  "text": "Your family sent a reminder: {label}.",
+  "review": "ok"
+ },
+ "med.taken.tap": {
+  "text": "Please tap Taken on the medicine card.",
+  "review": "ok"
  }
 }

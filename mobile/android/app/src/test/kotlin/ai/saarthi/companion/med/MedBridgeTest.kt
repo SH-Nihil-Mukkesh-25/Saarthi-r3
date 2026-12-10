@@ -91,6 +91,24 @@ class MedBridgeTest {
     }
 
     @Test
+    fun routeTakenOnlyConfirmsWhatTheEngineClosed() {
+        val reminder = MedReminder("bp", "small white tablet", Purpose.BP, listOf(6 * 60), activatedAtMs = 0L)
+        val slotMs = LocalDateTime.of(2026, 12, 10, 6, 0).atZone(zone).toInstant().toEpochMilli()
+        val openDose = Dose("bp", "2026-12-10T06:00", slotMs, DoseState.FIRED, nextActionAtMs = now + 60_000L, updatedAtMs = slotMs)
+        // The router saw the dose open, but the engine's store has it closed already (alarm race).
+        val staleRouter = MedQuestionRouter(
+            RedFlagDetector(RedFlagRules.parse(file("main/assets/companion/redflag_rules.json").readText(Charsets.UTF_8))),
+            lines, { listOf(reminder) }, { listOf(openDose) }, { null }, { now }, { zone },
+        )
+        store.save(MedState(listOf(reminder), listOf(openDose.copy(state = DoseState.MISSED, nextActionAtMs = null)), now))
+        val raced = MedBridge(controller, { staleRouter }, lines, { true }, { null }, { false }, { events += it }, {}, clock = { now })
+        val routed = raced.handle("med.route", mapOf("text" to "I took it", "lang" to "en")) as Map<*, *>
+        assertEquals("answer", routed["kind"])
+        assertEquals(lines.text("med.taken.tap", "en"), routed["text"])
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
     fun migrationIsIdempotent() {
         val old = listOf(
             mapOf("id" to "rem_1765000000000", "label" to "Morning Medicine", "hhmm" to "08:00", "status" to "due"),
