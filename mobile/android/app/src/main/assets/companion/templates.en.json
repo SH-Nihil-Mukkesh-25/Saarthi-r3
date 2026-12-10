@@ -1,0 +1,94 @@
+{
+ "scam.banner.title": {
+  "text": "Possible scam",
+  "review": "ok"
+ },
+ "scam.warn.otp": {
+  "text": "This message is asking for your OTP. Banks never ask for your OTP. Please don't reply.",
+  "review": "ok"
+ },
+ "scam.warn.kyc": {
+  "text": "This message looks like a scam. Banks never block your account over a message. Please don't reply or open any link.",
+  "review": "ok"
+ },
+ "scam.warn.prize": {
+  "text": "This message looks like a scam. A real prize never asks you to pay a fee. Please don't pay or reply.",
+  "review": "ok"
+ },
+ "scam.warn.digital_arrest": {
+  "text": "This looks like a scam. Police and CBI never arrest anyone on a video call. Please hang up and don't pay.",
+  "review": "ok"
+ },
+ "scam.warn.remote_access": {
+  "text": "Please don't install that app. Whoever asks you to install it can see and control your phone.",
+  "review": "ok"
+ },
+ "scam.warn.upi_collect": {
+  "text": "This looks like a scam. You never need your PIN to receive money. Please don't enter your PIN.",
+  "review": "ok"
+ },
+ "scam.warn.phishing_link": {
+  "text": "This link looks unsafe. Please don't open it or install anything from it.",
+  "review": "ok"
+ },
+ "scam.warn.generic": {
+  "text": "This message looks like a scam. Please don't reply, pay or share any code.",
+  "review": "ok"
+ },
+ "scam.warn.soft": {
+  "text": "This message may be a scam. Please don't share any code or pay anyone until you check with your family.",
+  "review": "ok"
+ },
+ "scam.high": {
+  "text": "Please stop. Someone may be trying to cheat you right now. Hang up the call and don't share anything.",
+  "review": "ok"
+ },
+ "scam.followup.call_family": {
+  "text": "Shall I call {family}?",
+  "review": "ok"
+ },
+ "scam.followup.helpline": {
+  "text": "Shall I open the phone for the cyber-crime helpline, 1930?",
+  "review": "ok"
+ },
+ "scam.button.call_family": {
+  "text": "Call {family}",
+  "review": "ok"
+ },
+ "scam.button.helpline": {
+  "text": "Helpline 1930",
+  "review": "ok"
+ },
+ "scam.button.dismiss": {
+  "text": "I understand",
+  "review": "ok"
+ },
+ "scam.share.safe": {
+  "text": "I did not find scam signs in this message. If someone is pressuring you, check with your family first.",
+  "review": "ok"
+ },
+ "consent.scam_read_messages.disclosure": {
+  "text": "Saarthi can read new messages on your phone to warn you about scams. Messages are checked on your phone and never stored. Unclear ones are sent without any numbers for a second check. Say yes to turn this on.",
+  "review": "ok"
+ },
+ "consent.share_with_family.disclosure": {
+  "text": "Saarthi can tell your family when it warns you about a scam or when you take your medicine. They see only short alerts, never your messages. Say yes to turn this on.",
+  "review": "ok"
+ },
+ "consent.emergency_sharing.disclosure": {
+  "text": "If you say you are unwell, Saarthi can alert your family right away. Say yes to turn this on.",
+  "review": "ok"
+ },
+ "consent.camera_reading.disclosure": {
+  "text": "Saarthi can use the camera to read a paper or a label aloud for you. Pictures are not kept. Say yes to turn this on.",
+  "review": "ok"
+ },
+ "consent.medicine_from_family.disclosure": {
+  "text": "Your family can add medicines and reminders for you. Say yes to allow this.",
+  "review": "ok"
+ },
+ "consent.memory_save.disclosure": {
+  "text": "Saarthi can remember small things you tell it, like names and due dates, on this phone only. Say yes to turn this on.",
+  "review": "ok"
+ }
+}

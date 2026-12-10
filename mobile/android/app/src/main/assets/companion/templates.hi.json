@@ -1,0 +1,94 @@
+{
+ "scam.banner.title": {
+  "text": "संभावित धोखाधड़ी",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.otp": {
+  "text": "यह संदेश आपका ओटीपी माँग रहा है। बैंक कभी ओटीपी नहीं माँगते। कृपया जवाब न दें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.kyc": {
+  "text": "यह संदेश धोखाधड़ी लगता है। बैंक किसी संदेश की वजह से आपका खाता बंद नहीं करते। कृपया जवाब न दें और कोई लिंक न खोलें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.prize": {
+  "text": "यह धोखाधड़ी लगती है। असली इनाम के लिए कोई फीस नहीं माँगता। कृपया पैसे न भरें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.digital_arrest": {
+  "text": "यह धोखाधड़ी लगती है। पुलिस या सीबीआई वीडियो कॉल पर किसी को गिरफ्तार नहीं करती। कॉल काट दें और पैसे न भेजें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.remote_access": {
+  "text": "कृपया वह ऐप इंस्टॉल न करें। जो इसे इंस्टॉल करने को कह रहा है, वह आपका फ़ोन देख और चला सकता है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.upi_collect": {
+  "text": "यह धोखाधड़ी लगती है। पैसे पाने के लिए पिन की ज़रूरत नहीं होती। कृपया अपना पिन न डालें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.phishing_link": {
+  "text": "यह लिंक सुरक्षित नहीं लगता। कृपया इसे न खोलें और इससे कुछ भी इंस्टॉल न करें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.generic": {
+  "text": "यह संदेश धोखाधड़ी लगता है। कृपया जवाब न दें, पैसे न भेजें और कोई कोड न बताएं।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.soft": {
+  "text": "यह संदेश धोखाधड़ी हो सकता है। परिवार से पूछे बिना कोई कोड न बताएं और पैसे न भेजें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.high": {
+  "text": "कृपया रुकिए। अभी कोई आपको ठगने की कोशिश कर सकता है। कॉल काट दें और कुछ भी साझा न करें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.followup.call_family": {
+  "text": "क्या मैं {family} को फ़ोन लगाऊँ?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.followup.helpline": {
+  "text": "क्या मैं साइबर क्राइम हेल्पलाइन 1930 के लिए फ़ोन खोलूँ?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.call_family": {
+  "text": "{family} को कॉल करें",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.helpline": {
+  "text": "हेल्पलाइन 1930",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.dismiss": {
+  "text": "समझ गया",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.share.safe": {
+  "text": "इस संदेश में धोखाधड़ी के संकेत नहीं मिले। अगर कोई जल्दी करने का दबाव डाले, तो पहले परिवार से पूछें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.scam_read_messages.disclosure": {
+  "text": "धोखाधड़ी से बचाने के लिए सारथी आपके फ़ोन पर आए नए संदेश पढ़ सकता है। संदेश आपके फ़ोन पर ही जाँचे जाते हैं और सहेजे नहीं जाते। संदिग्ध संदेश बिना किसी नंबर के दूसरी जाँच के लिए भेजे जाते हैं। चालू करने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.share_with_family.disclosure": {
+  "text": "धोखाधड़ी की चेतावनी या दवा लेने पर सारथी आपके परिवार को बता सकता है। उन्हें सिर्फ़ छोटी सूचनाएँ दिखती हैं, आपके संदेश नहीं। चालू करने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.emergency_sharing.disclosure": {
+  "text": "अगर आप कहें कि तबीयत ठीक नहीं है, तो सारथी तुरंत आपके परिवार को बता सकता है। चालू करने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.camera_reading.disclosure": {
+  "text": "सारथी कैमरे से कोई कागज़ या लेबल पढ़कर सुना सकता है। तस्वीरें रखी नहीं जातीं। चालू करने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.medicine_from_family.disclosure": {
+  "text": "आपका परिवार आपके लिए दवाइयाँ और रिमाइंडर जोड़ सकता है। अनुमति देने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.memory_save.disclosure": {
+  "text": "सारथी नाम और भुगतान की तारीख़ जैसी छोटी बातें सिर्फ़ इसी फ़ोन पर याद रख सकता है। चालू करने के लिए हाँ कहें।",
+  "review": "NEEDS NATIVE REVIEW"
+ }
+}

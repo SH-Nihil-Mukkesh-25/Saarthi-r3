@@ -1,0 +1,94 @@
+{
+ "scam.banner.title": {
+  "text": "மோசடியாக இருக்கலாம்",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.otp": {
+  "text": "இந்த செய்தி உங்கள் ஓடிபியை கேட்கிறது. வங்கி ஒருபோதும் ஓடிபி கேட்காது. பதில் அனுப்ப வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.kyc": {
+  "text": "இது மோசடி செய்தி போல் தெரிகிறது. ஒரு செய்திக்காக வங்கி உங்கள் கணக்கை முடக்காது. பதில் அனுப்பவோ லிங்கை திறக்கவோ வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.prize": {
+  "text": "இது மோசடி போல் தெரிகிறது. உண்மையான பரிசுக்கு யாரும் கட்டணம் கேட்க மாட்டார்கள். பணம் கட்ட வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.digital_arrest": {
+  "text": "இது மோசடி போல் தெரிகிறது. போலீஸ் அல்லது சிபிஐ வீடியோ காலில் யாரையும் கைது செய்யாது. அழைப்பை துண்டியுங்கள், பணம் அனுப்ப வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.remote_access": {
+  "text": "அந்த ஆப்பை நிறுவ வேண்டாம். அதை நிறுவச் சொல்பவர் உங்கள் போனை பார்க்கவும் இயக்கவும் முடியும்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.upi_collect": {
+  "text": "இது மோசடி போல் தெரிகிறது. பணம் பெற PIN தேவையில்லை. உங்கள் PIN-ஐ போட வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.phishing_link": {
+  "text": "இந்த லிங்க் பாதுகாப்பாக இல்லை. அதை திறக்கவோ அதிலிருந்து எதையும் நிறுவவோ வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.generic": {
+  "text": "இது மோசடி செய்தி போல் தெரிகிறது. பதில் அனுப்பவோ, பணம் கட்டவோ, எந்த குறியீட்டையும் பகிரவோ வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.warn.soft": {
+  "text": "இது மோசடியாக இருக்கலாம். குடும்பத்தினரிடம் கேட்கும் வரை எந்த குறியீட்டையும் பகிரவோ பணம் அனுப்பவோ வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.high": {
+  "text": "தயவுசெய்து நிறுத்துங்கள். இப்போது யாரோ உங்களை ஏமாற்ற முயற்சிக்கலாம். அழைப்பை துண்டியுங்கள், எதையும் பகிர வேண்டாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.followup.call_family": {
+  "text": "{family}-க்கு போன் செய்யட்டுமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.followup.helpline": {
+  "text": "சைபர் குற்ற உதவி எண் 1930-க்கு போனை திறக்கட்டுமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.call_family": {
+  "text": "{family}-ஐ அழை",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.helpline": {
+  "text": "உதவி எண் 1930",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.button.dismiss": {
+  "text": "புரிந்தது",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.share.safe": {
+  "text": "இந்த செய்தியில் மோசடி அறிகுறி எதுவும் தெரியவில்லை. யாராவது அவசரப்படுத்தினால் முதலில் குடும்பத்தினரிடம் கேளுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.scam_read_messages.disclosure": {
+  "text": "மோசடி பற்றி எச்சரிக்க, சாரதி உங்கள் போனில் வரும் புதிய செய்திகளை படிக்கலாம். செய்திகள் உங்கள் போனிலேயே சரிபார்க்கப்படும், சேமிக்கப்படாது. சந்தேகமானவை எண்கள் இல்லாமல் இரண்டாவது சரிபார்ப்புக்கு அனுப்பப்படும். இயக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.share_with_family.disclosure": {
+  "text": "மோசடி எச்சரிக்கை அல்லது மருந்து எடுத்தது பற்றி சாரதி உங்கள் குடும்பத்தினருக்கு சொல்லலாம். அவர்கள் சிறு அறிவிப்புகளை மட்டுமே பார்ப்பார்கள், உங்கள் செய்திகளை அல்ல. இயக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.emergency_sharing.disclosure": {
+  "text": "உங்களுக்கு உடம்பு சரியில்லை என்று சொன்னால், சாரதி உடனே உங்கள் குடும்பத்தினருக்கு தெரிவிக்கலாம். இயக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.camera_reading.disclosure": {
+  "text": "ஒரு காகிதம் அல்லது லேபிளை உங்களுக்கு படித்துக் காட்ட சாரதி கேமராவை பயன்படுத்தலாம். படங்கள் சேமிக்கப்படாது. இயக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.medicine_from_family.disclosure": {
+  "text": "உங்கள் குடும்பத்தினர் உங்களுக்கு மருந்துகளையும் நினைவூட்டல்களையும் சேர்க்கலாம். அனுமதிக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "consent.memory_save.disclosure": {
+  "text": "பெயர்கள், கட்ட வேண்டிய தேதிகள் போன்ற சிறு விஷயங்களை சாரதி இந்த போனில் மட்டும் நினைவில் வைக்கலாம். இயக்க ஆம் என்று சொல்லுங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ }
+}
