@@ -94,5 +94,53 @@
  "scam.share.checking": {
   "text": "இந்த செய்தியை சரிபார்க்கிறேன்.",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.connected": {
+  "text": "{family} இப்போது இணைந்துள்ளார். உங்கள் நினைவூட்டல்களையும் பாதுகாப்பு எச்சரிக்கைகளையும் அவர் பார்ப்பார்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.task.invite": {
+  "text": "{family} உங்களுக்கு இதைக் காட்ட விரும்புகிறார்: {skill}. தொடங்கலாமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.task.declined": {
+  "text": "சரி. {family}-இடம் இப்போது வேண்டாம் என்று சொல்கிறேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.share.stop.confirm": {
+  "text": "குடும்பத்துடன் பகிர்வதை நிறுத்தட்டுமா? அவர்கள் இனி உங்கள் நினைவூட்டல்களையோ எச்சரிக்கைகளையோ பார்க்க மாட்டார்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.share.stopped": {
+  "text": "முடிந்தது. இந்த ஃபோனிலிருந்து உங்கள் குடும்பம் இனி எதையும் பார்க்க முடியாது.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.ambiguous": {
+  "text": "{a}-ஆ அல்லது {b}-ஆ?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.dialing": {
+  "text": "{person}-க்கு டயலரைத் திறந்தேன். அழைக்க பச்சை பொத்தானை அழுத்துங்கள்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.no_number": {
+  "text": "{person}-இன் எண் இன்னும் என்னிடம் இல்லை. உங்கள் குடும்பத்தினர் தங்கள் ஃபோனிலிருந்து சேர்க்கலாம்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.forget.confirm": {
+  "text": "{item}-ஐ மறந்துவிடட்டுமா?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.forgot": {
+  "text": "சரி, அதை மறந்துவிட்டேன்.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.nothing_to_forget": {
+  "text": "மறக்க புதிதாக எதுவும் இல்லை.",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.number_saved": {
+  "text": "{family}-இன் எண்ணை இந்த ஃபோனில் மட்டும் சேமித்தேன்.",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

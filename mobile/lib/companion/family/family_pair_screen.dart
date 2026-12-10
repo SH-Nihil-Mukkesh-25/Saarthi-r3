@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_language.dart';
+import '../companion_bridge.dart';
 import 'family_link_api.dart';
 
 /// Shows the one-time pairing code as a QR the family scans with the phone camera, plus the
@@ -79,7 +80,17 @@ class FamilyPairScreen extends StatefulWidget {
 }
 
 class _FamilyPairScreenState extends State<FamilyPairScreen> {
-  late final Future<FamilyPairing?> _pairing = widget.api.createPairing(elderName: widget.elderName);
+  late final Future<FamilyPairing?> _pairing = _create();
+
+  Future<FamilyPairing?> _create() async {
+    final p = await widget.api.createPairing(elderName: widget.elderName);
+    if (p != null) {
+      // Pairing is the senior's explicit choice to share with family.
+      await CompanionBridge.setConsent('share_with_family', true);
+      await CompanionBridge.setFamilyLink(familyId: p.familyId);
+    }
+    return p;
+  }
 
   @override
   Widget build(BuildContext context) {

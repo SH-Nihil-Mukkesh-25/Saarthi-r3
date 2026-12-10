@@ -3,86 +3,165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Saarthi Family Status — Privacy-First View</title>
+  <title>Saarthi Family</title>
   <style>
-    :root { --cream:#FBF6F0; --card:#FFFFFF; --peach:#F5E2D0; --border:#EBD2BC; --terracotta:#8C4A1A; --ink:#2B1B10; --muted:#705847; --ok:#1E6B34; }
+    :root { --cream:#FBF6F0; --card:#FFFFFF; --peach:#F5E2D0; --border:#EBD2BC; --terracotta:#8C4A1A; --ink:#2B1B10; --muted:#705847; --ok:#1E6B34; --bad:#B91C1C; }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--cream); color:var(--ink); font:17px/1.5 system-ui,-apple-system,sans-serif; }
-    main { max-width:780px; margin:0 auto; padding:32px 20px 64px; }
+    main { max-width:780px; margin:0 auto; padding:24px 16px 64px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; }
     .pill { display:inline-block; padding:4px 12px; border-radius:999px; background:var(--peach); color:var(--terracotta); font-weight:700; font-size:14px; }
-    .ok { background:#E6F4EA; color:var(--ok); }
-    button { background:var(--terracotta); color:#fff; border:none; border-radius:14px; padding:12px 18px; font-size:16px; font-weight:700; cursor:pointer; }
-    input { padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:16px; margin-right:8px; }
+    button { background:var(--terracotta); color:#fff; border:none; border-radius:14px; padding:12px 18px; font-size:16px; font-weight:700; cursor:pointer; min-height:48px; }
+    button.secondary { background:var(--peach); color:var(--terracotta); }
+    input, select { padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:16px; min-height:44px; }
+    label { display:block; margin:10px 0 4px; font-weight:600; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .muted { color:var(--muted); }
+    [hidden] { display:none !important; }
   </style>
 </head>
 <body>
 <main>
-  <h1>Saarthi Family Status</h1>
-  <p class="pill">No transcripts or screen text are ever shared here</p>
-  <div class="card">
-    <div class="row">
-      <div>
-        <h2 id="hhTitle" style="margin:0 0 4px;">Demo Household: Meena &amp; Sundar</h2>
-        <div id="cgLabel" style="color:var(--muted);">Caregiver: Karthik · Opt-in active</div>
+  <h1>Saarthi Family</h1>
+  <p class="pill">You see reminders, alerts and lessons. Never messages, documents or screen text.</p>
+
+  <section class="card" id="pairCard">
+    <h2 style="margin-top:0;">Connect to your parent's phone</h2>
+    <p class="muted">On their phone: Saarthi → Settings → Connect family. Scan the QR code, or type the 6 digits.</p>
+    <input id="pairCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="6" />
+    <button id="pairBtn" type="button">Connect</button>
+    <p id="pairMsg" class="muted" role="status"></p>
+  </section>
+
+  <section class="card" id="profileCard" hidden>
+    <h2 style="margin-top:0;">About you</h2>
+    <p class="muted">Saarthi will use your name when it talks to your parent.</p>
+    <form id="profileForm">
+      <label for="pfName">Your name</label>
+      <input id="pfName" maxlength="40" required />
+      <label for="pfRelation">You are their</label>
+      <select id="pfRelation">
+        <option value="son">son</option>
+        <option value="daughter">daughter</option>
+        <option value="grandson">grandson</option>
+        <option value="granddaughter">granddaughter</option>
+        <option value="nephew">nephew</option>
+        <option value="niece">niece</option>
+        <option value="sibling">brother or sister</option>
+        <option value="spouse">husband or wife</option>
+        <option value="other">family member</option>
+      </select>
+      <label for="pfLang">Dashboard language</label>
+      <select id="pfLang">
+        <option value="en">English</option>
+        <option value="ta">தமிழ்</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <p><button type="submit">Save</button></p>
+      <p id="profileMsg" class="muted" role="status"></p>
+    </form>
+  </section>
+
+  <div id="dash" hidden>
+    <section class="card">
+      <div class="row">
+        <div>
+          <h2 id="hhTitle" style="margin:0 0 4px;"></h2>
+          <div id="cgLabel" class="muted"></div>
+        </div>
+        <button id="remindBtn" type="button">Remind now</button>
       </div>
-      <button id="remindBtn" onclick="sendPoke()">Remind now</button>
-    </div>
-    <p id="pokeStatus" style="margin:10px 0 0;color:var(--ok);font-weight:600;"></p>
-  </div>
-  <div class="card" id="alerts">
-    <h3 style="margin-top:0;">Safety alerts</h3>
-    <div id="highBanner" role="alert" hidden style="background:#B91C1C;color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:10px;"></div>
-    <ul id="alertList" style="margin:0;padding-left:20px;"><li>Connect with the pairing code to see alerts.</li></ul>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0;">Medicine Dose Rings &amp; Check-Ins</h3>
-    <ul id="doses" style="margin:0;padding-left:20px;">
-      <li>Morning Medicine (08:00) — <strong>taken</strong> (Meena)</li>
-      <li>Evening Medicine (20:00) — <strong>due</strong> (Sundar)</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0;">Phone Task Outcomes &amp; Safety</h3>
-    <div id="outcomes">Display &amp; Font Size: 3 completed · WhatsApp Calls: 2 completed · Safety alerts blocked: 1</div>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0;">Pair with 6-digit code (saarthi://pair)</h3>
-    <input id="famId" placeholder="Family ID (fam_...)" />
-    <input id="pairCode" placeholder="6-digit code" maxlength="6" />
-    <button onclick="claimCode()">Connect</button>
-    <p id="pairMsg" style="margin:8px 0 0;color:var(--muted);"></p>
+      <p id="pokeStatus" style="margin:10px 0 0;color:var(--ok);font-weight:600;"></p>
+    </section>
+    <section class="card" id="alerts">
+      <h3 style="margin-top:0;">Safety alerts</h3>
+      <div id="highBanner" role="alert" hidden style="background:var(--bad);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:10px;"></div>
+      <ul id="alertList" style="margin:0;padding-left:20px;"><li>No alerts yet.</li></ul>
+    </section>
+    <section class="card">
+      <h3 style="margin-top:0;">Medicine</h3>
+      <ul id="doses" style="margin:0;padding-left:20px;"></ul>
+    </section>
+    <section class="card">
+      <h3 style="margin-top:0;">Phone lessons</h3>
+      <div id="outcomes"></div>
+    </section>
   </div>
 </main>
 <script>
-let activeFam = 'demo_meena_sundar';
+// Token storage: the caregiver token is sent as the X-Caregiver-Token header, which page script
+// must read, so it lives in localStorage (an HttpOnly cookie could not be read). The page loads
+// no third-party script, and every server value is rendered with textContent, never innerHTML.
+const STORE_KEY = 'saarthi.family';
+let activeFam = '';
 let activeToken = '';
+
+function loadStored() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (s && s.family_id && s.token) { activeFam = s.family_id; activeToken = s.token; }
+  } catch (e) { localStorage.removeItem(STORE_KEY); }
+}
+function saveStored() { localStorage.setItem(STORE_KEY, JSON.stringify({ family_id: activeFam, token: activeToken })); }
+function forget(msg) {
+  localStorage.removeItem(STORE_KEY);
+  activeFam = ''; activeToken = '';
+  if (alertsAbort) alertsAbort.abort();
+  show('pair');
+  document.getElementById('pairMsg').textContent = msg || '';
+}
+function cgHeaders(extra) { return Object.assign({ 'X-Caregiver-Token': activeToken }, extra || {}); }
+function show(which) {
+  document.getElementById('pairCard').hidden = which !== 'pair';
+  document.getElementById('profileCard').hidden = which !== 'profile';
+  document.getElementById('dash').hidden = which !== 'dash';
+}
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+
+async function claim(code) {
+  const msg = document.getElementById('pairMsg');
+  if (!/^\d{6}$/.test(code)) { msg.textContent = 'Please enter the 6 digits shown on the phone.'; return; }
+  msg.textContent = 'Connecting…';
+  const r = await fetch('/v1/family/pair/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pairing_code: code }) });
+  if (r.status === 429) { msg.textContent = 'Too many tries. Please wait 10 minutes.'; return; }
+  if (!r.ok) { msg.textContent = 'That code did not work. Ask for a new code on the phone.'; return; }
+  const j = await r.json();
+  activeFam = j.family_id; activeToken = j.caregiver_token;
+  saveStored();
+  show('profile');
+}
+
+async function saveProfile(ev) {
+  ev.preventDefault();
+  const body = {
+    display_name: document.getElementById('pfName').value.trim(),
+    relation: document.getElementById('pfRelation').value,
+    language: document.getElementById('pfLang').value,
+  };
+  const r = await fetch(`/v1/family/${activeFam}/profile`, { method: 'POST', headers: cgHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+  if (r.status === 403) return forget('Access has ended. Ask for a new code.');
+  if (!r.ok) { document.getElementById('profileMsg').textContent = 'Please enter just your name.'; return; }
+  openDashboard();
+}
+
 async function refreshDay() {
-  const hdrs = activeToken ? { 'X-Caregiver-Token': activeToken } : {};
-  const r = await fetch(`/v1/family/${activeFam}/day`, { headers: hdrs });
+  const r = await fetch(`/v1/family/${activeFam}/day`, { headers: cgHeaders() });
+  if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
   if (!r.ok) return;
   const d = await r.json();
-  document.getElementById('hhTitle').textContent = 'Household: ' + d.members.map(m => m.name).join(' & ');
-  document.getElementById('cgLabel').textContent = `Caregiver: ${d.caregiver_name} · Opt-in active`;
-  document.getElementById('doses').innerHTML = d.dose_rings
-    .map(x => `<li>${x.label} (${x.scheduled_hhmm}) — <strong>${x.status}</strong></li>`).join('');
-  const outs = d.task_outcomes.map(o => `${o.category}: ${o.count} ${o.outcome}`).join(' · ');
-  document.getElementById('outcomes').textContent = `${outs} · Scam blocks: ${d.safety_alerts.scam_warnings_blocked || 0}`;
+  document.getElementById('hhTitle').textContent = d.members.map(m => m.name).join(' & ');
+  document.getElementById('cgLabel').textContent = `Connected as ${d.caregiver_name}`;
+  const doses = document.getElementById('doses');
+  doses.replaceChildren(...(d.dose_rings.length ? d.dose_rings.map(x => el('li', `${x.label} (${x.scheduled_hhmm}) — ${x.status}`)) : [el('li', 'No medicine reminders shared yet.')]));
+  document.getElementById('outcomes').textContent = d.task_outcomes.map(o => `${o.category}: ${o.count} ${o.outcome}`).join(' · ');
 }
+
 async function sendPoke() {
-  const hdrs = { 'Content-Type': 'application/json', ...(activeToken ? { 'X-Caregiver-Token': activeToken } : {}) };
-  const r = await fetch(`/v1/family/${activeFam}/remind-now`, { method: 'POST', headers: hdrs, body: JSON.stringify({ label: 'Evening Medicine' }) });
-  if (r.ok) document.getElementById('pokeStatus').textContent = 'Gentle reminder queued for elder phone.';
+  const r = await fetch(`/v1/family/${activeFam}/remind-now`, { method: 'POST', headers: cgHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ label: 'Medicine check-in' }) });
+  if (r.ok) document.getElementById('pokeStatus').textContent = 'A gentle reminder will play on the phone.';
 }
-async function claimCode() {
-  const fam = document.getElementById('famId').value.trim();
-  const code = document.getElementById('pairCode').value.trim();
-  const r = await fetch('/v1/family/pair/claim', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ family_id: fam, pairing_code: code, caregiver_name: 'Karthik' }) });
-  if (r.ok) { const j = await r.json(); activeFam = j.family_id; activeToken = j.caregiver_token; document.getElementById('pairMsg').textContent = 'Connected without password!'; refreshDay(); startAlerts(); }
-  else { document.getElementById('pairMsg').textContent = 'Could not verify code.'; }
-}
-refreshDay();
+
+function openDashboard() { show('dash'); refreshDay(); startAlerts(); }
 
 // --- safety alerts ---
 // Events carry a template key and closed params only: never message text. Rendered as text only.
@@ -110,9 +189,8 @@ function alertText(ev) {
 function addAlert(ev, atTop) {
   const list = document.getElementById('alertList');
   if (list.dataset.empty !== 'no') { list.replaceChildren(); list.dataset.empty = 'no'; }
-  const li = document.createElement('li');
   const when = new Date(ev.ts);
-  li.textContent = `${isNaN(when) ? '' : when.toLocaleString() + ' — '}${alertText(ev)}`;
+  const li = el('li', `${isNaN(when) ? '' : when.toLocaleString() + ' — '}${alertText(ev)}`);
   if (ev.severity === 'high') li.style.fontWeight = '700';
   if (atTop) list.prepend(li); else list.append(li);
   if (atTop && ev.severity === 'high') showHigh(ev);
@@ -139,14 +217,14 @@ function alertSound() {
 }
 
 async function loadAlerts() {
-  const r = await fetch(`/v1/family/${activeFam}/events?limit=20`, { headers: { 'X-Caregiver-Token': activeToken } });
+  const r = await fetch(`/v1/family/${activeFam}/events?limit=20`, { headers: cgHeaders() });
   if (!r.ok) return;
   const d = await r.json();
   const events = Array.isArray(d) ? d : (d.events || []);
   const list = document.getElementById('alertList');
   list.replaceChildren();
   list.dataset.empty = 'no';
-  if (!events.length) { const li = document.createElement('li'); li.textContent = 'No alerts yet.'; list.append(li); list.dataset.empty = 'yes'; }
+  if (!events.length) { list.append(el('li', 'No alerts yet.')); list.dataset.empty = 'yes'; }
   events.forEach(ev => addAlert(ev, false));
 }
 
@@ -155,7 +233,7 @@ async function streamAlerts() {
   if (alertsAbort) alertsAbort.abort();
   alertsAbort = new AbortController();
   try {
-    const r = await fetch(`/v1/family/${activeFam}/stream`, { headers: { 'X-Caregiver-Token': activeToken }, signal: alertsAbort.signal });
+    const r = await fetch(`/v1/family/${activeFam}/stream`, { headers: cgHeaders(), signal: alertsAbort.signal });
     if (!r.ok || !r.body) throw new Error('stream');
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -183,6 +261,22 @@ function startAlerts() {
   loadAlerts();
   streamAlerts();
 }
+
+document.getElementById('pairBtn').addEventListener('click', () => claim(document.getElementById('pairCode').value.trim()));
+document.getElementById('profileForm').addEventListener('submit', saveProfile);
+document.getElementById('remindBtn').addEventListener('click', sendPoke);
+
+(function boot() {
+  const code = new URLSearchParams(location.search).get('code');
+  if (code) {
+    // The code works once; keep it out of the address bar and browser history.
+    history.replaceState(null, '', '/family');
+    claim(code.trim());
+    return;
+  }
+  loadStored();
+  if (activeToken) openDashboard(); else show('pair');
+})();
 </script>
 </body>
 </html>

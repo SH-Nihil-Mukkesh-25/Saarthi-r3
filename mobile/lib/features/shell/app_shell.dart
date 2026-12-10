@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../companion/companion_bridge.dart';
+import '../../companion/family/family_poller.dart';
 import '../../core/app_language.dart';
+import '../../core/backend_api.dart';
+import '../../core/saarthi_bridge.dart';
 import '../../core/starter_curriculum.dart';
 import '../conversation/chat_screen.dart';
 import '../history/history_screen.dart';
@@ -10,12 +14,20 @@ import '../preferences/preferences_screen.dart';
 
 /// Bottom-navigation shell: Home, Learn, History, Settings (target design).
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.initialIndex = 0, this.accessibilityEnabled});
+  const AppShell({
+    super.key,
+    this.initialIndex = 0,
+    this.accessibilityEnabled,
+    this.familyPolling = true,
+  });
 
   final int initialIndex;
 
   /// Test override passed to Home; null queries live permission status.
   final bool? accessibilityEnabled;
+
+  /// Polls the family channel (Family Link) while the app is open. Off in widget tests.
+  final bool familyPolling;
 
   @override
   State<AppShell> createState() => AppShellState();
@@ -28,6 +40,35 @@ class AppShellState extends State<AppShell> {
   /// Bumped when History / Learn are opened or a chat returns, so they re-read the phone's
   /// task log (a guide may have finished meanwhile).
   int _refresh = 0;
+
+  FamilyPoller? _familyPoller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.familyPolling) {
+      _familyPoller = FamilyPoller(
+        api: SaarthiBackendApi.shared.familyLink(),
+        say: _sayLine,
+        onConnected: (name, _) => CompanionBridge.setFamilyLink(name: name),
+      )..start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _familyPoller?.stop();
+    super.dispose();
+  }
+
+  /// Speaks a vetted template line in the app language.
+  Future<bool> _sayLine(String key, Map<String, String> vars) async {
+    final code = appLanguage.value.code;
+    final text = await CompanionBridge.getLine(key, code, vars);
+    if (text == null) return false;
+    await SaarthiBridge.speak(text, code);
+    return true;
+  }
 
   void select(int index) => setState(() {
         _index = index;

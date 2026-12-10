@@ -1,7 +1,6 @@
 """Privacy-first family pairing, dose ring outcomes, and Remind Now endpoints (P2 B8)."""
 from __future__ import annotations
 
-import hashlib
 import hmac
 import secrets
 import uuid
@@ -9,12 +8,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family.core import claim_limiter
+from app.companion.family.core import hash_token as _hash_token
+from app.companion.family.core import require_valid_caregiver as _require_valid_caregiver
 from app.core.auth import get_current_install_id
 from app.core.logging import get_logger
 from app.db.database import get_db
@@ -31,16 +33,18 @@ _FAMILY_HTML = Path(__file__).resolve().parents[2] / "web" / "family.html"
 async def family_dashboard_page() -> HTMLResponse:
     return HTMLResponse(_FAMILY_HTML.read_text(encoding="utf-8"))
 
+
+@page_router.get("/family/pair", response_class=HTMLResponse, include_in_schema=False)
+async def family_pair_page() -> HTMLResponse:
+    """Target of the QR on the senior's phone; the page reads ?code= and claims it."""
+    return HTMLResponse(_FAMILY_HTML.read_text(encoding="utf-8"))
+
 _DEMO_FAMILY_ID = "demo_meena_sundar"
 _demo_doses: list[dict[str, str]] = [
     {"label": "Morning Medicine", "scheduled_hhmm": "08:00", "status": "taken"},
     {"label": "Evening Medicine", "scheduled_hhmm": "20:00", "status": "due"},
 ]
 _demo_poke_label: str | None = None
-
-
-def _hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 class PairCreateRequest(BaseModel):
@@ -56,7 +60,8 @@ class PairCreateResponse(BaseModel):
 
 
 class PairClaimRequest(BaseModel):
-    family_id: str = Field(min_length=3, max_length=64)
+    # Optional: the QR carries only the code (unique among open codes).
+    family_id: str | None = Field(default=None, min_length=3, max_length=64)
     pairing_code: str = Field(min_length=6, max_length=12)
     caregiver_name: str = Field(default="Family", min_length=1, max_length=40)
 
@@ -107,18 +112,6 @@ class FamilyBriefResponse(BaseModel):
     consent_family_status: bool
 
 
-def _require_valid_caregiver(
-    row: FamilyHouseholdRow | None, caregiver_token: str | None
-) -> FamilyHouseholdRow:
-    if row is None or not row.consent_family_status or not row.caregiver_token_hash:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Family link inactive")
-    if not caregiver_token or not hmac.compare_digest(
-        row.caregiver_token_hash, _hash_token(caregiver_token)
-    ):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid caregiver token")
-    return row
-
-
 def _demo_day_payload() -> FamilyDayResponse:
     return FamilyDayResponse(
         family_id=_DEMO_FAMILY_ID,
@@ -154,7 +147,7 @@ async def create_pairing(
             select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
         )
     ).scalar_one_or_none()
-    code = f"{secrets.randbelow(900000) + 100000:06d}"
+    code = await _unused_code(db)
     expires = datetime.now(UTC) + timedelta(hours=24)
     if row is None:
         row = FamilyHouseholdRow(
@@ -181,23 +174,44 @@ async def create_pairing(
     )
 
 
+async def _unused_code(db: AsyncSession) -> str:
+    """A 6-digit code no other household holds right now (the QR carries only the code)."""
+    for _ in range(20):
+        code = f"{secrets.randbelow(900000) + 100000:06d}"
+        taken = (
+            await db.execute(
+                select(FamilyHouseholdRow.family_id).where(FamilyHouseholdRow.pairing_code == code)
+            )
+        ).first()
+        if taken is None:
+            return code
+    raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Try again")
+
+
 @router.post("/pair/claim", response_model=PairClaimResponse)
 async def claim_pairing(
     body: PairClaimRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> PairClaimResponse:
-    row = (
-        await db.execute(
-            select(FamilyHouseholdRow).where(FamilyHouseholdRow.family_id == body.family_id)
-        )
-    ).scalar_one_or_none()
+    client_key = request.client.host if request.client else "unknown"
+    if claim_limiter.blocked(client_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many tries")
+    code = body.pairing_code.strip()
+    where = (
+        FamilyHouseholdRow.family_id == body.family_id
+        if body.family_id
+        else FamilyHouseholdRow.pairing_code == code
+    )
+    row = (await db.execute(select(FamilyHouseholdRow).where(where))).scalar_one_or_none()
     now = datetime.now(UTC)
     if (
         row is None
         or not row.consent_family_status
         or not row.pairing_code
-        or not hmac.compare_digest(row.pairing_code, body.pairing_code.strip())
+        or not hmac.compare_digest(row.pairing_code, code)
     ):
+        claim_limiter.fail(client_key)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid pairing code")
     exp = row.pairing_expires_at
     if exp is not None:
@@ -391,10 +405,16 @@ async def poll_pending_poke(
             select(FamilyHouseholdRow).where(FamilyHouseholdRow.install_id == install_id)
         )
     ).scalar_one_or_none()
-    if row is None or not row.consent_family_status or not row.pending_poke_label:
-        return {"pending": False, "label": None}
-    lbl = row.pending_poke_label
-    row.pending_poke_label = None
-    row.pending_poke_at = None
+    out: dict[str, object] = {"pending": False, "label": None}
+    if row is None or not row.consent_family_status:
+        return out
+    if row.pending_poke_label:
+        out = {"pending": True, "label": row.pending_poke_label}
+        row.pending_poke_label = None
+        row.pending_poke_at = None
+    if row.connected_notice_pending:
+        # One-shot: the phone speaks "<name> is now connected" once.
+        out["connected"] = {"name": row.caregiver_name, "relation": row.caregiver_relation}
+        row.connected_notice_pending = False
     await db.commit()
-    return {"pending": True, "label": lbl}
+    return out

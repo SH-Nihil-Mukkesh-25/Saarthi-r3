@@ -19,6 +19,12 @@ class CompanionBridgeLogic(
         "getDisclosure" -> ConsentKey.fromWire(args["key"] as? String ?: "")
             ?.let { lines.text("consent.${it.wire}.disclosure", args["lang"] as? String ?: "en") }
             ?.takeIf { it.isNotEmpty() }
+        "getLine" -> lines.text(
+            args["key"] as? String ?: "",
+            args["lang"] as? String ?: "en",
+            (args["vars"] as? Map<*, *>).orEmpty().entries
+                .mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
+        ).takeIf { it.isNotEmpty() }
         "setFamilyLink" -> {
             setFamily(args["familyId"] as? String, args["name"] as? String, args["phone"] as? String)
             true
@@ -46,7 +52,9 @@ object CompanionBridge {
     fun register(engine: FlutterEngine, context: Context) {
         val app = context.applicationContext
         val logic = CompanionBridgeLogic(ConsentStore.get(app), TemplateLines.get(app)) { id, name, phone ->
-            PrefsFamilyLink.get(app).set(id, name, phone)
+            // A null field keeps what the phone already has; revoke clears everything.
+            val link = PrefsFamilyLink.get(app)
+            link.set(id ?: link.familyId(), name ?: link.familyName(), phone ?: link.familyPhone())
         }
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             @Suppress("UNCHECKED_CAST")

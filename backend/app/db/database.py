@@ -120,6 +120,12 @@ async def init_db(*, drop_first: bool = False) -> None:
                         "locale_independent BOOLEAN NOT NULL DEFAULT FALSE",
                         "ALTER TABLE nav_edges ADD COLUMN IF NOT EXISTS "
                         "label_variants_json TEXT",
+                        "ALTER TABLE family_households ADD COLUMN IF NOT EXISTS "
+                        "caregiver_relation VARCHAR(24)",
+                        "ALTER TABLE family_households ADD COLUMN IF NOT EXISTS "
+                        "caregiver_lang VARCHAR(4)",
+                        "ALTER TABLE family_households ADD COLUMN IF NOT EXISTS "
+                        "connected_notice_pending BOOLEAN NOT NULL DEFAULT FALSE",
                     ):
                         await conn.execute(text(ddl))
                 elif engine.dialect.name == "sqlite":
@@ -166,6 +172,14 @@ async def init_db(*, drop_first: bool = False) -> None:
                                 ("expected_after_json", "TEXT"),
                                 ("locale_independent", "BOOLEAN NOT NULL DEFAULT 0"),
                                 ("label_variants_json", "TEXT"),
+                            ),
+                        ),
+                        (
+                            "family_households",
+                            (
+                                ("caregiver_relation", "VARCHAR(24)"),
+                                ("caregiver_lang", "VARCHAR(4)"),
+                                ("connected_notice_pending", "BOOLEAN NOT NULL DEFAULT 0"),
                             ),
                         ),
                     ):

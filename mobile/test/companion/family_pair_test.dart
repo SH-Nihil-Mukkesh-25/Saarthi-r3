@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:saarthi/companion/family/family_link_api.dart';
 import 'package:saarthi/companion/family/family_pair_screen.dart';
+import 'package:saarthi/companion/family/family_poller.dart';
 
 void main() {
   group('FamilyLinkApi.pairUrl', () {
@@ -69,5 +70,46 @@ void main() {
     final qr = tester.widget<QrImageView>(find.byKey(const Key('family_pair_qr')));
     expect(qr, isNotNull);
     expect(find.text('482 913'), findsOneWidget);
+  });
+
+  group('FamilyPoller', () {
+    FamilyLinkApi apiReturning(Map<String, dynamic> j) => FamilyLinkApi(
+          call: (_, __, ___) async => DeviceReply(200, j),
+          baseUrl: () async => 'http://x',
+        );
+
+    test('connected notice saves the name and speaks the template with that name', () async {
+      final said = <String>[];
+      String? saved;
+      final poller = FamilyPoller(
+        api: apiReturning({
+          'pending': false,
+          'label': null,
+          'connected': {'name': 'Kavya', 'relation': 'daughter'},
+        }),
+        say: (key, vars) async {
+          said.add('$key:${vars['family']}');
+          return true;
+        },
+        onConnected: (name, relation) async => saved = '$name/$relation',
+      );
+      await poller.tick();
+      expect(saved, 'Kavya/daughter');
+      expect(said, ['family.connected:Kavya']);
+    });
+
+    test('an empty poll says nothing', () async {
+      final said = <String>[];
+      final poller = FamilyPoller(
+        api: apiReturning({'pending': false, 'label': null}),
+        say: (key, vars) async {
+          said.add(key);
+          return true;
+        },
+        onConnected: (_, __) async {},
+      );
+      await poller.tick();
+      expect(said, isEmpty);
+    });
   });
 }

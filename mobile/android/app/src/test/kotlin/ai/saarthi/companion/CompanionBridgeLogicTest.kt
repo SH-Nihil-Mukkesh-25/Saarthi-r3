@@ -16,7 +16,10 @@ class CompanionBridgeLogicTest {
 
     private val consent = ConsentStore(Mem(), clock = { 42L })
     private val lines = TemplateLines(mapOf(
-        "en" to mapOf("consent.scam_read_messages.disclosure" to TemplateLines.Entry("Say yes to turn this on.", "ok")),
+        "en" to mapOf(
+            "consent.scam_read_messages.disclosure" to TemplateLines.Entry("Say yes to turn this on.", "ok"),
+            "family.connected" to TemplateLines.Entry("{family} is now connected.", "ok"),
+        ),
         "ta" to mapOf("consent.scam_read_messages.disclosure" to TemplateLines.Entry("ஆம் என்று சொல்லுங்கள்.", "NEEDS NATIVE REVIEW")),
     ))
     private var family: Triple<String?, String?, String?>? = null
@@ -58,5 +61,14 @@ class CompanionBridgeLogicTest {
         logic.handle("setFamilyLink", mapOf("familyId" to "fam-1", "name" to "Karthik", "phone" to "+91 98765 43210"))
         assertEquals(Triple("fam-1", "Karthik", "+91 98765 43210"), family)
         assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("deleteEverything", emptyMap()))
+    }
+
+    @Test
+    fun getLineFillsPlaceholdersFromStringVarsOnly() {
+        assertEquals(
+            "Kavya is now connected.",
+            logic.handle("getLine", mapOf("key" to "family.connected", "lang" to "ta", "vars" to mapOf("family" to "Kavya", "n" to 3))),
+        )
+        assertNull(logic.handle("getLine", mapOf("key" to "no.such.line", "lang" to "en")))
     }
 }

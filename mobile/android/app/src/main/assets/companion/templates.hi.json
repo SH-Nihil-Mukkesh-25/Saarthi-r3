@@ -94,5 +94,53 @@
  "scam.share.checking": {
   "text": "यह संदेश जाँच रहा हूँ।",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.connected": {
+  "text": "{family} अब जुड़ गए हैं। वे आपके रिमाइंडर और सुरक्षा चेतावनियाँ देखेंगे।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.task.invite": {
+  "text": "{family} आपको यह दिखाना चाहते हैं: {skill}। शुरू करें?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.task.declined": {
+  "text": "ठीक है। मैं {family} को बता दूँगा: अभी नहीं।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.share.stop.confirm": {
+  "text": "क्या मैं परिवार के साथ साझा करना बंद कर दूँ? वे अब आपके रिमाइंडर या चेतावनियाँ नहीं देखेंगे।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "family.share.stopped": {
+  "text": "हो गया। आपका परिवार अब इस फ़ोन से कुछ भी नहीं देख सकता।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.ambiguous": {
+  "text": "क्या आपका मतलब {a} है या {b}?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.dialing": {
+  "text": "मैंने {person} के लिए डायलर खोल दिया है। कॉल करने के लिए हरा बटन दबाएँ।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.no_number": {
+  "text": "मेरे पास अभी {person} का नंबर नहीं है। आपका परिवार अपने फ़ोन से जोड़ सकता है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.forget.confirm": {
+  "text": "क्या मैं {item} भूल जाऊँ?",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.forgot": {
+  "text": "ठीक है, मैंने उसे भूल दिया।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.nothing_to_forget": {
+  "text": "भूलने के लिए कुछ नया नहीं है।",
+  "review": "NEEDS NATIVE REVIEW"
+ },
+ "memory.number_saved": {
+  "text": "मैंने {family} का नंबर सिर्फ़ इसी फ़ोन में सहेजा है।",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

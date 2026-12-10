@@ -94,5 +94,53 @@
  "scam.share.checking": {
   "text": "Checking this message.",
   "review": "ok"
+ },
+ "family.connected": {
+  "text": "{family} is now connected. They will see your reminders and safety alerts.",
+  "review": "ok"
+ },
+ "family.task.invite": {
+  "text": "{family} wants to show you: {skill}. Shall we start?",
+  "review": "ok"
+ },
+ "family.task.declined": {
+  "text": "Okay. I will tell {family}: not now.",
+  "review": "ok"
+ },
+ "family.share.stop.confirm": {
+  "text": "Shall I stop sharing with your family? They will no longer see your reminders or alerts.",
+  "review": "ok"
+ },
+ "family.share.stopped": {
+  "text": "Done. Your family can no longer see anything from this phone.",
+  "review": "ok"
+ },
+ "memory.ambiguous": {
+  "text": "Do you mean {a} or {b}?",
+  "review": "ok"
+ },
+ "memory.dialing": {
+  "text": "I opened the dialer for {person}. Press the green button to call.",
+  "review": "ok"
+ },
+ "memory.no_number": {
+  "text": "I don't have {person}'s number yet. Your family can add it from their phone.",
+  "review": "ok"
+ },
+ "memory.forget.confirm": {
+  "text": "Shall I forget {item}?",
+  "review": "ok"
+ },
+ "memory.forgot": {
+  "text": "Okay, I have forgotten it.",
+  "review": "ok"
+ },
+ "memory.nothing_to_forget": {
+  "text": "There is nothing new for me to forget.",
+  "review": "ok"
+ },
+ "memory.number_saved": {
+  "text": "I saved {family}'s number on this phone only.",
+  "review": "ok"
  }
 }

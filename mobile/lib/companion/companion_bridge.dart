@@ -41,6 +41,28 @@ class CompanionBridge {
     }
   }
 
+  /// A vetted template line with its {placeholders} filled; null when the key is unknown.
+  static Future<String?> getLine(String key, String lang, [Map<String, String> vars = const {}]) async {
+    try {
+      return await channel.invokeMethod<String>('getLine', {'key': key, 'lang': lang, 'vars': vars});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Stores the paired family on the phone (name only; the number comes later, see Memory M1.3).
+  static Future<void> setFamilyLink({String? familyId, String? name, String? phone}) async {
+    try {
+      await channel.invokeMethod<bool>('setFamilyLink', {'familyId': familyId, 'name': name, 'phone': phone});
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// The vetted disclosure line for [key] in [lang], from the phone's TemplateLines.
   static Future<String?> getDisclosure(String key, String lang) async {
     try {

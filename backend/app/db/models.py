@@ -684,6 +684,11 @@ class FamilyHouseholdRow(Base):
     pending_poke_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Family Link (prompt 02): entered by the caregiver on the dashboard after pairing.
+    caregiver_relation: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    caregiver_lang: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    # True until the phone has polled once after the caregiver finished pairing.
+    connected_notice_pending: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
