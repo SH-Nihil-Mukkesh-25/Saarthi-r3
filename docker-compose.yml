@@ -33,6 +33,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me-32chars}
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Keyless demo: `SAARTHI_MOCK=1 docker compose up` uses the stub LLM and STT (app/llm/stub.py).
+      SAARTHI_MOCK: ${SAARTHI_MOCK:-false}
     ports:
       - "8000:8000"   # web page + API (open http://localhost:8000)
       - "8010:8000"   # same server; the Android app and scripts/dev_phone.ps1 probe this port

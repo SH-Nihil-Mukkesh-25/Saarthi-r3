@@ -120,7 +120,7 @@ Package `ai.saarthi.companion.med`. Pure Kotlin core; Android adapters are thin.
 | `med.upsert` | `{id?, label, purpose?, times: ["HH:MM"], days?, source?, active?}` | `{ok: true, id}` or `{ok: false, errors: [...]}` |
 | `med.remove` | `{id}` | `true` |
 | `med.migrate` | `{items: [{id, label, hhmm}]}` | count added. Idempotent: ids already present are skipped. |
-| `med.route` | `{text, lang}` | `{kind: red_flag\|answer\|decline\|none, text, ruleId, offerFamily, family}` |
+| `med.route` | `{text, lang}` | `{kind: red_flag\|answer\|decline\|taken\|none, text, ruleId, offerFamily, family}`. For `taken` the phone has already closed the dose (same path as the card's Taken button, so `dose_taken` is sent as usual). |
 | `med.redFlagAction` | `{action: ambulance\|family\|no, lang}` | `{dialed, text}` |
 | `med.dialFamily` | none | `true` if the dialer opened with the linked family number |
 | `med.flush` | none | `true` (kicks the event outbox) |
@@ -156,10 +156,12 @@ Dialling is `ACTION_DIAL` only, to `108` or the linked family number. A number f
 - **Order:**
   1. red flag;
   2. setup phrases ("add a reminder") pass through;
-  3. which medicine now / next;
-  4. what a medicine is for;
-  5. any other medicine question gets a decline plus an offer to call the family.
-- Answers come only from the reminder's label, purpose and times through TemplateLines keys `med.answer.*`, `med.decline*` and `redflag.*`. No LLM writes a word.
+  3. "did I take it?" answered from today's dose log (open, taken, missed);
+  4. "I took it" closes a dose only while one is open, never on a negated sentence or a question, and only when exactly one open dose fits (by name when one is said); otherwise it asks which;
+  5. which medicine now / next;
+  6. what a medicine is for;
+  7. any other medicine question gets a decline plus an offer to call the family.
+- Answers come only from the reminder's label, purpose, times and the dose log through TemplateLines keys `med.answer.*`, `med.taken.*`, `med.status.*`, `med.decline*` and `redflag.*`. No LLM writes a word.
 - **Red-flag rules:** `assets/companion/redflag_rules.json`, covering chest pain, heart attack, breathing, stroke, unconscious, bleeding, seizure, poisoning, allergy, self harm and explicit emergency.
   - Text is normalised first: lowercase, NFD, nukta removed, chandrabindu folded to anusvara, punctuation to spaces.
   - Matching is word-start, with per-rule and global `unless` lists.

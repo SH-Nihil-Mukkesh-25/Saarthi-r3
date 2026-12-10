@@ -1818,3 +1818,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - TTS from a cold process;
   - re-arm after a real reboot or time change;
   - outbox delivery on a flaky network.
+
+## Maga migration: revalidation, tracker, Phase 0 and Medicine increment 1 (code DONE-UNVERIFIED on device)
+
+- Date: 2026-12-10. Branch `companion-layer`, not pushed.
+- Revalidated both repos: Saarthi at `ca23cd1` (clean apart from the uncommitted deletion of `docs/MAGA_PORT_PLAN.md` and `docs/MAGA_INTEGRATION_REPORT.md`, left untouched), Maga at `b36acdd` (clean, read-only).
+- Tracker with all 144 Maga IDs, class, status, Saarthi location, acceptance and phase, plus the phase dependency graph: [docs/companion/MAGA_MIGRATION_TRACKER.md](companion/MAGA_MIGRATION_TRACKER.md). Result: 47 REUSE, 23 IMPROVE, 17 IMPLEMENT, 26 ADAPT, 14 DEFER, 17 EXCLUDE.
+- Phase 0: `SAARTHI_MOCK` compose passthrough (opt-in), CI push trigger on `companion-layer`, contracts sections 7 and 9 updated.
+- Medicine (`72d47ee`): "I took it" by voice or chat closes the open dose on the phone (A30); "did I take my medicine?" is answered from today's dose log (C16). EN/TA/HI; the 14 new TA/HI lines are NEEDS NATIVE REVIEW.
+- Tests: Kotlin companion suites 187 tests, 0 failures (`MedQuestionRouterTest` 13, `MedBridgeTest` 9, `TemplateLinesTest` 5); Flutter `test/companion` 59 passed. `check_guide_only.sh`, `check_secrets.sh` OK. Full Android, Flutter and pytest suites were not re-run for this increment.
+- NOT MEASURED: no device run.
+- Next in Phase 1: E04 (the family adds a medicine reminder from the dashboard, delivered on the next poll only with `medicine_from_family` ON) and checking that E20 "Remind now" uses the native card.
