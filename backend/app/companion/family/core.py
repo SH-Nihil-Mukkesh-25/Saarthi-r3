@@ -113,6 +113,21 @@ async def household_by_id(db: AsyncSession, family_id: str) -> FamilyHouseholdRo
     ).scalar_one_or_none()
 
 
+async def household_for_update(db: AsyncSession, family_id: str) -> FamilyHouseholdRow | None:
+    """The household row, locked until commit, for routes that rewrite the member list.
+
+    Without the lock two claims (or a claim and a leave) could each write the whole list and
+    one would be lost. SQLite ignores FOR UPDATE; it serialises writers on its own.
+    """
+    return (
+        await db.execute(
+            select(FamilyHouseholdRow)
+            .where(FamilyHouseholdRow.family_id == family_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+
+
 async def household_by_install(db: AsyncSession, install_id: str) -> FamilyHouseholdRow | None:
     return (
         await db.execute(

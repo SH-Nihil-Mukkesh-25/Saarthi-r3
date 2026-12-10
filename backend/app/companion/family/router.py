@@ -18,6 +18,7 @@ from app.companion.family.brief import skill_list
 from app.companion.family.core import (
     household_by_id,
     household_by_install,
+    household_for_update,
     publish,
     record_server_event,
     require_member,
@@ -81,7 +82,7 @@ async def set_caregiver_profile(
     x_caregiver_token: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> ProfileOut:
-    row, member = require_member(await household_by_id(db, family_id), x_caregiver_token)
+    row, member = require_member(await household_for_update(db, family_id), x_caregiver_token)
     first_time = member.get("relation") is None
     row.caregivers = with_member_changed(
         row,

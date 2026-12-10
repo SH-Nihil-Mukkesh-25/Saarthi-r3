@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family.brief import day_counts, day_summary, skill_title
@@ -95,7 +96,11 @@ async def letters(
             stored[key] = counts
         else:
             out[key] = counts
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # Another request stored the same day first; its counts came from the same rows.
+        await db.rollback()
     out.update(stored)
     return [_render(day, out[day], lang) for day in sorted(out, reverse=True)]
 

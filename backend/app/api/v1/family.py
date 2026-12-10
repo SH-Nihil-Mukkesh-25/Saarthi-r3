@@ -17,7 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.companion.family import letters as family_letters
 from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
-from app.companion.family.core import claim_limiter, with_member_added, with_member_removed
+from app.companion.family.core import (
+    claim_limiter,
+    household_for_update,
+    with_member_added,
+    with_member_removed,
+)
 from app.companion.family.core import hash_token as _hash_token
 from app.companion.family.core import members as _members
 from app.companion.family.core import require_member as _require_member
@@ -211,7 +216,9 @@ async def claim_pairing(
         if body.family_id
         else FamilyHouseholdRow.pairing_code == code
     )
-    row = (await db.execute(select(FamilyHouseholdRow).where(where))).scalar_one_or_none()
+    row = (
+        await db.execute(select(FamilyHouseholdRow).where(where).with_for_update())
+    ).scalar_one_or_none()
     now = datetime.now(UTC)
     if (
         row is None
@@ -233,6 +240,9 @@ async def claim_pairing(
     name = body.caregiver_name.strip()
     row.caregivers = with_member_added(row, _hash_token(raw_token), name)
     row.caregiver_name = name
+    row.caregiver_relation = None
+    # A new member is never silent: the phone says who joined on its next poll.
+    row.connected_notice_pending = True
     row.pairing_code = None
     await db.commit()
     return PairClaimResponse(
@@ -486,6 +496,61 @@ async def poll_pending_poke(
     return out
 
 
+class PhoneMemberOut(BaseModel):
+    id: str
+    name: str
+    relation: str | None
+
+
+async def _own_household(db: AsyncSession, install_id: str) -> FamilyHouseholdRow:
+    row = (
+        await db.execute(
+            select(FamilyHouseholdRow)
+            .where(FamilyHouseholdRow.install_id == install_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No household")
+    return row
+
+
+# Registered before "/{family_id}/members" so "pair" is never read as a family id.
+@router.get("/pair/members")
+async def phone_list_members(
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[PhoneMemberOut]]:
+    """B31: the elder's phone sees who is linked (names and relations only)."""
+    row = await _own_household(db, install_id)
+    return {
+        "members": [
+            PhoneMemberOut(
+                id=str(m.get("id")), name=str(m.get("name") or "Family"), relation=m.get("relation")
+            )
+            for m in _members(row)
+        ]
+    }
+
+
+@router.post("/pair/members/{member_id}/remove")
+async def phone_remove_member(
+    member_id: str,
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, bool]:
+    """B31: the elder removes one family member (a lost phone, a leaked code); others stay."""
+    row = await _own_household(db, install_id)
+    target = next((m for m in _members(row) if m.get("id") == member_id), None)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such member")
+    row.caregivers = with_member_removed(row, member_id)
+    if row.caregiver_token_hash and row.caregiver_token_hash == target.get("h"):
+        row.caregiver_token_hash = None
+    await db.commit()
+    return {"removed": True}
+
+
 class MemberOut(BaseModel):
     id: str
     name: str
@@ -529,7 +594,7 @@ async def leave_household(
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> dict[str, bool]:
     """B31: one family member unlinks themself; the others keep their access."""
-    row, me = _require_member(await _household(db, family_id), x_caregiver_token)
+    row, me = _require_member(await household_for_update(db, family_id), x_caregiver_token)
     row.caregivers = with_member_removed(row, str(me.get("id")))
     if row.caregiver_token_hash and row.caregiver_token_hash == me.get("h"):
         row.caregiver_token_hash = None
