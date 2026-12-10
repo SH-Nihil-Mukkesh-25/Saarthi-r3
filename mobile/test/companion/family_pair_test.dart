@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -77,6 +79,63 @@ void main() {
           call: (_, __, ___) async => DeviceReply(200, j),
           baseUrl: () async => 'http://x',
         );
+
+    test('an open lesson does not stop the next poll from delivering the number', () async {
+      var polls = 0;
+      final replies = [
+        {'pending': false, 'task': {'task_id': 't1', 'skill_id': 'sys.torch', 'caregiver_name': 'Ravi'}},
+        {'pending': false, 'contact_number': '+919876543210'},
+      ];
+      final api = FamilyLinkApi(
+        call: (_, __, ___) async => DeviceReply(200, replies[polls++]),
+        baseUrl: () async => 'http://x',
+      );
+      final lessonOpen = Completer<void>();
+      String? number;
+      final poller = FamilyPoller(
+        api: api,
+        say: (_, __) async => true,
+        onConnected: (_, __) async {},
+        onTaskOffer: (_) => lessonOpen.future,
+        onContactNumber: (n) async => number = n,
+      );
+      await poller.tick().timeout(const Duration(seconds: 1));
+      await poller.tick().timeout(const Duration(seconds: 1));
+      expect(polls, 2);
+      expect(number, '+919876543210');
+      lessonOpen.complete();
+    });
+
+    test('a second task waits until the first offer is finished', () async {
+      var polls = 0;
+      final api = FamilyLinkApi(
+        call: (_, __, ___) async {
+          polls++;
+          return DeviceReply(200, {
+            'pending': false,
+            'task': {'task_id': 't$polls', 'skill_id': 'sys.torch', 'caregiver_name': 'Ravi'},
+          });
+        },
+        baseUrl: () async => 'http://x',
+      );
+      final started = <String>[];
+      final first = Completer<void>();
+      final poller = FamilyPoller(
+        api: api,
+        say: (_, __) async => true,
+        onConnected: (_, __) async {},
+        onTaskOffer: (o) {
+          started.add(o.taskId);
+          return o.taskId == 't1' ? first.future : Future.value();
+        },
+      );
+      await poller.tick();
+      await poller.tick();
+      expect(started, ['t1']);
+      first.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(started, ['t1', 't2']);
+    });
 
     test('connected notice saves the name and speaks the template with that name', () async {
       final said = <String>[];

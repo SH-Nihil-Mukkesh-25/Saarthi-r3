@@ -44,9 +44,12 @@ class ShareCheckActivity : Activity() {
         tts = TtsSpeaker(this).also { it.init() }
         buildUi()
         body.text = lines.text("scam.share.checking", lang)
+        // Recreated after a config change the manifest does not cover: show the result again,
+        // but the family was already told about this share.
+        val firstRun = savedInstanceState == null
         worker.execute {
             val warning = runCatching { shareShield(applicationContext).onMessageText(text, MessageSource.SHARE, lang) }.getOrNull()
-            warning?.let { w -> runCatching { poster(applicationContext).post(w.event) } }
+            if (firstRun) warning?.let { w -> runCatching { poster(applicationContext).post(w.event) } }
             runOnUiThread { if (!isFinishing) showResult(warning) }
         }
     }

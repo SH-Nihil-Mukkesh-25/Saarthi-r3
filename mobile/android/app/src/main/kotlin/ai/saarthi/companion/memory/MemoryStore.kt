@@ -55,7 +55,7 @@ class MemoryStore(
         }
         repo.replaceAliases(
             id,
-            aliasesFor(clean, relation).map { (alias, lang) -> MemoryAlias(id, alias, lang, normalize(alias)) }
+            aliasesFor(clean, attrs[Person.ATTR_RELATION]).map { (alias, lang) -> MemoryAlias(id, alias, lang, normalize(alias)) }
                 .distinctBy { it.normalized }
                 .filter { it.normalized.isNotEmpty() },
         )

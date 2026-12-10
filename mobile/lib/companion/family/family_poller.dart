@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'family_link_api.dart';
 
 /// Speaks a vetted template line: returns false when the line could not be found.
@@ -32,6 +34,10 @@ class FamilyPoller {
   Timer? _timer;
   bool _busy = false;
 
+  /// Offers run one after another, outside the poll: a lesson can keep its chat open for minutes,
+  /// and alerts, numbers and pokes must still arrive meanwhile.
+  Future<void> _offers = Future.value();
+
   static const Duration defaultInterval = Duration(seconds: 15);
 
   void start({Duration every = defaultInterval}) {
@@ -58,11 +64,18 @@ class FamilyPoller {
       final number = p.contactNumber;
       if (number != null && onContactNumber != null) await onContactNumber!(number);
       final task = p.task;
-      if (task != null && onTaskOffer != null) await onTaskOffer!(task);
+      if (task != null && onTaskOffer != null) _queueOffer(task);
       if (afterTick != null) await afterTick!();
       return p;
     } finally {
       _busy = false;
     }
+  }
+
+  void _queueOffer(FamilyTaskOffer task) {
+    final offer = onTaskOffer!;
+    _offers = _offers.then((_) => offer(task)).catchError((Object e) {
+      debugPrint('family task offer failed: $e');
+    });
   }
 }

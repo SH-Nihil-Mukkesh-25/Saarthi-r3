@@ -171,8 +171,11 @@ class SaarthiBackendApi {
     http.Client? client,
     this.isEmulatorOverride,
     this.offlinePackMatcher,
+    DeviceTokenStore? tokenStore,
   })  : _client = client ?? http.Client(),
-        _prefsLoaded = client != null;
+        _prefsLoaded = client != null,
+        _tokenStore = tokenStore ??
+            (client != null ? MemoryDeviceTokenStore() : PrefsDeviceTokenStore());
 
   /// Shared instance so Home/Chat share prewarmed session, custom URL, and unreachable cache.
   static final SaarthiBackendApi shared = SaarthiBackendApi();
@@ -190,6 +193,7 @@ class SaarthiBackendApi {
   static const Duration _unreachableCooldown = Duration(seconds: 3);
 
   final http.Client _client;
+  final DeviceTokenStore _tokenStore;
   final bool? isEmulatorOverride;
   String? _customBaseUrl;
   bool _prefsLoaded = false;
@@ -1425,6 +1429,41 @@ class SaarthiBackendApi {
           ? profile!['androidSdk'] as int
           : int.tryParse(profile?['androidSdk']?.toString() ?? '');
 
+      Future<http.Response> postSession(String token) => _client
+          .post(
+            Uri.parse('$base/v1/sessions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'entry_point': 'chat_msg',
+              'ui_locale': uiLocale,
+              if (oemFamily != null && oemFamily.isNotEmpty)
+                'oem_family': oemFamily,
+              if (osSkin != null && osSkin.isNotEmpty) 'os_skin': osSkin,
+              if (osBuild != null && osBuild.isNotEmpty) 'os_build': osBuild,
+            }),
+          )
+          .timeout(timeout);
+
+      // Reuse the saved device token so a restart keeps the same install
+      // (family pairing is bound to it). Register again only when the
+      // server no longer accepts it.
+      final saved = await _tokenStore.read(base);
+      if (saved != null) {
+        final resumed = await postSession(saved);
+        if (resumed.statusCode == 201) {
+          _setDeviceJwt(saved);
+          return _acceptSession(resumed, lang);
+        }
+        if (resumed.statusCode == 401 || resumed.statusCode == 403) {
+          await _tokenStore.write(base, null);
+        } else {
+          return false;
+        }
+      }
+
       final reg = await _client
           .post(
             Uri.parse('$base/v1/devices/register'),
@@ -1448,35 +1487,22 @@ class SaarthiBackendApi {
           as Map<String, dynamic>)['device_token'] as String?;
       if (token == null) return false;
       _setDeviceJwt(token);
+      await _tokenStore.write(base, token);
 
-      final sess = await _client
-          .post(
-            Uri.parse('$base/v1/sessions'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $_deviceJwt',
-            },
-            body: jsonEncode({
-              'entry_point': 'chat_msg',
-              'ui_locale': uiLocale,
-              if (oemFamily != null && oemFamily.isNotEmpty)
-                'oem_family': oemFamily,
-              if (osSkin != null && osSkin.isNotEmpty) 'os_skin': osSkin,
-              if (osBuild != null && osBuild.isNotEmpty) 'os_build': osBuild,
-            }),
-          )
-          .timeout(timeout);
-      if (sess.statusCode == 201) {
-        _sessionId = (jsonDecode(sess.body)
-            as Map<String, dynamic>)['session_id'] as String?;
-        _sessionLang = lang;
-        clearCooldown();
-        return _sessionId != null;
-      }
+      final sess = await postSession(token);
+      if (sess.statusCode == 201) return _acceptSession(sess, lang);
       return false;
     } catch (_) {
       return false;
     }
+  }
+
+  bool _acceptSession(http.Response sess, AppLanguage lang) {
+    _sessionId =
+        (jsonDecode(sess.body) as Map<String, dynamic>)['session_id'] as String?;
+    _sessionLang = lang;
+    clearCooldown();
+    return _sessionId != null;
   }
 
   Future<String?> _probeFirstReachableBase(
@@ -1637,5 +1663,60 @@ class SaarthiBackendApi {
       backendStatus: status,
       steps: const [],
     );
+  }
+}
+
+/// Where the device token lives between app runs. The household a family
+/// pairs with is bound to this install, so losing the token unpairs it.
+abstract class DeviceTokenStore {
+  Future<String?> read(String base);
+  Future<void> write(String base, String? token);
+}
+
+class MemoryDeviceTokenStore implements DeviceTokenStore {
+  final Map<String, String> _tokens = {};
+
+  @override
+  Future<String?> read(String base) async => _tokens[base];
+
+  @override
+  Future<void> write(String base, String? token) async {
+    if (token == null) {
+      _tokens.remove(base);
+    } else {
+      _tokens[base] = token;
+    }
+  }
+}
+
+class PrefsDeviceTokenStore implements DeviceTokenStore {
+  static const String _tokenKey = 'saarthi_device_jwt';
+  static const String _baseKey = 'saarthi_device_jwt_base';
+
+  @override
+  Future<String?> read(String base) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_baseKey) != base) return null;
+      return prefs.getString(_tokenKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String base, String? token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (token == null) {
+        await prefs.remove(_tokenKey);
+        await prefs.remove(_baseKey);
+      } else {
+        await prefs.setString(_tokenKey, token);
+        await prefs.setString(_baseKey, base);
+      }
+    } catch (_) {
+      // Prefs unavailable: the next run registers again.
+    }
   }
 }

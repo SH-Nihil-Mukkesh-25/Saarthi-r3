@@ -48,6 +48,18 @@ class MemoryStoreTest {
     }
 
     @Test
+    fun numberUpdateWithoutRelationKeepsRelationAliases() {
+        store.upsertPerson("Ravi", "son", null, EntitySource.FAMILY)
+        store.upsertPerson("Ravi", null, "+919876543210", EntitySource.FAMILY)
+        val person = store.people().single()
+        assertEquals("son", person.relation)
+        assertEquals("+919876543210", person.phone)
+        val keys = person.aliases.map { it.normalized }
+        assertTrue(MemoryNormalizer.normalize("my son") in keys)
+        assertTrue(MemoryNormalizer.normalize("magan") in keys)
+    }
+
+    @Test
     fun refusesMalformedNumbers() {
         assertNull(MemoryStore.cleanPhone("call me maybe"))
         assertNull(MemoryStore.cleanPhone("12"))

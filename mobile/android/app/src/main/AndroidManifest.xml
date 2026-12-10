@@ -51,6 +51,7 @@
         <!-- Scam Shield S6: "Check this message" share target. Text is checked in memory, never stored. -->
         <activity
             android:name=".companion.scam.ShareCheckActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/share_check_label"
