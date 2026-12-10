@@ -73,7 +73,8 @@ class ShareCheckActivity : Activity() {
     private fun showResult(w: ScamWarning?) {
         val family = PrefsFamilyLink.get(this)
         val line = if (w == null) lines.text("scam.share.safe", lang) else lines.text(w.lineKey, lang)
-        title = lines.text("scam.banner.title", lang)
+        // A safe result must not be titled "Possible scam" (device run 2026-12-10).
+        title = if (w == null) getString(ai.saarthi.R.string.share_check_label) else lines.text("scam.banner.title", lang)
         body.text = line
         tts?.speak(line, Locale(lang, "IN"))
         buttons.removeAllViews()
