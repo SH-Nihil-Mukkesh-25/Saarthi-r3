@@ -98,7 +98,7 @@ class MedBridge(
 
     private fun route(text: String, lang: String): Map<String, Any?> {
         val r = router().route(text, lang)
-        return mapOf("kind" to r.kind.name.lowercase(), "text" to r.text, "ruleId" to r.ruleId, "offerFamily" to r.offerFamily)
+        return mapOf("kind" to r.kind.name.lowercase(), "text" to r.text, "ruleId" to r.ruleId, "offerFamily" to r.offerFamily, "family" to r.family)
     }
 
     /**

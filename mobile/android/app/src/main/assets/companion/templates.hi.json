@@ -258,5 +258,9 @@
  "redflag.dismissed": {
   "text": "ठीक है। तबीयत बिगड़े तो फिर बताइए या 108 पर कॉल कीजिए।",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.button.no": {
+  "text": "नहीं, धन्यवाद",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

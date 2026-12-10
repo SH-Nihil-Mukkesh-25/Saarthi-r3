@@ -258,5 +258,9 @@
  "redflag.dismissed": {
   "text": "Okay. If you feel worse, tell me again or call 108.",
   "review": "ok"
+ },
+ "med.button.no": {
+  "text": "No, thanks",
+  "review": "ok"
  }
 }

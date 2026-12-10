@@ -44,6 +44,7 @@ class MedQuestionRouterTest {
         assertEquals(MedRoute.Kind.RED_FLAG, r.kind)
         assertEquals("chest_pain", r.ruleId)
         assertEquals(lines.text("redflag.ask", "en"), r.text)
+        assertEquals("Karthik", r.family)
     }
 
     @Test

@@ -11,6 +11,8 @@ data class MedRoute(
     val ruleId: String? = null,
     /** DECLINE: the line offers to call the linked family member. */
     val offerFamily: Boolean = false,
+    /** RED_FLAG and DECLINE: the linked family member's name when a number is saved, for a "Call <name>" button. */
+    val family: String? = null,
 ) {
     enum class Kind { RED_FLAG, ANSWER, DECLINE, NONE }
 }
@@ -30,7 +32,7 @@ class MedQuestionRouter(
     private val zone: () -> ZoneId,
 ) {
     fun route(text: String, lang: String): MedRoute {
-        redFlags.detect(text)?.let { return MedRoute(MedRoute.Kind.RED_FLAG, lines.text("redflag.ask", lang), it.ruleId) }
+        redFlags.detect(text)?.let { return MedRoute(MedRoute.Kind.RED_FLAG, lines.text("redflag.ask", lang), it.ruleId, family = family()) }
         val t = " ${RedFlagRules.normalize(text)} "
         if (t.isBlank() || has(t, Phrases.SETUP)) return MedRoute(MedRoute.Kind.NONE)
         val saved = reminders().filter { it.active }
@@ -79,13 +81,15 @@ class MedQuestionRouter(
     }
 
     private fun decline(lang: String): MedRoute {
-        val family = familyName()?.trim()?.takeIf { it.isNotEmpty() }
+        val family = family()
         return if (family != null) {
-            MedRoute(MedRoute.Kind.DECLINE, lines.text("med.decline", lang, mapOf("family" to family)), offerFamily = true)
+            MedRoute(MedRoute.Kind.DECLINE, lines.text("med.decline", lang, mapOf("family" to family)), offerFamily = true, family = family)
         } else {
             MedRoute(MedRoute.Kind.DECLINE, lines.text("med.decline.no_family", lang))
         }
     }
+
+    private fun family(): String? = familyName()?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun labels(list: List<MedReminder>): String = list.joinToString(", ") { it.label }
 

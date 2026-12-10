@@ -258,5 +258,9 @@
  "redflag.dismissed": {
   "text": "சரி. உடல்நிலை மோசமானால் மீண்டும் என்னிடம் சொல்லுங்கள் அல்லது 108-ஐ அழையுங்கள்.",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "med.button.no": {
+  "text": "வேண்டாம், நன்றி",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }
