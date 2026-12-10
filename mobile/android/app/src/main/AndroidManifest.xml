@@ -48,6 +48,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Scam Shield S6: "Check this message" share target. Text is checked in memory, never stored. -->
+        <activity
+            android:name=".companion.scam.ShareCheckActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/share_check_label"
+            android:theme="@android:style/Theme.DeviceDefault.Light.Dialog">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".launcher.LauncherActivity"
             android:exported="true"

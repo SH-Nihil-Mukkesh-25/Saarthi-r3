@@ -90,5 +90,9 @@
  "consent.memory_save.disclosure": {
   "text": "பெயர்கள், கட்ட வேண்டிய தேதிகள் போன்ற சிறு விஷயங்களை சாரதி இந்த போனில் மட்டும் நினைவில் வைக்கலாம். இயக்க ஆம் என்று சொல்லுங்கள்.",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.share.checking": {
+  "text": "இந்த செய்தியை சரிபார்க்கிறேன்.",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

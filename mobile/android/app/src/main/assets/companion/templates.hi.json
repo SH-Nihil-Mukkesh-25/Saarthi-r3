@@ -90,5 +90,9 @@
  "consent.memory_save.disclosure": {
   "text": "सारथी नाम और भुगतान की तारीख़ जैसी छोटी बातें सिर्फ़ इसी फ़ोन पर याद रख सकता है। चालू करने के लिए हाँ कहें।",
   "review": "NEEDS NATIVE REVIEW"
+ },
+ "scam.share.checking": {
+  "text": "यह संदेश जाँच रहा हूँ।",
+  "review": "NEEDS NATIVE REVIEW"
  }
 }

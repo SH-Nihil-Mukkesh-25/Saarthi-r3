@@ -90,5 +90,9 @@
  "consent.memory_save.disclosure": {
   "text": "Saarthi can remember small things you tell it, like names and due dates, on this phone only. Say yes to turn this on.",
   "review": "ok"
+ },
+ "scam.share.checking": {
+  "text": "Checking this message.",
+  "review": "ok"
  }
 }
