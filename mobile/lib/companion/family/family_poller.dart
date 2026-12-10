@@ -15,6 +15,7 @@ class FamilyPoller {
     required this.onConnected,
     this.onTaskOffer,
     this.onContactNumber,
+    this.afterTick,
   });
 
   final FamilyLinkApi api;
@@ -24,6 +25,9 @@ class FamilyPoller {
   final Future<void> Function(String name, String? relation) onConnected;
   final Future<void> Function(FamilyTaskOffer offer)? onTaskOffer;
   final Future<void> Function(String number)? onContactNumber;
+
+  /// Runs after every poll (e.g. re-checks accepted lessons for a verified finish).
+  final Future<void> Function()? afterTick;
 
   Timer? _timer;
   bool _busy = false;
@@ -55,6 +59,7 @@ class FamilyPoller {
       if (number != null && onContactNumber != null) await onContactNumber!(number);
       final task = p.task;
       if (task != null && onTaskOffer != null) await onTaskOffer!(task);
+      if (afterTick != null) await afterTick!();
       return p;
     } finally {
       _busy = false;

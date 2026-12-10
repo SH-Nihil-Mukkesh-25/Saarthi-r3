@@ -89,6 +89,14 @@
       <p id="liveState" class="muted" style="margin:4px 0 10px;font-size:14px;"></p>
       <ul id="alertList" style="margin:0;padding-left:20px;"><li>No alerts yet.</li></ul>
     </section>
+    <section class="card" id="taskCard">
+      <h3 style="margin-top:0;">Teach a phone skill</h3>
+      <p class="muted" style="margin-top:0;">Saarthi asks your parent first. Nothing starts unless they say yes.</p>
+      <select id="taskSkill" aria-label="Skill to teach"></select>
+      <button id="taskSend" type="button">Send</button>
+      <p id="taskMsg" class="muted" role="status"></p>
+      <ul id="taskList" style="margin:0;padding-left:20px;"></ul>
+    </section>
     <section class="card">
       <h3 style="margin-top:0;">Medicine</h3>
       <ul id="doses" style="margin:0;padding-left:20px;"></ul>
@@ -193,11 +201,43 @@ async function loadSkills() {
   if (typeof renderSkillPicker === 'function') renderSkillPicker(j.skills);
 }
 
+// --- family-sent lessons (L7) ---
+const TASK_STATUS = {
+  en: { sent: 'Waiting for an answer', accepted: 'Learning now', declined: 'Not now', done: 'Done ✓', expired: 'No answer' },
+  ta: { sent: 'பதிலுக்காக காத்திருக்கிறது', accepted: 'இப்போது கற்கிறார்', declined: 'இப்போது வேண்டாம் (Not now)', done: 'முடிந்தது ✓', expired: 'பதில் இல்லை' },
+  hi: { sent: 'जवाब का इंतज़ार', accepted: 'अभी सीख रहे हैं', declined: 'अभी नहीं (Not now)', done: 'पूरा ✓', expired: 'कोई जवाब नहीं' },
+};
+
+function renderSkillPicker(skills) {
+  const sel = document.getElementById('taskSkill');
+  sel.replaceChildren(...skills.map(x => { const o = el('option', x.title); o.value = x.id; return o; }));
+}
+
+async function refreshTasks() {
+  const r = await fetch(`/v1/family/${activeFam}/tasks`, { headers: cgHeaders() });
+  if (!r.ok) return;
+  const j = await r.json();
+  const table = TASK_STATUS[lang] || TASK_STATUS.en;
+  const list = document.getElementById('taskList');
+  list.replaceChildren(...j.tasks.map(t => el('li', `${skillTitles[t.skill_id] || ''} — ${table[t.status] || ''}`)));
+}
+
+async function sendTask() {
+  const msg = document.getElementById('taskMsg');
+  const skill_id = document.getElementById('taskSkill').value;
+  const r = await fetch(`/v1/family/${activeFam}/tasks`, { method: 'POST', headers: cgHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ skill_id }) });
+  if (r.status === 429) { msg.textContent = 'Three lessons are already waiting. Try again after one is answered.'; return; }
+  if (r.status === 403) return forget('Your parent stopped sharing, or access has ended.');
+  msg.textContent = r.ok ? 'Sent. Saarthi will ask your parent.' : 'Could not send. Please try again.';
+  refreshTasks();
+}
+
 async function openDashboard() {
   show('dash');
   await refreshDay();
   await loadSkills();
   refreshBrief();
+  refreshTasks();
   startAlerts();
 }
 
@@ -327,6 +367,7 @@ function addAlert(ev, atTop) {
   if (atTop) list.prepend(li); else list.append(li);
   if (atTop && isHigh(ev)) showHigh(ev);
   if (atTop) refreshBrief();
+  if (atTop && String(ev.kind).startsWith('task_')) refreshTasks();
 }
 
 function showHigh(ev) {
@@ -434,6 +475,7 @@ document.getElementById('pairBtn').addEventListener('click', () => claim(documen
 document.getElementById('profileForm').addEventListener('submit', saveProfile);
 document.getElementById('remindBtn').addEventListener('click', sendPoke);
 document.getElementById('soundBtn').addEventListener('click', unlockSound);
+document.getElementById('taskSend').addEventListener('click', sendTask);
 document.getElementById('bannerClose').addEventListener('click', () => { document.getElementById('highBanner').hidden = true; });
 
 (function boot() {

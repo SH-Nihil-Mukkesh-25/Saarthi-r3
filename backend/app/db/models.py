@@ -712,6 +712,24 @@ class FamilyReminderRow(Base):
     )
 
 
+class FamilyTaskRow(Base):
+    """A guided task a family member offered (Family Link L7). Skill id + status only.
+
+    status: sent | accepted | declined | done | expired. Deleted for the household on revoke.
+    """
+
+    __tablename__ = "family_tasks"
+    __table_args__ = (Index("idx_family_tasks_household_created", "household_id", "created_at"),)
+
+    task_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    household_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    skill_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="sent")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class SafetyEventRow(Base):
     """Companion events the family sees (scam alerts, doses, tasks).
 

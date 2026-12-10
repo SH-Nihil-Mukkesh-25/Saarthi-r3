@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
 from app.companion.family.core import claim_limiter
 from app.companion.family.core import hash_token as _hash_token
@@ -264,6 +265,7 @@ async def revoke_pairing(
         await db.execute(
             delete(SafetyEventRow).where(SafetyEventRow.household_id == row.family_id)
         )
+        await family_tasks.purge(db, row.family_id)
         await db.commit()
     return {"revoked": True}
 
@@ -463,6 +465,9 @@ async def poll_pending_poke(
         out = {"pending": True, "label": row.pending_poke_label}
         row.pending_poke_label = None
         row.pending_poke_at = None
+    task = await family_tasks.next_for_phone(db, row)
+    if task is not None:
+        out["task"] = task
     if row.connected_notice_pending:
         # One-shot: the phone speaks "<name> is now connected" once.
         out["connected"] = {"name": row.caregiver_name, "relation": row.caregiver_relation}

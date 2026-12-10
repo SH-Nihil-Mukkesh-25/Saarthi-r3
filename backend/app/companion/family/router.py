@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import skill_list
 from app.companion.family.core import (
     household_by_id,
+    household_by_install,
     publish,
     record_server_event,
     require_valid_caregiver,
 )
 from app.companion.sensitive import contains_sensitive
+from app.core.auth import get_current_install_id
 from app.db.database import get_db
 
 router = APIRouter(prefix="/family", tags=["family"])
@@ -86,3 +89,68 @@ async def list_skills(
     """The verified starter-curriculum skills, titled in the caregiver's language."""
     row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
     return {"skills": skill_list(lang or row.caregiver_lang or "en")}
+
+
+# ---- family-sent guided tasks (L7) ---------------------------------------------------------
+
+
+class TaskIn(BaseModel):
+    skill_id: str = Field(min_length=3, max_length=64)
+
+
+class AnswerIn(BaseModel):
+    answer: family_tasks.Answer
+
+
+@router.post("/{family_id}/tasks", status_code=status.HTTP_201_CREATED)
+async def send_task(
+    family_id: str,
+    body: TaskIn,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
+    task = await family_tasks.create_task(db, row, body.skill_id)
+    public = await record_server_event(
+        db,
+        row,
+        kind="task_sent",
+        severity="info",
+        summary_key="family.task.sent",
+        params={"skill_id": task.skill_id},
+    )
+    await db.commit()
+    publish(row.family_id, public)
+    return family_tasks.to_public(task)
+
+
+@router.get("/{family_id}/tasks")
+async def get_tasks(
+    family_id: str,
+    x_caregiver_token: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, list[dict[str, Any]]]:
+    row = require_valid_caregiver(await household_by_id(db, family_id), x_caregiver_token)
+    rows = await family_tasks.list_tasks(db, row.family_id)
+    await db.commit()  # persists lazy expiry
+    return {"tasks": [family_tasks.to_public(r) for r in rows]}
+
+
+@router.post("/phone/tasks/{task_id}/answer")
+async def answer_task(
+    task_id: str,
+    body: AnswerIn,
+    install_id: Annotated[str, Depends(get_current_install_id)],
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    row = await household_by_install(db, install_id)
+    if row is None or not row.consent_family_status:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such task")
+    task = await family_tasks.answer_task(db, row, task_id, body.answer)
+    kind, key = family_tasks.ANSWER_EVENT[body.answer]
+    public = await record_server_event(
+        db, row, kind=kind, severity="info", summary_key=key, params={"skill_id": task.skill_id}
+    )
+    await db.commit()
+    publish(row.family_id, public)
+    return family_tasks.to_public(task)

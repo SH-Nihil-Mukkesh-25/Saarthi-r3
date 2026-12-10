@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../companion/companion_bridge.dart';
+import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
+import '../../companion/family/family_task_flow.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
@@ -42,16 +44,59 @@ class AppShellState extends State<AppShell> {
   int _refresh = 0;
 
   FamilyPoller? _familyPoller;
+  late final FamilyLinkApi _familyApi = SaarthiBackendApi.shared.familyLink();
+
+  /// Accepted family lessons waiting for a verified finish: task id → (skill id, accepted at).
+  final Map<String, (String, DateTime)> _awaitingDone = {};
 
   @override
   void initState() {
     super.initState();
     if (widget.familyPolling) {
       _familyPoller = FamilyPoller(
-        api: SaarthiBackendApi.shared.familyLink(),
+        api: _familyApi,
         say: _sayLine,
         onConnected: (name, _) => CompanionBridge.setFamilyLink(name: name),
+        onTaskOffer: _offerFamilyTask,
+        afterTick: _checkAwaitingDone,
       )..start();
+    }
+  }
+
+  Future<void> _offerFamilyTask(FamilyTaskOffer offer) async {
+    if (!mounted) return;
+    final lang = appLanguage.value;
+    DateTime? acceptedAt;
+    final flow = FamilyTaskFlow(
+      answer: (id, a) {
+        if (a == 'accepted') acceptedAt = DateTime.now();
+        return _familyApi.answerTask(id, a);
+      },
+      askYesNo: (key, vars) async {
+        final line = await CompanionBridge.getLine(key, lang.code, vars) ?? vars['skill'] ?? '';
+        if (!mounted) return false;
+        return askFamilyTaskDialog(context, line, () => SaarthiBridge.speak(line, lang.code));
+      },
+      runGuide: (task) => _openChat(task.promptFor(lang), task: task),
+      verifiedSince: _verifiedSince,
+      say: (key, vars) async => _sayLine(key, vars),
+    );
+    final result = await flow.handle(offer, lang);
+    if (result == FamilyTaskResult.startedUnverified && acceptedAt != null) {
+      _awaitingDone[offer.taskId] = (offer.skillId, acceptedAt!);
+    }
+  }
+
+  static Future<bool> _verifiedSince(String skillId, DateTime since) async =>
+      FamilyTaskFlow.hasVerified(await SaarthiBridge.getTaskOutcomes(), skillId, since);
+
+  /// A guide can finish after the chat screen closed; report done once the log shows it.
+  Future<void> _checkAwaitingDone() async {
+    for (final entry in _awaitingDone.entries.toList()) {
+      final (skillId, since) = entry.value;
+      if (await _verifiedSince(skillId, since) && await _familyApi.answerTask(entry.key, 'done')) {
+        _awaitingDone.remove(entry.key);
+      }
     }
   }
 
