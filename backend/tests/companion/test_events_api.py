@@ -182,3 +182,57 @@ def test_broker_and_sse_frames_deliver_event_and_heartbeat() -> None:
     assert frames[2].startswith("event: companion\ndata: ")
     payload = json.loads(frames[2].split("data: ", 1)[1])
     assert payload == {"id": "e1", "kind": "scam_high"}
+
+
+# ---- medicine and red-flag events (Phase 5/6) ------------------------------------------------
+
+
+@pytest.mark.parametrize("value", ["08:00", "23:59", "00:00"])
+def test_dose_time_param_accepts_hhmm(value: str) -> None:
+    ev = CompanionEvent.model_validate(
+        _event(
+            kind="missed_dose",
+            severity="high",
+            summary_key="med.dose.missed",
+            params={"dose_time": value},
+        )
+    )
+    assert ev.params["dose_time"] == value
+
+
+@pytest.mark.parametrize("value", ["8:00", "24:00", "08:60", "08:00 BP", 800, "", None])
+def test_dose_time_param_rejects_anything_else(value: Any) -> None:
+    with pytest.raises(ValidationError):
+        CompanionEvent.model_validate(
+            _event(
+                kind="missed_dose",
+                severity="high",
+                summary_key="med.dose.missed",
+                params={"dose_time": value},
+            )
+        )
+
+
+def test_red_flag_and_dose_events_are_stored_once_on_a_live_household() -> None:
+    # The phone gates red_flag on emergency_sharing, not share_with_family; the server
+    # must keep it while the household is paired.
+    with TestClient(app) as client:
+        headers = _register(client)
+        fam, cg = _pair(client, headers)
+        red = _event(kind="red_flag", severity="high", summary_key="redflag.raised", params={})
+        dose = _event(
+            kind="missed_dose",
+            severity="high",
+            summary_key="med.dose.missed",
+            params={"dose_time": "08:00", "label": "small white tablet"},
+        )
+        for ev in (red, dose):
+            first = client.post(f"/v1/family/{fam}/events", headers=headers, json=ev)
+            assert first.status_code == 201, first.text
+            assert first.json()["stored"] is True
+            again = client.post(f"/v1/family/{fam}/events", headers=headers, json=ev)
+            assert again.status_code == 201
+            assert again.json()["stored"] is False
+        history = client.get(f"/v1/family/{fam}/events", headers=cg).json()["events"]
+        kinds = sorted(e["kind"] for e in history)
+        assert kinds == ["missed_dose", "red_flag"]

@@ -1,7 +1,8 @@
 """CompanionEvent: the only shape the family ever sees, plus an in-process live broker.
 
-params may hold only enum values, counts, ids and short family-entered labels. Any free-text key
-or any value that looks like an OTP, PIN, Aadhaar, PAN, card or account number is rejected.
+params may hold only enum values, counts, ids, HH:MM dose times and short family-entered labels.
+Any free-text key or any value that looks like an OTP, PIN, Aadhaar, PAN, card or account
+number is rejected.
 """
 
 from __future__ import annotations
@@ -54,6 +55,8 @@ _ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 # Curriculum skill ids are dotted ("wa.video_call").
 _SKILL_ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,2}$")
 _SUMMARY_KEY_RE = re.compile(r"^[a-z][a-z_]*(\.[a-z][a-z_]*){1,4}$")
+# Local dose time, 24-hour HH:MM. No date, no medicine detail.
+_DOSE_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _LABEL_MAX = 40
 _COUNT_MAX = 10_000
 
@@ -88,6 +91,11 @@ def _check_label(value: Any) -> None:
         raise ValueError("label looks like a sensitive number")
 
 
+def _check_dose_time(value: Any) -> None:
+    if not isinstance(value, str) or not _DOSE_TIME_RE.match(value):
+        raise ValueError("dose_time must be HH:MM")
+
+
 def _check_bool(value: Any) -> None:
     if not isinstance(value, bool):
         raise ValueError("must be a boolean")
@@ -102,6 +110,7 @@ _PARAM_CHECKS: dict[str, Any] = {
     "source": _check_enum(SOURCES),
     "consent_key": _check_enum(CONSENT_KEYS),
     "consent_on": _check_bool,
+    "dose_time": _check_dose_time,
 }
 
 
