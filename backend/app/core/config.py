@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     sarvam_tts_speaker_en: str = "roopa_en_conversational"
     sarvam_tts_speaker_ta: str = "kavitha"
     sarvam_tts_speaker_hi: str = "roopa_hi_conversational"
+    # A09 son voice: bulbul:v3 male speakers, picked from Sarvam's list, not yet by ear.
+    sarvam_tts_son_model: str = "bulbul:v3"
+    sarvam_tts_speaker_en_son: str = "aditya"
+    sarvam_tts_speaker_ta_son: str = "vijay"
+    sarvam_tts_speaker_hi_son: str = "aditya"
     elevenlabs_base_url: str = "https://api.elevenlabs.io"
     elevenlabs_tts_model: str = "eleven_multilingual_v2"
     elevenlabs_tts_fallback_model: str = "eleven_flash_v2_5"
@@ -50,6 +55,8 @@ class Settings(BaseSettings):
     elevenlabs_voice_en: str = "Xb7hH8MSUJpSbSDYk0k2"
     elevenlabs_voice_ta: str = "Xb7hH8MSUJpSbSDYk0k2"
     elevenlabs_voice_hi: str = "Xb7hH8MSUJpSbSDYk0k2"
+    # A09 son voice (ElevenLabs premade "George").
+    elevenlabs_voice_son: str = "JBFqnCBsd6RMkjVDRZzb"
     # Speech-to-text (Sarvam primary, ElevenLabs fallback)
     stt_provider_order: str = "sarvam,elevenlabs"
     stt_timeout_seconds: float = 15.0

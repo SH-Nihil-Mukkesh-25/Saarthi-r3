@@ -20,6 +20,12 @@ from app.core.config import Settings, get_settings
 from app.core.latency import record_stage_latency
 from app.core.logging import get_logger
 from app.integrations.voice.cache import TtsDiskCache, clip_key
+from app.integrations.voice.persona import (
+    DEFAULT_VOICE,
+    Voice,
+    match_self_gender_hi,
+    voice_or_default,
+)
 from app.integrations.voice.providers import (
     ElevenTts,
     NoCache,
@@ -140,8 +146,11 @@ class TtsService:
         *,
         cdn_base: str,
         default_rate: float,
+        voices: dict[str, list[TtsProvider]] | None = None,
     ) -> None:
         self._providers = providers
+        # A09: providers per non-default voice ("son"). The default voice uses `providers`.
+        self._voices = {k: v for k, v in (voices or {}).items() if v}
         self._cache = cache
         self._cdn_base = cdn_base.rstrip("/")
         self._default_rate = default_rate
@@ -151,10 +160,22 @@ class TtsService:
     def configured(self) -> bool:
         return bool(self._providers)
 
-    def _prepare(self, text: str, language: str, rate: float | None) -> _Prepared:
+    def _voice(self, voice: str | None) -> Voice:
+        """The voice that will really speak: an unconfigured son voice falls back to daughter."""
+        chosen = voice_or_default(voice)
+        return chosen if chosen == DEFAULT_VOICE or chosen in self._voices else DEFAULT_VOICE
+
+    def _providers_for(self, voice: Voice) -> list[TtsProvider]:
+        return self._voices.get(voice, self._providers)
+
+    def _prepare(
+        self, text: str, language: str, rate: float | None, voice: Voice = DEFAULT_VOICE
+    ) -> _Prepared:
         lang = reconcile_tts_language(text, language)
         locale = locale_for(lang)
         spoken = normalize_for_tts(text.strip(), locale)
+        if locale == "hi-IN":
+            spoken = match_self_gender_hi(spoken, voice)
         chosen_rate = round(rate if rate is not None else self._default_rate, 2)
         return _Prepared(lang, locale, spoken, tone_for(spoken), chosen_rate)
 
@@ -169,12 +190,16 @@ class TtsService:
             prep.spoken,
         )
 
-    def key_for(self, text: str, language: str, rate: float | None = None) -> str:
+    def key_for(
+        self, text: str, language: str, rate: float | None = None, *, voice: str | None = None
+    ) -> str:
         """Key of the clip the primary provider would produce (used for precomputed step URLs)."""
-        prep = self._prepare(text, language, rate)
-        if not self._providers:
+        spoken_by = self._voice(voice)
+        prep = self._prepare(text, language, rate, spoken_by)
+        providers = self._providers_for(spoken_by)
+        if not providers:
             return clip_key("unconfigured", prep.locale, str(prep.rate), prep.spoken)
-        return self._key(self._providers[0], prep)
+        return self._key(providers[0], prep)
 
     def audio_url(self, key: str) -> str:
         return f"{self._cdn_base}/{key}.pcm"
@@ -182,21 +207,31 @@ class TtsService:
     async def cached_clip(self, key: str) -> bytes | None:
         return await self._cache.get(key)
 
-    async def is_cached(self, text: str, language: str, rate: float | None = None) -> bool:
+    async def is_cached(
+        self, text: str, language: str, rate: float | None = None, *, voice: str | None = None
+    ) -> bool:
         """True when the first provider's clip for this line is already on disk (costs nothing)."""
-        if not self._providers:
+        if not self._providers_for(self._voice(voice)):
             return False
-        return await self._cache.get(self.key_for(text, language, rate)) is not None
+        return await self._cache.get(self.key_for(text, language, rate, voice=voice)) is not None
 
     async def stream(
-        self, text: str, language: str, rate: float | None = None, meta: TtsMeta | None = None
+        self,
+        text: str,
+        language: str,
+        rate: float | None = None,
+        meta: TtsMeta | None = None,
+        *,
+        voice: str | None = None,
     ) -> AsyncIterator[bytes]:
         meta = meta if meta is not None else TtsMeta()
-        prep = self._prepare(text, language, rate)
-        if not self._providers:
+        spoken_by = self._voice(voice)
+        prep = self._prepare(text, language, rate, spoken_by)
+        providers = self._providers_for(spoken_by)
+        if not providers:
             raise TtsUnavailableError("no TTS provider configured")
         errors: list[str] = []
-        for provider in self._providers:
+        for provider in providers:
             key = self._key(provider, prep)
             cached = await self._cache.get(key)
             if cached is not None:
@@ -262,10 +297,14 @@ class TtsService:
             async for chunk in provider.stream(clause, prep.locale, prep.rate, tone):
                 yield chunk
 
-    async def synthesize(self, text: str, language: str, rate: float | None = None) -> TtsClip:
+    async def synthesize(
+        self, text: str, language: str, rate: float | None = None, *, voice: str | None = None
+    ) -> TtsClip:
         meta = TtsMeta()
-        pcm = b"".join([chunk async for chunk in self.stream(text, language, rate, meta)])
-        prep = self._prepare(text, language, rate)
+        pcm = b"".join(
+            [chunk async for chunk in self.stream(text, language, rate, meta, voice=voice)]
+        )
+        prep = self._prepare(text, language, rate, self._voice(voice))
         return TtsClip(meta.key, meta.provider, pcm, meta.cached, prep.language, prep.rate)
 
     def schedule_warm(
@@ -296,23 +335,51 @@ class TtsService:
                 log.warning("tts_warm_failed", error=type(exc).__name__)
 
 
-def _build_providers(settings: Settings, client: httpx.AsyncClient) -> list[TtsProvider]:
+def _sarvam_voice(settings: Settings, voice: Voice) -> tuple[str, dict[str, str], dict[str, str]]:
+    """(model, per-locale models, per-locale speakers) for a voice."""
+    if voice == "son":
+        speakers = {
+            "en-IN": settings.sarvam_tts_speaker_en_son,
+            "ta-IN": settings.sarvam_tts_speaker_ta_son,
+            "hi-IN": settings.sarvam_tts_speaker_hi_son,
+        }
+        return settings.sarvam_tts_son_model, {}, speakers
+    models = {
+        "en-IN": settings.sarvam_tts_model_en,
+        "ta-IN": settings.sarvam_tts_model_ta,
+        "hi-IN": settings.sarvam_tts_model_hi,
+    }
+    speakers = {
+        "en-IN": settings.sarvam_tts_speaker_en,
+        "ta-IN": settings.sarvam_tts_speaker_ta,
+        "hi-IN": settings.sarvam_tts_speaker_hi,
+    }
+    return settings.sarvam_tts_model, models, speakers
+
+
+def _eleven_voices(settings: Settings, voice: Voice) -> dict[str, str]:
+    if voice == "son":
+        son = settings.elevenlabs_voice_son
+        return {"en-IN": son, "ta-IN": son, "hi-IN": son}
+    return {
+        "en-IN": settings.elevenlabs_voice_en,
+        "ta-IN": settings.elevenlabs_voice_ta,
+        "hi-IN": settings.elevenlabs_voice_hi,
+    }
+
+
+def _build_providers(
+    settings: Settings, client: httpx.AsyncClient, voice: Voice = DEFAULT_VOICE
+) -> list[TtsProvider]:
     available: dict[str, TtsProvider] = {}
     if settings.sarvam_api_key:
+        model, models, speakers = _sarvam_voice(settings, voice)
         available["sarvam"] = SarvamTts(
             client,
             api_key=settings.sarvam_api_key,
-            model=settings.sarvam_tts_model,
-            models={
-                "en-IN": settings.sarvam_tts_model_en,
-                "ta-IN": settings.sarvam_tts_model_ta,
-                "hi-IN": settings.sarvam_tts_model_hi,
-            },
-            speakers={
-                "en-IN": settings.sarvam_tts_speaker_en,
-                "ta-IN": settings.sarvam_tts_speaker_ta,
-                "hi-IN": settings.sarvam_tts_speaker_hi,
-            },
+            model=model,
+            models=models,
+            speakers=speakers,
             base_url=settings.sarvam_base_url,
         )
     if settings.elevenlabs_api_key:
@@ -321,11 +388,7 @@ def _build_providers(settings: Settings, client: httpx.AsyncClient) -> list[TtsP
             api_key=settings.elevenlabs_api_key,
             model=settings.elevenlabs_tts_model,
             fallback_model=settings.elevenlabs_tts_fallback_model,
-            voices={
-                "en-IN": settings.elevenlabs_voice_en,
-                "ta-IN": settings.elevenlabs_voice_ta,
-                "hi-IN": settings.elevenlabs_voice_hi,
-            },
+            voices=_eleven_voices(settings, voice),
             base_url=settings.elevenlabs_base_url,
             first_byte_s=settings.elevenlabs_v3_first_byte_s,
         )
@@ -363,5 +426,6 @@ def get_tts_service() -> TtsService:
             TtsDiskCache(Path(settings.tts_cache_dir), settings.tts_cache_max_mb * 1024 * 1024),
             cdn_base=settings.tts_cdn_base_url,
             default_rate=settings.tts_speech_rate,
+            voices={"son": _build_providers(settings, client, "son")},
         )
     return _default_tts_service

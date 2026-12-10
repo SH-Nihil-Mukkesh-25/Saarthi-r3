@@ -79,6 +79,7 @@ class SaarthiBridge {
     required double speechRate,
     bool orbAlwaysAvailable = false,
     bool naturalVoice = true,
+    String voice = 'daughter',
   }) async {
     try {
       await _channel.invokeMethod<bool>('applySettings', {
@@ -86,6 +87,7 @@ class SaarthiBridge {
         'speechRate': speechRate,
         'orbAlwaysAvailable': orbAlwaysAvailable,
         'naturalVoice': naturalVoice,
+        'voice': voice,
       });
     } catch (_) {}
   }

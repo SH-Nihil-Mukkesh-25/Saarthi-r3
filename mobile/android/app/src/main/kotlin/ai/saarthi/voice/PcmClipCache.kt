@@ -34,7 +34,10 @@ class PcmClipCache(private val maxBytes: Int = DEFAULT_MAX_BYTES) {
         /** About 4 minutes of speech at 32 KB/s. */
         const val DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 
-        fun key(text: String, language: String, rate: Float): String =
-            "$language|${"%.2f".format(java.util.Locale.ROOT, rate)}|${text.trim()}"
+        /** A09: the son voice gets its own keys; the daughter voice keeps the keys it had before. */
+        fun key(text: String, language: String, rate: Float, voice: String = NeuralVoicePlayer.DEFAULT_VOICE): String {
+            val base = "$language|${"%.2f".format(java.util.Locale.ROOT, rate)}|${text.trim()}"
+            return if (voice == NeuralVoicePlayer.DEFAULT_VOICE) base else "$voice|$base"
+        }
     }
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import (
     APIRouter,
@@ -44,6 +44,8 @@ class TtsSynthesizeRequest(BaseModel):
     text: str = Field(min_length=1, max_length=300)
     language: str = "en"
     speech_rate: float | None = Field(default=None, ge=0.5, le=1.5)
+    # A09: the elder's choice. Old phones send nothing and keep the daughter voice.
+    voice: Literal["daughter", "son"] = "daughter"
 
 
 class TtsSynthesizeResponse(BaseModel):
@@ -73,7 +75,9 @@ async def synthesize_tts(
     service = get_tts_service()
     await _charge_uncached(db, install_id, body)
     try:
-        clip = await service.synthesize(body.text, body.language, body.speech_rate)
+        clip = await service.synthesize(
+            body.text, body.language, body.speech_rate, voice=body.voice
+        )
     except (TtsUnavailableError, TtsProviderError) as exc:
         log.error("tts_synthesis_failed", error_type=type(exc).__name__)
         raise upstream_unavailable("TTS synthesis failed") from exc
@@ -87,11 +91,13 @@ async def synthesize_tts(
     )
 
 
-async def _pcm_response(text: str, language: str, rate: float | None) -> StreamingResponse:
+async def _pcm_response(
+    text: str, language: str, rate: float | None, voice: str | None = None
+) -> StreamingResponse:
     """Stream raw 16 kHz mono s16le. The first chunk is pulled before responding so a total
     provider failure is a 503, not a 200 with an empty body."""
     meta = TtsMeta()
-    audio = get_tts_service().stream(text, language, rate, meta)
+    audio = get_tts_service().stream(text, language, rate, meta, voice=voice)
     try:
         first = await anext(audio)
     except StopAsyncIteration:
@@ -127,12 +133,14 @@ async def stream_tts(
 ) -> StreamingResponse:
     """Neural TTS as streamed PCM: playback can start on the first chunk (~200 ms from Sarvam)."""
     await _charge_uncached(db, install_id, body)
-    return await _pcm_response(body.text, body.language, body.speech_rate)
+    return await _pcm_response(body.text, body.language, body.speech_rate, body.voice)
 
 
 async def _charge_uncached(db: AsyncSession, install_id: str, body: TtsSynthesizeRequest) -> None:
     """Count characters against the daily cap unless the clip is already cached (free)."""
-    if not await get_tts_service().is_cached(body.text, body.language, body.speech_rate):
+    if not await get_tts_service().is_cached(
+        body.text, body.language, body.speech_rate, voice=body.voice
+    ):
         await charge_tts(db, install_id, len(body.text))
 
 

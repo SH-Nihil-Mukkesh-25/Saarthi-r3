@@ -315,6 +315,28 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 value: _settings.naturalVoice,
                 onChanged: (v) => _update(_settings.copyWith(naturalVoice: v)),
               ),
+              ListTile(
+                key: const Key('settings_voice'),
+                leading: Icon(Icons.face_outlined, color: p.inkMuted),
+                title: Text(pickLang(lang, en: "Saarthi's voice", ta: 'சாரதியின் குரல்', hi: 'सारथी की आवाज़')),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'daughter',
+                        label: Text(pickLang(lang, en: 'Daughter', ta: 'மகள்', hi: 'बेटी')),
+                      ),
+                      ButtonSegment(
+                        value: 'son',
+                        label: Text(pickLang(lang, en: 'Son', ta: 'மகன்', hi: 'बेटा')),
+                      ),
+                    ],
+                    selected: {_settings.voice},
+                    onSelectionChanged: (v) => _update(_settings.copyWith(voice: v.first)),
+                  ),
+                ),
+              ),
               SwitchListTile(
                 key: const Key('settings_orb_always'),
                 secondary: Icon(Icons.bubble_chart_outlined, color: p.inkMuted),

@@ -121,6 +121,32 @@ class NeuralVoicePlayerTest {
     }
 
     @Test
+    fun voiceIsSentAndCachedSeparately() {
+        val seen = mutableListOf<Request>()
+        val cache = PcmClipCache()
+        val player = NeuralVoicePlayer(
+            cache = cache,
+            client = client { req -> seen += req; pcmResponse(req, ByteArray(8) { 3 }) },
+            endpoint = { endpoint },
+            sinkFactory = { RecordingSink() },
+        )
+        val events = Events()
+
+        assertTrue(player.play("Hello", "en", 1f, events, voice = "son"))
+        events.await()
+
+        val body = JSONObject(Buffer().also { seen.single().body!!.writeTo(it) }.readUtf8())
+        assertEquals("son", body.getString("voice"))
+        assertNotNull(cache.get(PcmClipCache.key("Hello", "en", 1f, "son")))
+        assertNull(cache.get(PcmClipCache.key("Hello", "en", 1f)))
+    }
+
+    @Test
+    fun daughterVoiceKeepsTheOldCacheKey() {
+        assertEquals(PcmClipCache.key("Hi", "en", 1f), PcmClipCache.key("Hi", "en", 1f, "daughter"))
+    }
+
+    @Test
     fun cachedClipPlaysWithoutNetworkOrBackend() {
         val cache = PcmClipCache().apply { put(PcmClipCache.key("Hi", "en", 1f), ByteArray(4) { 7 }) }
         val sink = RecordingSink()

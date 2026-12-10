@@ -23,6 +23,7 @@ object NativeSettings {
     private const val KEY_ORB = "orb_always_available"
     private const val KEY_NATURAL_VOICE = "natural_voice"
     private const val KEY_OCR_WIFI_ONLY = "ocr_wifi_only"
+    private const val KEY_VOICE = "voice"
 
     fun clampRate(rate: Float): Float = if (rate.isNaN()) DEFAULT_RATE else rate.coerceIn(MIN_RATE, MAX_RATE)
 
@@ -41,6 +42,16 @@ object NativeSettings {
     fun saveNaturalVoice(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_NATURAL_VOICE, on).apply()
     }
+
+    /** A09: "daughter" or "son"; anything else is saved as the default. */
+    fun saveVoice(context: Context, voice: String) {
+        val v = if (voice in ai.saarthi.voice.NeuralVoicePlayer.VOICES) voice else ai.saarthi.voice.NeuralVoicePlayer.DEFAULT_VOICE
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_VOICE, v).apply()
+    }
+
+    fun voice(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_VOICE, null) ?: ai.saarthi.voice.NeuralVoicePlayer.DEFAULT_VOICE
 
     fun naturalVoice(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NATURAL_VOICE, DEFAULT_NATURAL_VOICE)

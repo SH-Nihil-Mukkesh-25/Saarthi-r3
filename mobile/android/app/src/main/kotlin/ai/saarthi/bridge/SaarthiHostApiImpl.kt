@@ -307,6 +307,10 @@ class SaarthiHostApiImpl(
                         call.argument<Boolean>("naturalVoice")
                             ?: ai.saarthi.settings.NativeSettings.DEFAULT_NATURAL_VOICE,
                     )
+                    ai.saarthi.settings.NativeSettings.saveVoice(
+                        context,
+                        call.argument<String>("voice") ?: ai.saarthi.voice.NeuralVoicePlayer.DEFAULT_VOICE,
+                    )
                     SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
                     if (!smartSight) {
                         val store = ai.saarthi.perception.ocr.OcrModelStore.create(

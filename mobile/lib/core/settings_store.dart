@@ -14,6 +14,7 @@ class SaarthiSettings {
     this.shareContactNames = false,
     this.orbAlwaysAvailable = false,
     this.naturalVoice = true,
+    this.voice = defaultVoice,
   });
 
   /// Spoken guidance speed (0.6–1.2).
@@ -36,6 +37,12 @@ class SaarthiSettings {
   /// Natural voice (Sarvam / ElevenLabs) when online. Off, or offline: the phone's own voice.
   final bool naturalVoice;
 
+  /// A09: Saarthi speaks as a 'daughter' or a 'son'. Daughter is the voice shipped before.
+  final String voice;
+
+  static const defaultVoice = 'daughter';
+  static const voices = ['daughter', 'son'];
+
   static const minRate = 0.6, maxRate = 1.2;
 
   double get clampedRate => speechRate.clamp(minRate, maxRate).toDouble();
@@ -48,6 +55,7 @@ class SaarthiSettings {
     bool? shareContactNames,
     bool? orbAlwaysAvailable,
     bool? naturalVoice,
+    String? voice,
   }) =>
       SaarthiSettings(
         speechRate: speechRate ?? this.speechRate,
@@ -57,6 +65,7 @@ class SaarthiSettings {
         shareContactNames: shareContactNames ?? this.shareContactNames,
         orbAlwaysAvailable: orbAlwaysAvailable ?? this.orbAlwaysAvailable,
         naturalVoice: naturalVoice ?? this.naturalVoice,
+        voice: voice ?? this.voice,
       );
 }
 
@@ -68,6 +77,7 @@ class SettingsStore {
   static const _contacts = 'settings_share_contact_names';
   static const _orb = 'settings_orb_always_available';
   static const _naturalVoice = 'settings_natural_voice';
+  static const _voice = 'settings_voice';
 
   /// Latest settings for screens that react to them (e.g. the Smart sight indicator).
   static final ValueNotifier<SaarthiSettings> current = ValueNotifier(const SaarthiSettings());
@@ -84,6 +94,7 @@ class SettingsStore {
         shareContactNames: p.getBool(_contacts) ?? false,
         orbAlwaysAvailable: p.getBool(_orb) ?? false,
         naturalVoice: p.getBool(_naturalVoice) ?? s.naturalVoice,
+        voice: _knownVoice(p.getString(_voice)),
       );
     } catch (_) {
       // Storage unavailable (tests without mocks): defaults.
@@ -103,12 +114,17 @@ class SettingsStore {
       await p.setBool(_contacts, s.shareContactNames);
       await p.setBool(_orb, s.orbAlwaysAvailable);
       await p.setBool(_naturalVoice, s.naturalVoice);
+      await p.setString(_voice, _knownVoice(s.voice));
     } catch (_) {}
     await SaarthiBridge.applySettings(
       smartSight: s.smartSight,
       speechRate: s.clampedRate,
       orbAlwaysAvailable: s.orbAlwaysAvailable,
       naturalVoice: s.naturalVoice,
+      voice: _knownVoice(s.voice),
     );
   }
+
+  static String _knownVoice(String? v) =>
+      SaarthiSettings.voices.contains(v) ? v! : SaarthiSettings.defaultVoice;
 }

@@ -167,3 +167,32 @@ async def test_quick_replies_skip_llm(utterance: str, expected_cmd: str) -> None
     assert out["control_command"] == expected_cmd
     assert llm_mock.await_count == 0
     assert match_quick_reply("no, I meant Instagram") is None
+
+
+@pytest.mark.asyncio
+async def test_tts_stream_speaks_in_the_chosen_voice(tmp_path: Path) -> None:
+    """A09: `voice: son` streams from the son providers; an unknown voice is refused (400)."""
+    daughter, son = _FakeTtsProvider(b"DAUGHTER"), _FakeTtsProvider(b"SON")
+    set_tts_service(
+        TtsService(
+            [daughter],
+            TtsDiskCache(tmp_path, max_bytes=1_000_000),
+            cdn_base="http://test/v1/voice/tts",
+            default_rate=0.85,
+            voices={"son": [son]},
+        )
+    )
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            headers = await _auth(client)
+            url = "/v1/voice/tts/stream"
+            plain = await client.post(url, json={"text": "Tap", "language": "en"}, headers=headers)
+            assert plain.content == b"DAUGHTER"
+            body = {"text": "मैं बता रही हूँ", "language": "hi", "voice": "son"}
+            male = await client.post(url, json=body, headers=headers)
+            assert male.content == b"SON"
+            assert son.calls[0]["text"] == "मैं बता रहा हूँ"
+            body["voice"] = "uncle"
+            assert (await client.post(url, json=body, headers=headers)).status_code == 400
+    finally:
+        set_tts_service(None)

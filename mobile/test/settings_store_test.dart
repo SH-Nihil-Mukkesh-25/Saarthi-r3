@@ -38,6 +38,19 @@ void main() {
     expect((apply.arguments as Map)['naturalVoice'], isFalse);
   });
 
+  test('A09: voice defaults to daughter, is saved and sent to the phone', () async {
+    expect((await SettingsStore.load()).voice, 'daughter');
+    await SettingsStore.save(const SaarthiSettings(voice: 'son'));
+    expect((await SettingsStore.load()).voice, 'son');
+    final apply = calls.where((c) => c.method == 'applySettings').last;
+    expect((apply.arguments as Map)['voice'], 'son');
+  });
+
+  test('A09: an unknown stored voice reads back as daughter', () async {
+    SharedPreferences.setMockInitialValues({'settings_voice': 'uncle'});
+    expect((await SettingsStore.load()).voice, 'daughter');
+  });
+
   test('orb setting is saved and sent to the phone (U17c)', () async {
     await SettingsStore.save(const SaarthiSettings(orbAlwaysAvailable: true));
     expect((await SettingsStore.load()).orbAlwaysAvailable, isTrue);

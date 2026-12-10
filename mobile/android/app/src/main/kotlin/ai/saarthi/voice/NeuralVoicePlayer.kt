@@ -65,17 +65,24 @@ class NeuralVoicePlayer(
      * Start speaking [text]. Returns false (nothing started) when neural voice cannot be tried at all,
      * e.g. no backend yet or the line is too long; the caller then uses the phone voice directly.
      */
-    fun play(text: String, language: String, rate: Float, listener: Listener): Boolean {
+    fun play(
+        text: String,
+        language: String,
+        rate: Float,
+        listener: Listener,
+        voice: String = DEFAULT_VOICE,
+    ): Boolean {
         val clean = text.trim()
         if (clean.isEmpty() || clean.length > MAX_TEXT_CHARS) return false
-        val key = PcmClipCache.key(clean, language, rate)
+        val spokenBy = if (voice in VOICES) voice else DEFAULT_VOICE
+        val key = PcmClipCache.key(clean, language, rate, spokenBy)
         val cached = cache.get(key)
         val target = endpoint()
         if (cached == null && target == null) return false
         val gen = cancelCurrent()
         worker.execute {
             if (cached != null) playCached(gen, cached, listener)
-            else streamLine(gen, target!!, clean, language, rate, key, listener)
+            else streamLine(gen, target!!, Line(clean, language, rate, spokenBy), key, listener)
         }
         return true
     }
@@ -115,16 +122,17 @@ class NeuralVoicePlayer(
         finishLine(gen, sink, listener)
     }
 
+    /** One line to speak, as the backend needs it. */
+    private data class Line(val text: String, val language: String, val rate: Float, val voice: String)
+
     private fun streamLine(
         gen: Int,
         target: Endpoint,
-        text: String,
-        language: String,
-        rate: Float,
+        line: Line,
         key: String,
         listener: Listener,
     ) {
-        val call = client.newCall(buildRequest(target, text, language, rate))
+        val call = client.newCall(buildRequest(target, line))
         activeCall = call
         // PENDING -> PLAYING (first audio) or PENDING -> GAVE_UP (timeout / error): exactly one wins.
         val state = AtomicInteger(PENDING)
@@ -202,11 +210,12 @@ class NeuralVoicePlayer(
         }
     }
 
-    private fun buildRequest(target: Endpoint, text: String, language: String, rate: Float): Request {
+    private fun buildRequest(target: Endpoint, line: Line): Request {
         val body = JSONObject()
-            .put("text", text)
-            .put("language", language)
-            .put("speech_rate", rate.toDouble().coerceIn(0.5, 1.5))
+            .put("text", line.text)
+            .put("language", line.language)
+            .put("speech_rate", line.rate.toDouble().coerceIn(0.5, 1.5))
+            .put("voice", line.voice)
             .toString()
             .toRequestBody(JSON)
         return Request.Builder()
@@ -279,6 +288,9 @@ class NeuralVoicePlayer(
         const val SAMPLE_RATE = 16_000
         const val FIRST_BYTE_TIMEOUT_MS = 1_200L
         const val MAX_TEXT_CHARS = 300
+        /** A09: Saarthi's voice, the elder's choice in Settings. Daughter is the voice shipped before. */
+        const val DEFAULT_VOICE = "daughter"
+        val VOICES = setOf("daughter", "son")
         private const val READ_CHUNK = 4096
         private const val PENDING = 0
         private const val PLAYING = 1

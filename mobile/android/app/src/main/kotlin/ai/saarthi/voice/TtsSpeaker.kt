@@ -101,7 +101,8 @@ class TtsSpeaker(
     /** True when the natural voice took the line (it may still hand it back via onFallback). */
     private fun speakNeural(text: String, locale: Locale): Boolean {
         val language = NeuralVoicePlayer.languageFor(IndianLanguageScript.safeTtsLocale(text, locale))
-        return neural.play(text, language, speechRate, object : NeuralVoicePlayer.Listener {
+        val voice = ai.saarthi.settings.NativeSettings.voice(context)
+        return neural.play(text, language, speechRate, voice = voice, listener = object : NeuralVoicePlayer.Listener {
             override fun onStart() {
                 requestDuckFocus()
                 onSpeakingStateChanged?.invoke(true)
