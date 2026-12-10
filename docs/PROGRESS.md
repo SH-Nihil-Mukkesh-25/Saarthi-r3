@@ -1769,3 +1769,52 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - Evidence phone changed to the Redmi Note 9 Pro Max (Android 12, MIUI 13) by owner decision; Samsung alarm behaviour stays NOT MEASURED.
 - Baseline at `ec9ab68`: J1-en COMPLETE, J2-en FAIL at step 3/5 (Add alarm sheet title boxed, no advance), J3-en FAIL at step 1/1 (device shortcut boxes the Settings page title). One J1 run voided by a hardware touch. Details: [docs/evals/device_runs/companion_2026-12-10/baseline_j123_redmi.md](evals/device_runs/companion_2026-12-10/baseline_j123_redmi.md).
 - Touch guard: pty `getevent` on `fts_ts` plus the `/proc/interrupts` count before and after each run.
+
+## Companion 04/05/06 Phases 4–6: medicine reminders, events, answers and red flags (code DONE-UNVERIFIED on device)
+
+- Branch `companion-layer`, not pushed. 17 commits, `007f41f`..`93dfbc4`. Contracts: [docs/contracts.md](contracts.md) sections 7–9.
+- The J1/J2/J3 baseline and its recordings are unchanged. No journey was re-run or fixed in this work. No device testing was done.
+- **Reminder engine** (`ai.saarthi.companion.med`, pure Kotlin):
+  - state machine FIRED, ESCALATING, SNOOZED, then TAKEN, MISSED or CLOSED; one dose per slot, so no double firing;
+  - configurable `MedTiming`: repeat every 10 min ×3, missed at T+40, snooze 15 min ×2;
+  - persisted in prefs `saarthi_med_state`; re-armed on app start, boot, package update, time change and timezone change;
+  - one AlarmManager wake (`alarm_clock`, `exact_idle`, or `inexact_idle` when exact alarms are refused);
+  - a call or guidance session in progress gives a quiet heads-up with no voice and no full screen;
+  - full-screen card with large Taken / Later, or a heads-up notification with the same actions;
+  - voice only through the existing TtsSpeaker.
+- **Events:**
+  - `dose_taken`, `dose_snoozed` and `missed_dose` (including `missed_unseen` after the phone was off) go through the existing CompanionEvent path;
+  - new param `dose_time` on both sides; `label` is sent only for family-entered reminders;
+  - deterministic ids plus a persistent outbox (retry with backoff, dedupe, purge on consent revoke, WorkManager flush);
+  - the dashboard shows template text only, and a "Today on the phone" dose list.
+- **Answers:** "which medicine now / next" and "what is it for" come from label, purpose and times through TemplateLines (EN/TA/HI). Every other medicine question gets a decline plus an offer to call the family. No LLM, and the backend never sees the message.
+- **Red flags:**
+  - detected on the phone before any backend call (`redflag_rules.json`, EN/TA/HI and code-mixed);
+  - confirmation dialog first, offering Ambulance 108, Call family, or No; then `ACTION_DIAL` pre-filled;
+  - the family gets `red_flag` only when `emergency_sharing` is ON;
+  - stop sharing turns `share_with_family` and `emergency_sharing` OFF.
+- **Settings:** the Dart medicine list now uses the native engine. Old Dart reminders migrate once (idempotent). The old `saarthi_consent_family_status` flag is deleted, not copied into ConsentStore: it never gated anything, and copying it would have turned sharing on without the disclosure.
+- **Demo build:** `demo` build type (initWith release).
+  - Fast timings and wake-mechanism switches live in `src/medDemo`, compiled only into debug and demo, and set over adb (DUMP).
+  - `verifyNoTeachModeInRelease` rejects the demo names in release; `verifyDemoBuild` rejects Teach/crawl names in demo. Both were proven to fail on a planted violation, then reverted.
+- **Manifest:** permissions SCHEDULE_EXACT_ALARM, USE_FULL_SCREEN_INTENT, RECEIVE_BOOT_COMPLETED, VIBRATE and WAKE_LOCK.
+  - `MedReminderActivity`, `MedAlarmReceiver` and `MedActionReceiver` are not exported.
+  - `MedSystemReceiver` is exported for protected system broadcasts only.
+  - No SMS, call-log, contacts, CALL_PHONE or notification-listener permission.
+- **Red-flag eval** (regression set written together with the rules, not an independent evaluation): 63 positive, 66 benign, FN 0, FP 2. The two false positives are "I fainted once ten years ago, now I am fine" and "I watched a show about heart attack awareness yesterday".
+- Tests: Android `:app:testDebugUnitTest` 726 tests, 0 failed, 1 skipped (baseline 637). Flutter 498 passed, 6 failed (the 6 baseline `settings` goldens; the baseline `chat_screen_test` failure now passes). pytest `--basetemp` 504 passed, 3 failed (baseline `b8a`, `b8b`, alembic). `check_guide_only.sh`, `check_secrets.sh`, `verifyNoTeachModeInRelease` and `verifyDemoBuild` green; `compileDemoKotlin` builds; merged release manifest has no demo entries.
+- **Deviations:**
+  - The outbox lives in `ai.saarthi.companion` (shared event infrastructure), not in the med package.
+  - Family-entered reminders (`medicine_from_family`) are not yet synced from the dashboard to the phone.
+  - Settings labels use the existing `pickLang` pattern, not TemplateLines.
+  - The Dart pre-check is a broad prefilter. If the native channel fails, the text goes to the backend, which has its own health refusal.
+- **Limits:**
+  - With the phone off, a missed dose is reported only when the phone wakes again (within 24 h). There is no server watchdog.
+  - All 30 TA and 30 HI medicine/red-flag template lines, the TA/HI red-flag phrases and the TA/HI dashboard dose lines are NEEDS NATIVE REVIEW.
+- **NOT MEASURED (no device):**
+  - MIUI and Samsung alarm delivery for each wake mechanism;
+  - full-screen intent on the lock screen;
+  - behaviour during a real call;
+  - TTS from a cold process;
+  - re-arm after a real reboot or time change;
+  - outbox delivery on a flaky network.

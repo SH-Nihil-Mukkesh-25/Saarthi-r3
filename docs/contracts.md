@@ -32,8 +32,9 @@ Branch `companion-layer`. These are the shapes the phone, backend and family pag
 | `source` | `sms, whatsapp, screen, share, call` |
 | `consent_key` | one of the six consent keys |
 | `consent_on` | bool |
+| `dose_time` | `HH:MM`, 24 h, `^([01]\d\|2[0-3]):[0-5]\d$` |
 
-Any other key is rejected. An event never carries message text, numbers, medicine names or free text.
+Any other key is rejected. An event never carries message text, numbers or free text. A medicine name appears only as `label` and only for a reminder the family typed themselves (source `family`); a reminder the senior added on the phone sends `dose_time` alone.
 
 ## 2. Event endpoints
 
@@ -44,6 +45,8 @@ Any other key is rejected. An event never carries message text, numbers, medicin
 | `GET /v1/family/{family_id}/stream` | `X-Caregiver-Token` | SSE. It opens with `: connected`, sends `: heartbeat` every 15 s, and sends `event: companion` / `data: <event json>`. |
 
 Revoking pairing deletes the household's `safety_events` rows.
+
+The server gate is the household's link (`consent_family_status`, cleared only by `/pair/revoke`), not a per-kind consent. Which kinds leave the phone is decided on the phone (section 8). So a `red_flag` sent with `share_with_family` OFF and `emergency_sharing` ON is stored while the household is linked.
 
 ## 3. Scam check (tier 2)
 
@@ -93,3 +96,72 @@ Consent keys: `scam_read_messages`, `share_with_family`, `emergency_sharing`, `c
 - **SCAM_HIGH:** scam text AND (an active call OR a remote-access app in the foreground) within 10 minutes, in either order.
 - **De-dup:** SHA-256 of the redacted text, kept in memory for 1 hour.
 - **Follow-ups:** `ACTION_DIAL` only, to the family number if linked and to `1930`.
+
+## 7. Medicine reminders (phone)
+
+Package `ai.saarthi.companion.med`. Pure Kotlin core; Android adapters are thin.
+
+- **Reminder:** `{id ^[a-z0-9_]{1,48}$, label <= 40 chars (no 4+ digit run, no PAN shape), purpose bp|sugar|thyroid|heart|pain|other|null, times ["HH:MM", 1..6], days 1..7 (ISO), source local|family, active}`.
+- **Dose id:** `reminderId@yyyy-MM-ddTHH:mm` (local slot). One dose per slot; a slot is never fired twice.
+- **States:** `FIRED`, `ESCALATING`, `SNOOZED` (open) and `TAKEN`, `MISSED`, `CLOSED` (closed). SCHEDULED is implicit: a slot with no dose yet.
+- **Timing (`MedTiming`, product defaults):** repeat every 10 min, 3 repeats, missed at T+40; snooze 15 min, at most 2 snoozes; look-back 24 h; closed doses kept 3 days.
+- **Phone off:** a slot that passed while the phone was off is reported as `missed_unseen` when the phone next wakes, within the 24 h look-back. There is no server watchdog, so a phone that stays off reports nothing.
+- **Wake:** one `AlarmManager` PendingIntent for the earliest due action. Mechanism `alarm_clock` (default), `exact_idle`, or `inexact_idle` (used when exact alarms are not allowed).
+- **Re-arm:** on app start, `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET` and `TIMEZONE_CHANGED`.
+- **Presentation:** a full-screen card (large Taken / Later) when allowed and no call or guidance session is active; otherwise a heads-up notification with the same two actions. During a call or guidance the quiet channel is used and nothing is spoken.
+- **Storage:** prefs `saarthi_med_state` (JSON v1). An unreadable entry is dropped; the rest load.
+- **Demo switches:** debug and demo builds only (`src/medDemo`). `adb shell am broadcast -a ai.saarthi.med.demo.SET -n ai.saarthi/ai.saarthi.companion.med.demo.MedDemoReceiver --es timing fast|default --es mechanism alarm_clock|exact_idle|inexact_idle`. `verifyNoTeachModeInRelease` fails the release build if any demo name appears in `src/main` or `src/release`.
+
+### Bridge methods (`saarthi/companion`)
+
+| Method | Args | Returns |
+|---|---|---|
+| `med.list` | none | `{reminders: [{id, label, purpose, times, days, source, active}], doses: [{reminderId, slot, time, state}]}` |
+| `med.upsert` | `{id?, label, purpose?, times: ["HH:MM"], days?, source?, active?}` | `{ok: true, id}` or `{ok: false, errors: [...]}` |
+| `med.remove` | `{id}` | `true` |
+| `med.migrate` | `{items: [{id, label, hhmm}]}` | count added. Idempotent: ids already present are skipped. |
+| `med.route` | `{text, lang}` | `{kind: red_flag\|answer\|decline\|none, text, ruleId, offerFamily, family}` |
+| `med.redFlagAction` | `{action: ambulance\|family\|no, lang}` | `{dialed, text}` |
+| `med.dialFamily` | none | `true` if the dialer opened with the linked family number |
+| `med.flush` | none | `true` (kicks the event outbox) |
+| `med.status` | none | `{wakeMechanism}` |
+
+Dialling is `ACTION_DIAL` only, to `108` or the linked family number. A number from Dart is never used.
+
+## 8. Medicine events and the outbox
+
+| Outcome | kind | severity | summary_key | params |
+|---|---|---|---|---|
+| Taken | `dose_taken` | info | `med.dose.taken` | `dose_time`, `label` (family source only) |
+| Later | `dose_snoozed` | info | `med.dose.snoozed` | same |
+| Missed | `missed_dose` | high | `med.dose.missed` | same |
+| Missed while the phone was off | `missed_dose` | high | `med.dose.missed_unseen` | same |
+| Red flag, senior chose ambulance or family | `red_flag` | high | `redflag.raised` | none |
+
+- **Gate on the phone:** `red_flag` leaves only when `emergency_sharing` is ON. Every other kind needs `share_with_family` ON. A family link is required for both.
+- **Stop sharing** (voice or Settings) sets both `share_with_family` and `emergency_sharing` OFF.
+- **Event id:** `UUID.nameUUIDFromBytes("med|<doseId>|<kind>|<n>")`, so a retry or a replay after process death cannot create a second row.
+- **Outbox** (prefs `saarthi_event_outbox`):
+  - de-duplicates by event id;
+  - retries with backoff 30 s × 2^n, capped at 30 min;
+  - drops items older than 7 days, and keeps at most 200;
+  - remembers the last 500 delivered ids.
+  - Turning a consent OFF purges the queued events that consent covered.
+  - A WorkManager job (`companion_event_outbox`, network required) flushes it.
+- **Send result:** 2xx (including 202) is delivered. 401, 408, 429, 5xx, an IO error, or a missing base URL or token is retried. Anything else, or a gate that is off, is dropped.
+
+## 9. Medicine questions and red flags (phone only)
+
+- `MedIntercept` runs in chat before the backend. A message it handles is never sent to the server.
+- **Order:**
+  1. red flag;
+  2. setup phrases ("add a reminder") pass through;
+  3. which medicine now / next;
+  4. what a medicine is for;
+  5. any other medicine question gets a decline plus an offer to call the family.
+- Answers come only from the reminder's label, purpose and times through TemplateLines keys `med.answer.*`, `med.decline*` and `redflag.*`. No LLM writes a word.
+- **Red-flag rules:** `assets/companion/redflag_rules.json`, covering chest pain, heart attack, breathing, stroke, unconscious, bleeding, seizure, poisoning, allergy, self harm and explicit emergency.
+  - Text is normalised first: lowercase, NFD, nukta removed, chandrabindu folded to anusvara, punctuation to spaces.
+  - Matching is word-start, with per-rule and global `unless` lists.
+- **On a hit:** a dialog asks first, offering Ambulance (108), Call family, or No. A yes opens the dialer pre-filled. Nothing is ever dialled automatically.
+- **Datasets:** `src/test/resources/redflag/positive.txt` and `benign.txt`. `RedFlagDetectorTest` reports false negatives and false positives separately to `build/redflag_eval/report.txt`.
