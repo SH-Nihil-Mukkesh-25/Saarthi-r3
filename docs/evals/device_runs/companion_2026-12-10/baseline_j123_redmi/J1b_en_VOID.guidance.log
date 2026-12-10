@@ -1,0 +1,18 @@
+--------- beginning of main
+12-10 20:19:50.101 11439 11439 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:19:51.336 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:19:51.366 11439 11439 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=advance step=2 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=TapTarget
+12-10 20:19:51.446 11439 11439 D SaarthiGuidanceV2: GUIDING->NOT_FOUND reason=target_missing step=2 top=[] click=NONE
+12-10 20:19:51.446 11439 11439 D SaarthiGuidanceV2: NOT_FOUND->ESCALATING reason=ladder:RESETTLE step=2 top=[] click=NONE
+12-10 20:19:51.869 11439 11439 D SaarthiGuidanceV2: ESCALATING->VERIFYING reason=settled step=2 top=[] click=NONE
+12-10 20:19:51.954 11439 11439 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=skip_ahead step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 20:19:52.125 11439 11439 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=3 top=[] click=NONE
+12-10 20:19:52.609 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=3 top=[] click=NONE
+12-10 20:19:52.646 11439 11439 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 20:20:26.067 11439 11439 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=3 top=[] click=NONE
+12-10 20:20:26.579 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=3 top=[] click=NONE
+12-10 20:20:26.619 11439 11439 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 20:20:26.765 11439 11439 D SaarthiGuidanceV2: GUIDING->SETTLING reason=event step=3 top=[] click=NONE
+12-10 20:20:27.295 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=3 top=[] click=NONE
+12-10 20:20:27.336 11439 11439 D SaarthiGuidanceV2: VERIFYING->GUIDING reason=still_here step=3 top=[(3, 1.0), (1, 0.6923077), (2, 0.23076923)] click=None
+12-10 20:20:27.463 11439 11439 D SaarthiGuidanceV2: GUIDING->ABORTED reason=user_stop step=3 top=[] click=NONE

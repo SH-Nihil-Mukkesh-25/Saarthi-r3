@@ -1,0 +1,15 @@
+--------- beginning of main
+12-10 20:16:37.956 11439 11439 D SaarthiGuidanceV2: RECOVER_BACK->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:16:38.243 11439 11439 D SaarthiGuidanceV2: VERIFYING->HOLD reason=hysteresis:RecoverBack step=1 top=[(1, 0.53846157), (2, 0.23076923), (3, 0.23076923)] click=None
+12-10 20:16:38.449 11439 11439 D SaarthiGuidanceV2: HOLD->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:16:39.052 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:16:39.323 11439 11439 D SaarthiGuidanceV2: VERIFYING->RECOVER_BACK reason=known_subscreen step=1 top=[(1, 0.53846157), (2, 0.23076923), (3, 0.23076923)] click=None
+12-10 20:16:40.475 11439 11439 D SaarthiGuidanceV2: RECOVER_BACK->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:16:40.760 11439 11439 D SaarthiGuidanceV2: VERIFYING->HOLD reason=hysteresis:RecoverBack step=1 top=[(1, 0.53846157), (2, 0.23076923), (3, 0.23076923)] click=None
+12-10 20:16:50.892 11439 11439 D SaarthiGuidanceV2: HOLD->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:16:51.299 11439 11439 D SaarthiGuidanceV2: SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:16:51.300 11439 11439 D SaarthiGuidanceV2: VERIFYING->HOLD reason=ambiguous step=1 top=[] click=None
+12-10 20:17:17.715 11439 11439 D SaarthiGuidanceV2: IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-10 20:17:17.715 11439 11439 D SaarthiGuidanceV2: LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-10 20:17:18.444 11439 11439 D SaarthiGuidanceV2: LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:17:18.444 11439 11439 D SaarthiGuidanceV2: VERIFYING->HOLD reason=ambiguous step=1 top=[] click=None

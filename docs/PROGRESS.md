@@ -1763,3 +1763,9 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
   - `check_guide_only.sh`, `check_secrets.sh`, `verifyNoTeachModeInRelease` green.
 - Device: no phone attached during Phase 0; device facts NOT MEASURED.
 - The Samsung J1 baseline is `docs/evals/device_runs/companion_2026-12-10.md` (FAIL at step 4/4); `j1_2026-12-10.md` is the Redmi.
+
+## Companion 04/05/06 Phase 1 step 1: J1/J2/J3 baseline on the Redmi (DONE)
+
+- Evidence phone changed to the Redmi Note 9 Pro Max (Android 12, MIUI 13) by owner decision; Samsung alarm behaviour stays NOT MEASURED.
+- Baseline at `ec9ab68`: J1-en COMPLETE, J2-en FAIL at step 3/5 (Add alarm sheet title boxed, no advance), J3-en FAIL at step 1/1 (device shortcut boxes the Settings page title). One J1 run voided by a hardware touch. Details: [docs/evals/device_runs/companion_2026-12-10/baseline_j123_redmi.md](evals/device_runs/companion_2026-12-10/baseline_j123_redmi.md).
+- Touch guard: pty `getevent` on `fts_ts` plus the `/proc/interrupts` count before and after each run.

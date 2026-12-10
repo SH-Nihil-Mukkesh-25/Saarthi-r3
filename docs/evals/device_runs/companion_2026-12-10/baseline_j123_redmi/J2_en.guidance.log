@@ -1,0 +1,36 @@
+--------- beginning of main
+12-10 20:24:47.701 D/SaarthiGuidanceV2(11439): IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-10 20:24:47.701 D/SaarthiGuidanceV2(11439): LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-10 20:24:48.412 D/SaarthiGuidanceV2(11439): LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:48.414 D/SaarthiGuidanceV2(11439): VERIFYING->HOLD reason=ambiguous step=1 top=[] click=None
+12-10 20:24:48.832 D/SaarthiGuidanceV2(11439): HOLD->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:48.833 D/SaarthiGuidanceV2(11439): VERIFYING->HOLD reason=ambiguous step=1 top=[] click=None
+12-10 20:24:49.544 D/SaarthiGuidanceV2(11439): HOLD->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:24:50.566 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:51.180 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:24:51.553 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:24:52.461 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:53.067 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:24:56.332 D/SaarthiGuidanceV2(11439): IDLE->LAUNCHING reason=start step=1 top=[] click=NONE
+12-10 20:24:56.332 D/SaarthiGuidanceV2(11439): LAUNCHING->LOCATING reason=start step=1 top=[] click=NONE
+12-10 20:24:57.390 D/SaarthiGuidanceV2(11439): LOCATING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:57.977 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:24:58.341 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:24:59.035 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:24:59.598 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:25:00.136 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:25:00.979 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:25:01.541 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=1 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:25:10.092 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=1 top=[] click=NONE
+12-10 20:25:10.739 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=1 top=[] click=NONE
+12-10 20:25:11.316 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=advance step=2 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=TapTarget
+12-10 20:25:36.163 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=2 top=[] click=NONE
+12-10 20:25:37.539 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=2 top=[] click=NONE
+12-10 20:25:38.736 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=2 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=TapTarget
+12-10 20:25:54.049 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=2 top=[] click=NONE
+12-10 20:25:54.699 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=2 top=[] click=NONE
+12-10 20:25:55.894 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=2 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=TapTarget
+12-10 20:26:00.043 D/SaarthiGuidanceV2(11439): GUIDING->SETTLING reason=event step=2 top=[] click=NONE
+12-10 20:26:01.125 D/SaarthiGuidanceV2(11439): SETTLING->VERIFYING reason=settled step=2 top=[] click=NONE
+12-10 20:26:01.990 D/SaarthiGuidanceV2(11439): VERIFYING->GUIDING reason=still_here step=2 top=[(1, 0.8), (2, 0.8), (0, 0.3)] click=None
+12-10 20:26:36.082 D/SaarthiGuidanceV2(11439): GUIDING->ABORTED reason=user_stop step=2 top=[] click=NONE
