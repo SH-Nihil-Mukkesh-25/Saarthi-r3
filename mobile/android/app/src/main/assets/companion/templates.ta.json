@@ -196,7 +196,7 @@
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.purpose.heart": {
-  "text": "இதயம்",
+  "text": "இதய",
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.purpose.pain": {
@@ -216,11 +216,11 @@
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.purpose": {
-  "text": "{label}: {purpose} மருந்து என்று உங்கள் குடும்பத்தினர் சேமித்துள்ளனர்.",
+  "text": "{label} உங்கள் {purpose} மருந்தாக சேமிக்கப்பட்டுள்ளது.",
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.purpose_unknown": {
-  "text": "{label} எதற்கு என்று உங்கள் குடும்பத்தினர் சொல்லவில்லை. அவர்களிடம் கேளுங்கள்.",
+  "text": "{label} எதற்கு என்று எனக்குத் தெரியாது. உங்கள் குடும்பத்தினர் அல்லது மருத்துவரிடம் கேளுங்கள்.",
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.which": {

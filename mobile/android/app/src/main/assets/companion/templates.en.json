@@ -196,7 +196,7 @@
   "review": "ok"
  },
  "med.purpose.heart": {
-  "text": "the heart",
+  "text": "heart",
   "review": "ok"
  },
  "med.purpose.pain": {
@@ -216,11 +216,11 @@
   "review": "ok"
  },
  "med.answer.purpose": {
-  "text": "Your family saved {label} for {purpose}.",
+  "text": "{label} is saved as your {purpose} medicine.",
   "review": "ok"
  },
  "med.answer.purpose_unknown": {
-  "text": "Your family did not say what {label} is for. Please ask them.",
+  "text": "I don't know what {label} is for. Please ask your family or doctor.",
   "review": "ok"
  },
  "med.answer.which": {

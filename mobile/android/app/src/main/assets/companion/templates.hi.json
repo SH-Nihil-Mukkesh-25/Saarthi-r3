@@ -216,11 +216,11 @@
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.purpose": {
-  "text": "आपके परिवार ने {label} को {purpose} की दवा के रूप में सेव किया है।",
+  "text": "{label} आपकी {purpose} की दवा के रूप में सेव है।",
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.purpose_unknown": {
-  "text": "आपके परिवार ने नहीं बताया कि {label} किस लिए है। कृपया उनसे पूछिए।",
+  "text": "मुझे नहीं पता कि {label} किस लिए है। कृपया अपने परिवार या डॉक्टर से पूछिए।",
   "review": "NEEDS NATIVE REVIEW"
  },
  "med.answer.which": {
