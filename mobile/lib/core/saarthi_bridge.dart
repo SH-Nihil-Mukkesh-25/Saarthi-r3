@@ -376,6 +376,13 @@ class SaarthiBridge {
     }
   }
 
+  /// A10: shows the phone's own volume control, so the senior can make Saarthi louder.
+  static Future<void> showVolumePanel() async {
+    try {
+      await _channel.invokeMethod<bool>('showVolumePanel');
+    } catch (_) {}
+  }
+
   static Future<void> stopVoiceInput() async {
     try {
       await _channel.invokeMethod<bool>('stopVoiceInput');

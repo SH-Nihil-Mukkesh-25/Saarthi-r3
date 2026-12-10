@@ -9,11 +9,15 @@ import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
 import '../../core/settings_store.dart';
 import 'consent_screen.dart';
+import 'voice_test_card.dart';
 
 /// Onboarding sequence — guides the user through language choice and required permissions.
 /// Displays ONLY ONE active language (English / Tamil / Hindi) at a time.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.speak});
+
+  /// A40: how each step is read aloud. Defaults to the phone's speech (natural voice when online).
+  final Future<void> Function(String text, String languageCode)? speak;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -25,6 +29,29 @@ const String kOnboardingDoneKey = 'onboarding_done_v1';
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _step = 0;
   bool _checking = true;
+
+  /// A40: the step and language last read aloud, so each is spoken once.
+  String? _spokenFor;
+
+  Future<void> _say(String text, String languageCode) =>
+      (widget.speak ?? SaarthiBridge.speak)(text, languageCode);
+
+  /// Reads the step aloud when it first appears, and again after a language change.
+  void _speakStep(String title, String body, AppLanguage lang) {
+    final key = '$_step:${lang.code}';
+    if (_spokenFor == key) return;
+    _spokenFor = key;
+    final plain = body.replaceAll('•', '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_say('$title. $plain', lang.code));
+    });
+  }
+
+  Future<void> _slower() => SettingsStore.save(
+        SettingsStore.current.value.copyWith(
+          speechRate: SettingsStore.current.value.clampedRate - 0.1,
+        ),
+      );
 
   @override
   void initState() {
@@ -286,6 +313,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             pickLang(lang, en: step.bodyEn, ta: step.bodyTa, hi: step.bodyHi);
         final actionLabel = pickLang(lang,
             en: step.actionEn, ta: step.actionTa, hi: step.actionHi);
+        _speakStep(title, body, lang);
         final cancelLabel = step.cancelEn == null
             ? null
             : pickLang(lang,
@@ -311,6 +339,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               selected: lang,
                               onChanged: (selected) =>
                                   appLanguage.setLanguage(selected),
+                            ),
+                            VoiceTestCard(
+                              lang: lang,
+                              speak: (text) => _say(text, lang.code),
+                              slower: _slower,
+                              louder: SaarthiBridge.showVolumePanel,
                             ),
                             const Divider(height: 28),
                           ],

@@ -539,6 +539,16 @@ class SaarthiHostApiImpl(
                     val handled = SaarthiAccessibilityService.instance?.handleVoiceControlCommand(text) == true
                     result.success(mapOf("handled" to handled))
                 }
+                "showVolumePanel" -> {
+                    // A10: only shows the system slider; the senior sets the volume.
+                    val audio = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                    audio.adjustStreamVolume(
+                        android.media.AudioManager.STREAM_MUSIC,
+                        android.media.AudioManager.ADJUST_SAME,
+                        android.media.AudioManager.FLAG_SHOW_UI,
+                    )
+                    result.success(true)
+                }
                 "isMediaPlaying" -> {
                     // A06: the answer window never opens the mic over media or music.
                     val audio = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
