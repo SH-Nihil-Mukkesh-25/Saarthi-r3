@@ -32,6 +32,7 @@ Notes:
 - The Settings tab shows "Warn me about scam messages", OFF by default (`checked="false"`).
 - Tapping it shows the vetted `consent.scam_read_messages.disclosure` line (`s7_disclosure.png`).
 - After "Yes, turn on", the switch is `checked="true"` and the phone stores `scam_read_messages = 1|<ms>|settings`.
+- Revoke: tapping the switch again sets it to `checked="false"` without a dialog, and the phone stores `scam_read_messages = 0|<ms>|settings` (`s7_switch_off.png`). Whether the banner then stays silent for a new SMS was not tested on the device.
 - Result: PASS.
 
 ## S5 and S9 notification banner (real SMS from a second phone)
