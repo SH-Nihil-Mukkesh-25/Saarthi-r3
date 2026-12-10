@@ -24,6 +24,9 @@ object NativeSettings {
     private const val KEY_NATURAL_VOICE = "natural_voice"
     private const val KEY_OCR_WIFI_ONLY = "ocr_wifi_only"
     private const val KEY_VOICE = "voice"
+    private const val KEY_STOP_WHEN_I_SPEAK = "stop_when_i_speak"
+    /** A07 barge-in ships OFF until a device run shows no false stops. */
+    const val DEFAULT_STOP_WHEN_I_SPEAK = false
 
     fun clampRate(rate: Float): Float = if (rate.isNaN()) DEFAULT_RATE else rate.coerceIn(MIN_RATE, MAX_RATE)
 
@@ -52,6 +55,14 @@ object NativeSettings {
     fun voice(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_VOICE, null) ?: ai.saarthi.voice.NeuralVoicePlayer.DEFAULT_VOICE
+
+    fun saveStopWhenISpeak(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STOP_WHEN_I_SPEAK, on).apply()
+    }
+
+    fun stopWhenISpeak(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_STOP_WHEN_I_SPEAK, DEFAULT_STOP_WHEN_I_SPEAK)
 
     fun naturalVoice(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NATURAL_VOICE, DEFAULT_NATURAL_VOICE)

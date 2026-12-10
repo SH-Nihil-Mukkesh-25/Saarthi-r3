@@ -311,6 +311,11 @@ class SaarthiHostApiImpl(
                         context,
                         call.argument<String>("voice") ?: ai.saarthi.voice.NeuralVoicePlayer.DEFAULT_VOICE,
                     )
+                    ai.saarthi.settings.NativeSettings.saveStopWhenISpeak(
+                        context,
+                        call.argument<Boolean>("stopWhenISpeak")
+                            ?: ai.saarthi.settings.NativeSettings.DEFAULT_STOP_WHEN_I_SPEAK,
+                    )
                     SaarthiAccessibilityService.instance?.applyUserSettings(smartSight, rate)
                     if (!smartSight) {
                         val store = ai.saarthi.perception.ocr.OcrModelStore.create(

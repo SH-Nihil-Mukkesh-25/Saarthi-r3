@@ -315,6 +315,23 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 value: _settings.naturalVoice,
                 onChanged: (v) => _update(_settings.copyWith(naturalVoice: v)),
               ),
+              SwitchListTile(
+                key: const Key('settings_stop_when_i_speak'),
+                secondary: Icon(Icons.front_hand_outlined, color: p.inkMuted),
+                title: Text(
+                  pickLang(lang, en: 'Stop when I speak', ta: 'நான் பேசும்போது நிறுத்து', hi: 'मेरे बोलने पर रुकें'),
+                ),
+                subtitle: Text(
+                  pickLang(
+                    lang,
+                    en: 'While Saarthi talks, the microphone listens only to notice your voice, then Saarthi stops. Nothing is recorded or sent.',
+                    ta: 'சாரதி பேசும்போது, உங்கள் குரலைக் கவனிக்க மட்டுமே மைக் கேட்கும்; பிறகு சாரதி நிறுத்தும். எதுவும் பதிவு செய்யப்படவோ அனுப்பப்படவோ இல்லை.',
+                    hi: 'सारथी के बोलते समय माइक सिर्फ़ आपकी आवाज़ पहचानने के लिए सुनता है, फिर सारथी रुक जाता है। कुछ भी रिकॉर्ड या भेजा नहीं जाता।',
+                  ),
+                ),
+                value: _settings.stopWhenISpeak,
+                onChanged: (v) => _update(_settings.copyWith(stopWhenISpeak: v)),
+              ),
               ListTile(
                 key: const Key('settings_voice'),
                 leading: Icon(Icons.face_outlined, color: p.inkMuted),

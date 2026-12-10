@@ -28,6 +28,8 @@ class TtsSpeaker(
             if (OfflinePromptPlayer.isOnline(context)) NeuralVoicePlayer.configuredEndpoint() else null
         },
     ),
+    private val bargeIn: BargeInMonitor = BargeInMonitor(context),
+    // Last, so callers can pass it as a trailing lambda.
     private val isListeningCheck: () -> Boolean = { ListeningState.active },
 ) {
 
@@ -41,6 +43,19 @@ class TtsSpeaker(
     private var pendingLocale: Locale = lastLocale
     var onSpeakingStateChanged: ((Boolean) -> Unit)? = null
 
+    /**
+     * A07: while Saarthi speaks and "Stop when I speak" is on, the user's voice stops the line.
+     * Off (the default): the mic is never opened here.
+     */
+    private fun speakingChanged(speaking: Boolean) {
+        if (speaking && ai.saarthi.settings.NativeSettings.stopWhenISpeak(context)) {
+            bargeIn.start { stop() }
+        } else if (!speaking) {
+            bargeIn.stop()
+        }
+        onSpeakingStateChanged?.invoke(speaking)
+    }
+
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var focusRequest: AudioFocusRequest? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -52,16 +67,16 @@ class TtsSpeaker(
                 tts?.setSpeechRate(speechRate)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
-                        onSpeakingStateChanged?.invoke(true)
+                        speakingChanged(true)
                     }
                     override fun onDone(utteranceId: String?) {
                         abandonFocus()
-                        onSpeakingStateChanged?.invoke(false)
+                        speakingChanged(false)
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
                         abandonFocus()
-                        onSpeakingStateChanged?.invoke(false)
+                        speakingChanged(false)
                     }
                 })
                 val queued = pendingText
@@ -105,12 +120,12 @@ class TtsSpeaker(
         return neural.play(text, language, speechRate, voice = voice, listener = object : NeuralVoicePlayer.Listener {
             override fun onStart() {
                 requestDuckFocus()
-                onSpeakingStateChanged?.invoke(true)
+                speakingChanged(true)
             }
 
             override fun onDone() {
                 abandonFocus()
-                onSpeakingStateChanged?.invoke(false)
+                speakingChanged(false)
             }
 
             override fun onFallback() {
@@ -171,7 +186,7 @@ class TtsSpeaker(
         neural.stop()
         tts?.stop()
         abandonFocus()
-        onSpeakingStateChanged?.invoke(false)
+        speakingChanged(false)
     }
 
     fun shutdown() {

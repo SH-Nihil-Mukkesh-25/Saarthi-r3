@@ -80,6 +80,7 @@ class SaarthiBridge {
     bool orbAlwaysAvailable = false,
     bool naturalVoice = true,
     String voice = 'daughter',
+    bool stopWhenISpeak = false,
   }) async {
     try {
       await _channel.invokeMethod<bool>('applySettings', {
@@ -88,6 +89,7 @@ class SaarthiBridge {
         'orbAlwaysAvailable': orbAlwaysAvailable,
         'naturalVoice': naturalVoice,
         'voice': voice,
+        'stopWhenISpeak': stopWhenISpeak,
       });
     } catch (_) {}
   }

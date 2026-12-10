@@ -38,6 +38,14 @@ void main() {
     expect((apply.arguments as Map)['naturalVoice'], isFalse);
   });
 
+  test('A07: stop when I speak defaults OFF, is saved and sent to the phone', () async {
+    expect((await SettingsStore.load()).stopWhenISpeak, isFalse);
+    await SettingsStore.save(const SaarthiSettings(stopWhenISpeak: true));
+    expect((await SettingsStore.load()).stopWhenISpeak, isTrue);
+    final apply = calls.where((c) => c.method == 'applySettings').last;
+    expect((apply.arguments as Map)['stopWhenISpeak'], isTrue);
+  });
+
   test('A09: voice defaults to daughter, is saved and sent to the phone', () async {
     expect((await SettingsStore.load()).voice, 'daughter');
     await SettingsStore.save(const SaarthiSettings(voice: 'son'));

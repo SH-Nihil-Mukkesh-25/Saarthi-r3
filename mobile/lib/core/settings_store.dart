@@ -15,6 +15,7 @@ class SaarthiSettings {
     this.orbAlwaysAvailable = false,
     this.naturalVoice = true,
     this.voice = defaultVoice,
+    this.stopWhenISpeak = false,
   });
 
   /// Spoken guidance speed (0.6–1.2).
@@ -40,6 +41,9 @@ class SaarthiSettings {
   /// A09: Saarthi speaks as a 'daughter' or a 'son'. Daughter is the voice shipped before.
   final String voice;
 
+  /// A07: speaking over Saarthi stops its voice. OFF until a device run shows no false stops.
+  final bool stopWhenISpeak;
+
   static const defaultVoice = 'daughter';
   static const voices = ['daughter', 'son'];
 
@@ -56,6 +60,7 @@ class SaarthiSettings {
     bool? orbAlwaysAvailable,
     bool? naturalVoice,
     String? voice,
+    bool? stopWhenISpeak,
   }) =>
       SaarthiSettings(
         speechRate: speechRate ?? this.speechRate,
@@ -66,6 +71,7 @@ class SaarthiSettings {
         orbAlwaysAvailable: orbAlwaysAvailable ?? this.orbAlwaysAvailable,
         naturalVoice: naturalVoice ?? this.naturalVoice,
         voice: voice ?? this.voice,
+        stopWhenISpeak: stopWhenISpeak ?? this.stopWhenISpeak,
       );
 }
 
@@ -78,6 +84,7 @@ class SettingsStore {
   static const _orb = 'settings_orb_always_available';
   static const _naturalVoice = 'settings_natural_voice';
   static const _voice = 'settings_voice';
+  static const _stopWhenISpeak = 'settings_stop_when_i_speak';
 
   /// Latest settings for screens that react to them (e.g. the Smart sight indicator).
   static final ValueNotifier<SaarthiSettings> current = ValueNotifier(const SaarthiSettings());
@@ -95,6 +102,7 @@ class SettingsStore {
         orbAlwaysAvailable: p.getBool(_orb) ?? false,
         naturalVoice: p.getBool(_naturalVoice) ?? s.naturalVoice,
         voice: _knownVoice(p.getString(_voice)),
+        stopWhenISpeak: p.getBool(_stopWhenISpeak) ?? false,
       );
     } catch (_) {
       // Storage unavailable (tests without mocks): defaults.
@@ -115,6 +123,7 @@ class SettingsStore {
       await p.setBool(_orb, s.orbAlwaysAvailable);
       await p.setBool(_naturalVoice, s.naturalVoice);
       await p.setString(_voice, _knownVoice(s.voice));
+      await p.setBool(_stopWhenISpeak, s.stopWhenISpeak);
     } catch (_) {}
     await SaarthiBridge.applySettings(
       smartSight: s.smartSight,
@@ -122,6 +131,7 @@ class SettingsStore {
       orbAlwaysAvailable: s.orbAlwaysAvailable,
       naturalVoice: s.naturalVoice,
       voice: _knownVoice(s.voice),
+      stopWhenISpeak: s.stopWhenISpeak,
     );
   }
 
