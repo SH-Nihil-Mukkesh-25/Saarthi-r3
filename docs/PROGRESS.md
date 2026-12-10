@@ -1752,3 +1752,14 @@ Branch: `feat/saarthi-v2` (branched from `main` at `d67e16b`)
 - No contacts permission, no address book, no new dependency (APK size change NOT MEASURED).
 - Tests: Kotlin `MemoryStoreTest` 7, `MemoryNormalizerTest` 5, `PersonResolverTest` 5, `MemoryBridgeTest` 5; Dart `memory_intercept_test` 9; pytest `test_family_contact_number` 4.
 - Not done: M1.6 device run (not run). M2–M4 are post-finale and not started.
+
+## Companion 04/05/06 Phase 0: preflight (DONE)
+
+- Branch `companion-layer` at `5f899f6`, already pushed to `origin/companion-layer`; working tree clean. No feature code.
+- Baselines and owner decisions: [docs/companion/baseline_04_05_06.md](companion/baseline_04_05_06.md).
+  - Android `:app:testDebugUnitTest` 637 tests, 0 failed, 1 skipped. The all-modules run fails only in the third-party `shared_preferences_android` plugin (12 of 38).
+  - Flutter 479 passed, 7 failed (6 `settings` goldens, 1 `chat_screen_test`).
+  - pytest (with `--basetemp`) 491 passed, 3 failed (`b8a`, `b8b`, alembic migration). All pre-existing.
+  - `check_guide_only.sh`, `check_secrets.sh`, `verifyNoTeachModeInRelease` green.
+- Device: no phone attached during Phase 0; device facts NOT MEASURED.
+- The Samsung J1 baseline is `docs/evals/device_runs/companion_2026-12-10.md` (FAIL at step 4/4); `j1_2026-12-10.md` is the Redmi.
