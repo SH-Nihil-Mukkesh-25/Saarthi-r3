@@ -13,7 +13,9 @@ object MemorySchema {
             attrs_json TEXT NOT NULL DEFAULT '{}',
             source TEXT NOT NULL,
             created_at INTEGER NOT NULL,
-            updated_at INTEGER NOT NULL)""",
+            updated_at INTEGER NOT NULL,
+            valid_to INTEGER,
+            supersedes INTEGER)""",
         """CREATE TABLE aliases (
             entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
             alias TEXT NOT NULL,
@@ -30,6 +32,11 @@ object MemorySchema {
             entity_id INTEGER NOT NULL,
             op TEXT NOT NULL,
             ts INTEGER NOT NULL)""",
+    )
+    /** v1 -> v2 (C11): versioned entities. */
+    val UPGRADE_V2 = listOf(
+        "ALTER TABLE entities ADD COLUMN valid_to INTEGER",
+        "ALTER TABLE entities ADD COLUMN supersedes INTEGER",
     )
     const val FTS5 = "CREATE VIRTUAL TABLE facts_fts USING fts5(entity_id UNINDEXED, text)"
     const val FTS4 = "CREATE VIRTUAL TABLE facts_fts USING fts4(entity_id, text)"

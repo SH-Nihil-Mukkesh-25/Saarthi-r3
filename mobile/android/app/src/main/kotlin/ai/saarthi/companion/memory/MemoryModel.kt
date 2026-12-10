@@ -27,6 +27,10 @@ data class MemoryEntity(
     val source: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /** C11: when this version stopped being true; null while it is the current version. */
+    val validTo: Long? = null,
+    /** C11: the version this one replaced. */
+    val supersedes: Long? = null,
 )
 
 data class MemoryAlias(val entityId: Long, val alias: String, val lang: String, val normalized: String)
@@ -44,6 +48,11 @@ interface MemoryRepository {
     fun deleteEntity(id: Long)
     fun replaceAliases(entityId: Long, aliases: List<MemoryAlias>)
     fun aliases(): List<MemoryAlias>
+    /** C05: the searchable text of an entity in facts_fts; null removes it. Never phone numbers. */
+    fun indexFact(entityId: Long, text: String?)
+
+    /** C05: entity ids whose facts match an FTS query built by [MemoryStore.ftsQuery]. */
+    fun searchFacts(query: String): List<Long>
     fun log(entityId: Long, op: String, ts: Long)
     fun lastLog(op: String): MemoryLogEntry?
 
@@ -55,6 +64,7 @@ class InMemoryMemoryRepository : MemoryRepository {
     private val entities = linkedMapOf<Long, MemoryEntity>()
     private val aliases = mutableListOf<MemoryAlias>()
     private val logs = mutableListOf<MemoryLogEntry>()
+    private val facts = linkedMapOf<Long, String>()
     private var nextId = 1L
     private var nextLog = 1L
 
@@ -74,6 +84,21 @@ class InMemoryMemoryRepository : MemoryRepository {
     override fun deleteEntity(id: Long) {
         entities.remove(id)
         aliases.removeAll { it.entityId == id }
+        facts.remove(id)
+    }
+
+    override fun indexFact(entityId: Long, text: String?) {
+        if (text.isNullOrBlank()) facts.remove(entityId) else facts[entityId] = text
+    }
+
+    /** Same meaning as the FTS query: every quoted word is a prefix of some word in the fact. */
+    override fun searchFacts(query: String): List<Long> {
+        val words = Regex("\"([^\"]+)\"").findAll(query).map { it.groupValues[1] }.toList()
+        if (words.isEmpty()) return emptyList()
+        return facts.filter { (_, text) ->
+            val tokens = text.split(' ')
+            words.all { w -> tokens.any { it.startsWith(w) } }
+        }.keys.toList()
     }
 
     override fun replaceAliases(entityId: Long, aliases: List<MemoryAlias>) {
@@ -93,6 +118,7 @@ class InMemoryMemoryRepository : MemoryRepository {
         entities.clear()
         aliases.clear()
         logs.clear()
+        facts.clear()
     }
 
     fun logCount() = logs.size

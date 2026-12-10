@@ -20,6 +20,7 @@ class MemoryBridge(
         "memory.lastCreated" -> store.lastCreated()?.let { mapOf("id" to it.id, "name" to it.displayName) }
         "memory.forget" -> (args["id"] as? Number)?.let { store.forget(it.toLong()) } ?: false
         "memory.people" -> store.people().map { mapOf("name" to it.name, "relation" to it.relation) }
+        "memory.search" -> store.search(args["text"] as? String ?: "").map { mapOf("name" to it.name, "relation" to it.relation) }
         else -> UNKNOWN
     }
 

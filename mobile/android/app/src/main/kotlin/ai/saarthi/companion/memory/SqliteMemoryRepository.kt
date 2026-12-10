@@ -24,7 +24,9 @@ class SqliteMemoryRepository(context: Context) :
         }
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) MemorySchema.UPGRADE_V2.forEach(db::execSQL)
+    }
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -88,6 +90,35 @@ class SqliteMemoryRepository(context: Context) :
             }
         }
 
+    override fun indexFact(entityId: Long, text: String?) {
+        val db = writableDatabase
+        db.delete("facts_fts", "entity_id = ?", arrayOf(entityId.toString()))
+        if (text.isNullOrBlank()) return
+        db.insertOrThrow(
+            "facts_fts",
+            null,
+            ContentValues().apply {
+                put("entity_id", entityId)
+                put("text", text)
+            },
+        )
+    }
+
+    /** FTS5 phrase-prefix syntax; on an FTS4 table the same words are retried as plain prefixes. */
+    override fun searchFacts(query: String): List<Long> {
+        val sql = "SELECT entity_id FROM facts_fts WHERE facts_fts MATCH ?"
+        val run = { q: String ->
+            readableDatabase.rawQuery(sql, arrayOf(q)).use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0).toLong()) }
+            }
+        }
+        return try {
+            run(query)
+        } catch (_: SQLiteException) {
+            run(query.replace("\"", ""))
+        }
+    }
+
     override fun log(entityId: Long, op: String, ts: Long) {
         writableDatabase.insertOrThrow(
             "memory_log",
@@ -130,6 +161,8 @@ class SqliteMemoryRepository(context: Context) :
                             source = c.getString(c.getColumnIndexOrThrow("source")),
                             createdAt = c.getLong(c.getColumnIndexOrThrow("created_at")),
                             updatedAt = c.getLong(c.getColumnIndexOrThrow("updated_at")),
+                            validTo = c.getColumnIndexOrThrow("valid_to").let { if (c.isNull(it)) null else c.getLong(it) },
+                            supersedes = c.getColumnIndexOrThrow("supersedes").let { if (c.isNull(it)) null else c.getLong(it) },
                         ),
                     )
                 }
@@ -143,6 +176,8 @@ class SqliteMemoryRepository(context: Context) :
         put("source", e.source)
         put("created_at", e.createdAt)
         put("updated_at", e.updatedAt)
+        if (e.validTo == null) putNull("valid_to") else put("valid_to", e.validTo)
+        if (e.supersedes == null) putNull("supersedes") else put("supersedes", e.supersedes)
     }
 
     private fun decodeAttrs(raw: String?): Map<String, String> {
@@ -153,6 +188,6 @@ class SqliteMemoryRepository(context: Context) :
 
     companion object {
         const val DB_NAME = MemorySchema.DB_NAME
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }

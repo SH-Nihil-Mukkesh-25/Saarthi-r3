@@ -103,4 +103,66 @@ class MemoryStoreTest {
         }
         assertEquals("saarthi_memory.db", MemorySchema.DB_NAME)
     }
+
+    // ---- C11: a changed fact is superseded, never overwritten ----
+
+    @Test
+    fun changingANumberSupersedesTheOldVersion() {
+        val old = store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)!!
+        val new = store.upsertPerson("Ravi", "son", "9123456780", EntitySource.FAMILY)!!
+        assertFalse(old == new)
+        assertEquals("9123456780", store.people().single().phone)
+        val versions = repo.entities(EntityType.PERSON)
+        assertEquals(2, versions.size)
+        assertEquals(1_000L, versions.single { it.id == old }.validTo)
+        assertEquals(old, versions.single { it.id == new }.supersedes)
+        assertTrue(repo.aliases().none { it.entityId == old })
+    }
+
+    @Test
+    fun forgetThatAfterAChangePointsAtTheCurrentVersion() {
+        store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)
+        val current = store.upsertPerson("Ravi", "son", "9123456780", EntitySource.FAMILY)
+        assertEquals(current, store.lastCreated()?.id)
+    }
+
+    @Test
+    fun forgetRemovesEveryVersion() {
+        store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)
+        val current = store.upsertPerson("Ravi", "son", "9123456780", EntitySource.FAMILY)!!
+        assertTrue(store.forget(current))
+        assertTrue(repo.entities(EntityType.PERSON).isEmpty())
+        assertTrue(store.search("ravi").isEmpty())
+    }
+
+    // ---- C05: facts are searched through facts_fts ----
+
+    @Test
+    fun searchFindsPeopleByNameOrRelationInAnyLanguage() {
+        store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)
+        store.upsertPerson("Meena", "daughter", null, EntitySource.FAMILY)
+        assertEquals(listOf("Ravi"), store.search("ravi").map { it.name })
+        assertEquals(listOf("Ravi"), store.search("magan").map { it.name })
+        assertEquals(listOf("Meena"), store.search("daughter").map { it.name })
+    }
+
+    @Test
+    fun searchNeverMatchesPhoneNumbers() {
+        store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)
+        assertTrue(store.search("9876543210").isEmpty())
+        assertTrue(store.search("98765").isEmpty())
+    }
+
+    @Test
+    fun searchSkipsSupersededVersions() {
+        store.upsertPerson("Ravi", "son", "9876543210", EntitySource.FAMILY)
+        store.upsertPerson("Ravi", "son", "9123456780", EntitySource.FAMILY)
+        assertEquals(1, store.search("ravi").size)
+    }
+
+    @Test
+    fun ftsQueryKeepsOnlyPlainWords() {
+        assertEquals("\"ravi\"* \"or\"*", MemoryStore.ftsQuery("ravi\" OR *"))
+        assertNull(MemoryStore.ftsQuery("  *\"() "))
+    }
 }

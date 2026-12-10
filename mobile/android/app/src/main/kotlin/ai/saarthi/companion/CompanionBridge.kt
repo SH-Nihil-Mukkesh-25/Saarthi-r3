@@ -109,6 +109,8 @@ object CompanionBridge {
             aliasesFor = AliasSeeds::aliasesFor,
             normalize = MemoryNormalizer::normalize,
         )
+        // C05: people saved before search existed get their facts indexed once (cheap: a few rows).
+        runCatching { memoryStore.reindex() }
         val logic = CompanionBridgeLogic(
             consent,
             TemplateLines.get(app),
