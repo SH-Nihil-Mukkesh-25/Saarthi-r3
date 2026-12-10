@@ -4,7 +4,7 @@ import java.time.ZoneId
 
 /**
  * Reminder timings. Defaults are the product rule; debug and demo builds may shorten them
- * (see MedTimingOverrides). Missed is reported [missedAfterMs] after the first presentation:
+ * (see MedRuntime.timingOverride). Missed is reported [missedAfterMs] after the first presentation:
  * repeats at T+10, T+20, T+30, missed at T+40.
  */
 data class MedTiming(

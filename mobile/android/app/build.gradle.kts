@@ -99,7 +99,16 @@ android {
         release {
             signingConfig = signingConfigs.getByName("debug")
         }
+        // Release code plus the medicine demo switches (short timers, wake mechanism) and nothing
+        // else from debug. Owner decision 3. Built with: ./gradlew assembleDemo
+        create("demo") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+        }
     }
+    // The medicine demo switches live in one directory shared by debug and demo only.
+    sourceSets.getByName("debug").java.srcDir("src/medDemo/kotlin")
+    sourceSets.getByName("demo").java.srcDir("src/medDemo/kotlin")
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -186,47 +195,80 @@ tasks.configureEach {
     }
 }
 
-tasks.register("verifyNoTeachModeInRelease") {
-    group = "verification"
-    description = "Fails the build if debug-only Teach Mode code or manifest entries appear in src/main or src/release."
-    doLast {
-        val forbiddenTokens = listOf(
-            "ai.saarthi.teach",
-            "TeachRecorder",
-            "TeachBroadcastReceiver",
-            // Debug-only KB crawler drives other apps' UI; it must never reach release.
-            "ai.saarthi.crawl",
-            "ScreenCrawler",
-            "CrawlBroadcastReceiver",
-            // Debug-only replay recorder and guidance debug panel.
-            "ai.saarthi.debug",
-            "SnapshotRecorder",
-            "GuidanceDebugPanel",
-            // Debug-only perception capture tool (writes genuine screenshots; Phase 5c).
-            "PerceptionCaptureRecorder",
-            "PERCEPTION_CAPTURE",
-        )
-        val roots = listOf(
-            file("src/main"),
-            file("src/release"),
-        ).filter { it.exists() }
-        val violations = mutableListOf<String>()
-        roots.forEach { root ->
-            fileTree(root).matching {
-                include("**/*.kt", "**/*.java", "**/*.xml")
-            }.forEach { srcFile ->
-                val content = srcFile.readText()
-                forbiddenTokens.forEach { token ->
-                    if (content.contains(token)) {
-                        violations.add("${srcFile.path} contains forbidden Teach token '$token'")
-                    }
+/** Debug-only tools (Teach, crawl, replay, perception capture). Never in release or demo. */
+val debugOnlyTokens = listOf(
+    "ai.saarthi.teach",
+    "TeachRecorder",
+    "TeachBroadcastReceiver",
+    // Debug-only KB crawler drives other apps' UI; it must never reach release.
+    "ai.saarthi.crawl",
+    "ScreenCrawler",
+    "CrawlBroadcastReceiver",
+    // Debug-only replay recorder and guidance debug panel.
+    "ai.saarthi.debug",
+    "SnapshotRecorder",
+    "GuidanceDebugPanel",
+    // Debug-only perception capture tool (writes genuine screenshots; Phase 5c).
+    "PerceptionCaptureRecorder",
+    "PERCEPTION_CAPTURE",
+)
+
+/** Medicine demo switches: allowed in debug and demo, never in release. */
+val medDemoTokens = listOf(
+    "companion.med.demo",
+    "MedDemoFlags",
+    "MedDemoReceiver",
+    "MedDemoInit",
+    "med.demo.SET",
+    "saarthi_med_demo",
+)
+
+fun forbiddenTokenCheck(roots: List<File>, tokens: List<String>, what: String) {
+    val violations = mutableListOf<String>()
+    roots.filter { it.exists() }.forEach { root ->
+        fileTree(root).matching {
+            include("**/*.kt", "**/*.java", "**/*.xml")
+        }.forEach { srcFile ->
+            val content = srcFile.readText()
+            tokens.forEach { token ->
+                if (content.contains(token)) {
+                    violations.add("${srcFile.path} contains forbidden token '$token'")
                 }
             }
         }
-        if (violations.isNotEmpty()) {
-            throw GradleException(
-                "Teach Mode must live strictly in src/debug! Violations:\n" + violations.joinToString("\n")
-            )
-        }
+    }
+    if (violations.isNotEmpty()) {
+        throw GradleException("$what Violations:\n" + violations.joinToString("\n"))
+    }
+}
+
+tasks.register("verifyNoTeachModeInRelease") {
+    group = "verification"
+    description = "Fails the build if debug-only tools or medicine demo switches appear in src/main or src/release."
+    doLast {
+        forbiddenTokenCheck(
+            listOf(file("src/main"), file("src/release")),
+            debugOnlyTokens + medDemoTokens,
+            "Teach Mode, debug tools and medicine demo switches must stay out of release!",
+        )
+    }
+}
+
+tasks.register("verifyDemoBuild") {
+    group = "verification"
+    description = "Fails the demo build if debug-only tools appear in src/main, src/demo or src/medDemo."
+    doLast {
+        forbiddenTokenCheck(
+            listOf(file("src/main"), file("src/demo"), file("src/medDemo")),
+            debugOnlyTokens,
+            "The demo build may carry the medicine demo switches but no debug-only tools!",
+        )
+    }
+}
+
+tasks.configureEach {
+    when (name) {
+        "assembleRelease", "bundleRelease", "preReleaseBuild" -> dependsOn("verifyNoTeachModeInRelease")
+        "assembleDemo", "bundleDemo", "preDemoBuild" -> dependsOn("verifyDemoBuild", "verifyNoTeachModeInRelease")
     }
 }

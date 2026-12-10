@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Demo build: release code plus the medicine demo switches only. No Teach, crawl or debug tools. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Medicine demo switches (debug and demo builds only; adb shell has DUMP). -->
+        <receiver
+            android:name="ai.saarthi.companion.med.demo.MedDemoReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="ai.saarthi.med.demo.SET" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name="ai.saarthi.companion.med.demo.MedDemoInit"
+            android:authorities="${applicationId}.meddemo"
+            android:exported="false" />
+    </application>
+</manifest>
