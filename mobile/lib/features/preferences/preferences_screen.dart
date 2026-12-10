@@ -500,6 +500,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   ),
                 ),
               ),
+              // Medicine section TA/HI strings (title, subtitle, Add, save error, Remove): NEEDS NATIVE REVIEW.
               ListTile(
                 key: const Key('med_section'),
                 leading: const Icon(Icons.medication_outlined),

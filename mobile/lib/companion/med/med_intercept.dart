@@ -66,6 +66,7 @@ class MedIntercept {
   /// "What is <saved label> for?": the label itself is not known here.
   static final RegExp _purposeEn = RegExp(r"\bwhat(\s+is|\s+are|'s)\s+.+\s+for\b|\bwhy do i take\b|\buse of\b");
 
+  /// Tamil, Hindi and romanised stems: NEEDS NATIVE REVIEW.
   static const List<String> _stems = [
     // English and romanised Tamil / Hindi.
     'chest', 'heart', 'cardiac', 'breath', 'gasp', 'chok', 'stroke', 'droop', 'twist', 'slur', 'numb', 'paraly',

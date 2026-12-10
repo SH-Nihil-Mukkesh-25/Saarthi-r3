@@ -98,6 +98,7 @@ class MedQuestionRouter(
         if (term.endsWith("~")) t.contains(" " + term.dropLast(1)) else t.contains(" $term ")
     }
 
+    /** Tamil and Hindi cues below: NEEDS NATIVE REVIEW. */
     private object Phrases {
         private fun n(vararg terms: String): List<String> = terms.map { term ->
             val stem = term.endsWith("~")
