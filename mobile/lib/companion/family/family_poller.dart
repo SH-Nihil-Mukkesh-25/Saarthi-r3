@@ -61,6 +61,10 @@ class FamilyPoller {
         await onConnected(name, p.connectedRelation);
         await say('family.connected', {'family': name});
       }
+      // "Remind now" from the dashboard (Maga E20): the server hands it over once, so it is
+      // spoken here or lost. The label is the family's own words, spoken only on this phone.
+      final remind = FamilyPoll.cleanLabel(p.pokeLabel);
+      if (remind != null) await say('family.remind_now', {'label': remind});
       final number = p.contactNumber;
       if (number != null && onContactNumber != null) await onContactNumber!(number);
       final task = p.task;

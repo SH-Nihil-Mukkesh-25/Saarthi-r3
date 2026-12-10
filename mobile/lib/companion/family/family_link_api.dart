@@ -60,6 +60,19 @@ class FamilyPoll {
 
   static const empty = FamilyPoll();
 
+  static const int labelMax = 64;
+  static final RegExp _control = RegExp(r'[\u0000-\u001F\u007F]');
+  static final RegExp _spaces = RegExp(r'\s+');
+
+  /// A family-typed label made safe to speak: control characters removed, spaces collapsed,
+  /// at most [labelMax] characters. Null when nothing is left.
+  static String? cleanLabel(String? raw) {
+    if (raw == null) return null;
+    final t = raw.replaceAll(_control, ' ').replaceAll(_spaces, ' ').trim();
+    if (t.isEmpty) return null;
+    return t.length > labelMax ? t.substring(0, labelMax).trim() : t;
+  }
+
   static FamilyPoll fromJson(Map<String, dynamic> j) {
     final t = j['task'];
     FamilyTaskOffer? task;

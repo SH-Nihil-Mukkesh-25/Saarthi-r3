@@ -157,6 +157,34 @@ void main() {
       expect(said, ['family.connected:Kavya']);
     });
 
+    test('remind now from the family is spoken with the cleaned label (E20)', () async {
+      final said = <String>[];
+      final poller = FamilyPoller(
+        api: apiReturning({'pending': true, 'label': '  BP\u0007 tablet \n  after food  '}),
+        say: (key, vars) async {
+          said.add('$key:${vars['label']}');
+          return true;
+        },
+        onConnected: (_, __) async {},
+      );
+      await poller.tick();
+      expect(said, ['family.remind_now:BP tablet after food']);
+    });
+
+    test('a blank remind-now label says nothing', () async {
+      final said = <String>[];
+      final poller = FamilyPoller(
+        api: apiReturning({'pending': true, 'label': ' \n '}),
+        say: (key, vars) async {
+          said.add(key);
+          return true;
+        },
+        onConnected: (_, __) async {},
+      );
+      await poller.tick();
+      expect(said, isEmpty);
+    });
+
     test('an empty poll says nothing', () async {
       final said = <String>[];
       final poller = FamilyPoller(
