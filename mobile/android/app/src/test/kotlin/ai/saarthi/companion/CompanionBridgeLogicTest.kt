@@ -24,7 +24,7 @@ class CompanionBridgeLogicTest {
     ))
     private var family: Triple<String?, String?, String?>? = null
     private var cleared = false
-    private val logic = CompanionBridgeLogic(consent, lines, { id, name, phone -> family = Triple(id, name, phone) }) { cleared = true }
+    private val logic = CompanionBridgeLogic(consent, lines, { id, name, phone -> family = Triple(id, name, phone) }, clearFamily = { cleared = true })
 
     @Test
     fun everyConsentStartsOff() {

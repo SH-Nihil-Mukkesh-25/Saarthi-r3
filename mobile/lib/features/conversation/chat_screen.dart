@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../companion/family/sharing_control.dart';
+import '../../companion/memory/memory_intercept.dart';
+import '../../companion/memory/memory_live.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/design_tokens.dart';
@@ -58,6 +60,7 @@ class ChatScreen extends StatefulWidget {
     this.confirmPolicy = const ConfirmPolicy(),
     this.curriculumTaskId,
     this.curriculumTaskTitle,
+    this.memoryIntercept = true,
   });
 
   final String? initialPrompt;
@@ -71,6 +74,9 @@ class ChatScreen extends StatefulWidget {
   /// U14/U15: set when opened from Learn, so a verified finish marks the skill practiced.
   final String? curriculumTaskId;
   final String? curriculumTaskTitle;
+
+  /// Memory M1.4/M1.5: call and forget requests are answered on the phone first.
+  final bool memoryIntercept;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -209,7 +215,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _sendMessage(String raw, {bool fromVoice = false}) async {
-    final text = raw.trim();
+    var text = raw.trim();
     if (text.isEmpty || _sending) return;
     _controller.clear();
     final lang = appLanguage.value;
@@ -233,6 +239,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 : pickLang(lang, en: 'Sharing with family is off.', ta: 'குடும்பப் பகிர்வு நிறுத்தப்பட்டது.', hi: 'परिवार के साथ साझा करना बंद है।'),
           )));
       return;
+    }
+
+    // Memory M1.4/M1.5: "call my son", "forget that" are answered on the phone. Only a
+    // WhatsApp call goes on, rewritten to the existing guide with the contact's name.
+    if (widget.memoryIntercept && MemoryIntercept.mightHandle(text)) {
+      final memoryReplies = <String>[];
+      final outcome = await liveMemoryIntercept(context, show: memoryReplies.add).handle(text);
+      if (!mounted) return;
+      if (outcome.handled && outcome.rewrite == null) {
+        setState(() {
+          _messages.add(ChatMessage(isUser: true, text: text));
+          for (final reply in memoryReplies) {
+            _messages.add(ChatMessage(isUser: false, text: reply));
+          }
+        });
+        return;
+      }
+      text = outcome.rewrite ?? text;
     }
 
     setState(() {

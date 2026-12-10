@@ -1,6 +1,13 @@
 package ai.saarthi.companion
 
+import ai.saarthi.companion.memory.AliasSeeds
+import ai.saarthi.companion.memory.MemoryBridge
+import ai.saarthi.companion.memory.MemoryNormalizer
+import ai.saarthi.companion.memory.MemoryStore
+import ai.saarthi.companion.memory.SqliteMemoryRepository
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -13,6 +20,7 @@ class CompanionBridgeLogic(
     private val lines: TemplateLines,
     private val setFamily: (familyId: String?, name: String?, phone: String?) -> Unit,
     private val clearFamily: () -> Unit = {},
+    private val memory: MemoryBridge? = null,
 ) {
     fun handle(method: String, args: Map<String, Any?>): Any? = when (method) {
         "getConsents" -> ConsentKey.values().associate { it.wire to consent.isOn(it) }
@@ -34,7 +42,13 @@ class CompanionBridgeLogic(
             setFamily(args["familyId"] as? String, args["name"] as? String, args["phone"] as? String)
             true
         }
-        else -> NOT_IMPLEMENTED
+        else -> memoryCall(method, args)
+    }
+
+    private fun memoryCall(method: String, args: Map<String, Any?>): Any? {
+        if (memory == null || !method.startsWith("memory.")) return NOT_IMPLEMENTED
+        val value = memory.handle(method, args)
+        return if (value === MemoryBridge.UNKNOWN) NOT_IMPLEMENTED else value
     }
 
     private fun setConsent(args: Map<String, Any?>): Boolean {
@@ -42,6 +56,8 @@ class CompanionBridgeLogic(
         val on = args["on"] as? Boolean ?: return false
         val source = ConsentSource.fromWire(args["source"] as? String ?: "") ?: return false
         consent.set(key, on, source)
+        // Revoking memory deletes everything memory stored, at once.
+        if (key == ConsentKey.MEMORY_SAVE && !on) memory?.wipe()
         return true
     }
 
@@ -57,14 +73,26 @@ object CompanionBridge {
     fun register(engine: FlutterEngine, context: Context) {
         val app = context.applicationContext
         val link = PrefsFamilyLink.get(app)
+        val consent = ConsentStore.get(app)
+        val memoryStore = MemoryStore(
+            repo = SqliteMemoryRepository(app),
+            consentOn = { consent.isOn(ConsentKey.MEMORY_SAVE) },
+            aliasesFor = AliasSeeds::aliasesFor,
+            normalize = MemoryNormalizer::normalize,
+        )
         val logic = CompanionBridgeLogic(
-            ConsentStore.get(app),
+            consent,
             TemplateLines.get(app),
             // A null field keeps what the phone already has; clearFamilyLink forgets everything.
             setFamily = { id, name, phone ->
                 link.set(id ?: link.familyId(), name ?: link.familyName(), phone ?: link.familyPhone())
             },
             clearFamily = { link.clear() },
+            memory = MemoryBridge(
+                memoryStore,
+                dial = { phone -> openDialer(app, phone) },
+                familyName = { link.familyName() },
+            ),
         )
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             @Suppress("UNCHECKED_CAST")
@@ -76,5 +104,12 @@ object CompanionBridge {
                 else -> result.success(value.getOrNull())
             }
         }
+    }
+
+    /** Opens the dialer with the number filled in. The senior presses call; we never do. */
+    private fun openDialer(context: Context, phone: String): Boolean {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 }

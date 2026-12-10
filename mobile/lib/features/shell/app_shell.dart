@@ -4,6 +4,7 @@ import '../../companion/companion_bridge.dart';
 import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
 import '../../companion/family/family_task_flow.dart';
+import '../../companion/memory/memory_bridge.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
@@ -56,11 +57,26 @@ class AppShellState extends State<AppShell> {
       _familyPoller = FamilyPoller(
         api: _familyApi,
         say: _sayLine,
-        onConnected: (name, _) => CompanionBridge.setFamilyLink(name: name),
+        onConnected: _onFamilyConnected,
+        onContactNumber: _onFamilyNumber,
         onTaskOffer: _offerFamilyTask,
         afterTick: _checkAwaitingDone,
       )..start();
     }
+  }
+
+  Future<void> _onFamilyConnected(String name, String? relation) async {
+    await CompanionBridge.setFamilyLink(name: name);
+    // Memory: remembered on this phone only, and only when memory_save is ON.
+    await MemoryBridge.savePerson(name: name, relation: relation);
+  }
+
+  /// Memory M1.3: the family's own number, relayed once. The family link keeps it for
+  /// "Shall I call your family?"; memory keeps it for "call my son" when memory_save is ON.
+  Future<void> _onFamilyNumber(String number) async {
+    await CompanionBridge.setFamilyLink(phone: number);
+    final name = await MemoryBridge.saveFamilyNumber(number);
+    if (name != null) await _sayLine('memory.number_saved', {'family': name});
   }
 
   Future<void> _offerFamilyTask(FamilyTaskOffer offer) async {
