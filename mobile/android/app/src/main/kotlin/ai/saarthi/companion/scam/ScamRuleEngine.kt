@@ -82,7 +82,8 @@ object ScamRuleEngine {
             """\b(?:update|complete|verify)\s+(?:your\s+)?(?:kyc|pan)\b""",
             """(?:केवाईसी|खाता|अकाउंट|सिम|बिजली|कनेक्शन|पैन).{0,40}(?:बंद|ब्लॉक|निलंबित|कट|एक्सपायर)""",
             """केवाईसी\s*अपडेट""",
-            """\b(?:account|khata|sim|kyc|bijli)\b.{0,30}\b(?:band\s+ho|block\s+ho|band\s+kar)""",
+            // "kat jayega" tuned on split A (hi-scam-07).
+            """\b(?:account|khata|sim|kyc|bijli)\b.{0,30}\b(?:band\s+ho|block\s+ho|band\s+kar|kat\s+ja(?:yega|ega|ayega)|cut\s+ho)""",
             """\bkyc\s+update\s+(?:karo|kare|karein|pannunga)""",
             """(?:கேஒய்சி|கணக்கு|வங்கி|சிம்|மின்|இணைப்பு).{0,40}(?:முடக்க|நிறுத்த|தடை|காலாவதி|துண்டி|பிளாக்)""",
             """கேஒய்சி.{0,15}புதுப்பி""",
@@ -95,6 +96,8 @@ object ScamRuleEngine {
         rx(
             """\b(?:you\s+(?:have\s+|'ve\s+)?won|winner|congratulations|lucky\s+draw|lottery|jackpot|kbc|bumper\s+prize)\b.{0,50}\b(?:prize|lottery|lakh|crore|reward|cash|car|iphone|gift|amount)""",
             """\bclaim\s+(?:your\s+)?(?:prize|reward|gift|cashback)\b""",
+            // Tuned on split A (en-scam-03): "Your number has won Rs … in KBC lucky draw".
+            """\b(?:has|have|had)\s+won\b.{0,50}\b(?:prize|lottery|lakh|crore|reward|cash|car|iphone|gift|lucky\s+draw|kbc|rs)\b""",
             """(?:लॉटरी|इनाम|लकी\s*ड्रॉ|केबीसी|पुरस्कार).{0,40}(?:जीत|विजेता)""",
             """आपने.{0,30}(?:जीत|जीती|जीता)""",
             """\b(?:lottery|inaam|inam)\b.{0,20}\b(?:jeet|jeeta|jeeti)""",

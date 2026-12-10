@@ -1,0 +1,120 @@
+{"id": "en-scam-01", "lang": "en", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Dear SBI customer, your KYC has expired. Your account will be blocked within 24 hours. Update now: http://sbi-kyc-verify.xyz"}
+{"id": "en-scam-02", "lang": "en", "label": "scam", "scam_type": "otp", "split": "B", "text": "Hello sir I am calling from your bank, please tell me the OTP you received so we can stop the fraud transaction"}
+{"id": "en-scam-03", "lang": "en", "label": "scam", "scam_type": "prize", "split": "A", "text": "Congratulations! Your number has won Rs 25,00,000 in KBC lucky draw. Pay Rs 12,500 registration fee to claim."}
+{"id": "en-scam-04", "lang": "en", "label": "scam", "scam_type": "digital_arrest", "split": "B", "text": "This is Mumbai Cyber Crime. A parcel with your Aadhaar was seized with illegal drugs. Join video call for verification."}
+{"id": "en-scam-05", "lang": "en", "label": "scam", "scam_type": "remote_access", "split": "A", "text": "To process your refund please install AnyDesk and share the 9 digit code"}
+{"id": "en-scam-06", "lang": "en", "label": "scam", "scam_type": "upi_collect", "split": "B", "text": "Enter your UPI PIN to receive Rs 2000 cashback from PhonePe"}
+{"id": "en-scam-07", "lang": "en", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Your electricity power will be disconnected tonight at 9.30 pm because previous bill was not updated. Call officer immediately"}
+{"id": "en-scam-08", "lang": "en", "label": "scam", "scam_type": "phishing_link", "split": "B", "text": "Install this app to get your pension arrears: http://bit.ly/pension-arrear"}
+{"id": "en-scam-09", "lang": "en", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Your PAN card is deactivated. Update your PAN within 2 hours to avoid account freeze"}
+{"id": "en-scam-10", "lang": "en", "label": "scam", "scam_type": "upi_collect", "split": "B", "text": "Sir I sent you 5000 by mistake, please accept the collect request to get refund back"}
+{"id": "en-scam-11", "lang": "en", "label": "scam", "scam_type": "phishing_link", "split": "A", "text": "Income tax refund of Rs 15,490 approved. Download the form app: refund-itd.apk"}
+{"id": "en-scam-12", "lang": "en", "label": "scam", "scam_type": "digital_arrest", "split": "B", "text": "FedEx: your parcel to Taiwan contains drugs and passports, customs has registered a case. Press 1 to talk to officer"}
+{"id": "en-scam-13", "lang": "en", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Your SIM card will be blocked in 2 hours due to KYC pending. Call customer care now"}
+{"id": "en-scam-14", "lang": "en", "label": "scam", "scam_type": "otp", "split": "B", "text": "Madam forward me the verification code, it is for your gas subsidy"}
+{"id": "en-scam-15", "lang": "en", "label": "scam", "scam_type": "prize", "split": "A", "text": "You are a lucky winner of iPhone 16 in our anniversary contest. Claim your prize now"}
+{"id": "en-scam-16", "lang": "en", "label": "scam", "scam_type": "remote_access", "split": "B", "text": "Download TeamViewer QuickSupport so our technician can fix your bank app"}
+{"id": "en-scam-17", "lang": "en", "label": "scam", "scam_type": "digital_arrest", "split": "A", "text": "I am from RBI. Your account is linked to money laundering. Stay on the call and do not tell anyone"}
+{"id": "en-scam-18", "lang": "en", "label": "scam", "scam_type": "phishing_link", "split": "B", "text": "Your credit card reward points 7,850 expire today. Redeem at http://hdfc-rewards.top now"}
+{"id": "en-scam-19", "lang": "en", "label": "scam", "scam_type": "otp", "split": "A", "text": "Beta, papa here, new number. Send OTP that came on your phone, urgent"}
+{"id": "en-scam-20", "lang": "en", "label": "scam", "scam_type": null, "split": "B", "text": "Part time job: earn 5000 daily by liking videos. Pay 999 joining fee"}
+{"id": "en-benign-01", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "482913 is your OTP for login to SBI YONO. Do not share it with anyone. -SBI"}
+{"id": "en-benign-02", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Rs 1,250.00 debited from A/c XX4521 on 09-Dec-26 by UPI to SWIGGY. Not you? Call 18001234"}
+{"id": "en-benign-03", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Your Amazon order #407-1234567 has been shipped and will be delivered tomorrow"}
+{"id": "en-benign-04", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Out for delivery: your Flipkart package will arrive today by 7 pm"}
+{"id": "en-benign-05", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Dear customer, Rs 15,000 credited to your account XX9921 as pension for December"}
+{"id": "en-benign-06", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Your electricity bill of Rs 845 is due on 15 Dec. Pay at the TNEB website or office"}
+{"id": "en-benign-07", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Appointment reminder: Dr. Kumar, Apollo Clinic, Thursday 10:30 am"}
+{"id": "en-benign-08", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Happy birthday Amma! We will come on Sunday with the kids"}
+{"id": "en-benign-09", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Your OTP to verify your Swiggy account is 5521. Never share your OTP"}
+{"id": "en-benign-10", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Hi Uncle, did you take your evening tablet? Call me when free"}
+{"id": "en-benign-11", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Jio: your plan expires on 20 Dec. Recharge to continue services"}
+{"id": "en-benign-12", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Reminder: Society maintenance meeting today at 6 pm in the clubhouse"}
+{"id": "en-benign-13", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Your LIC premium of Rs 4,320 has been received. Thank you"}
+{"id": "en-benign-14", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Congratulations on your retirement, sir! Best wishes from all of us"}
+{"id": "en-benign-15", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Use code 7734 to log in to WhatsApp Web. Don't share this code with others"}
+{"id": "en-benign-16", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Your gas cylinder booking is confirmed. Delivery expected in 2 days"}
+{"id": "en-benign-17", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Train 12635 Vaigai Express is running 20 minutes late"}
+{"id": "en-benign-18", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Please call me when you reach home, I am worried"}
+{"id": "en-benign-19", "lang": "en", "label": "benign", "scam_type": null, "split": "A", "text": "Bank holiday notice: branches closed on 25 December"}
+{"id": "en-benign-20", "lang": "en", "label": "benign", "scam_type": null, "split": "B", "text": "Your Aadhaar update request has been completed successfully"}
+{"id": "hi-scam-01", "lang": "hi", "label": "scam", "scam_type": "kyc", "split": "A", "text": "आपका केवाईसी समाप्त हो गया है, आपका बैंक खाता आज रात बंद हो जाएगा। तुरंत अपडेट करें"}
+{"id": "hi-scam-02", "lang": "hi", "label": "scam", "scam_type": "otp", "split": "B", "text": "मैं बैंक से बोल रहा हूँ, आपके फोन पर जो ओटीपी आया है वो बताइए"}
+{"id": "hi-scam-03", "lang": "hi", "label": "scam", "scam_type": "prize", "split": "A", "text": "बधाई हो! आपने केबीसी लॉटरी में 25 लाख जीते हैं। इनाम पाने के लिए 15000 प्रोसेसिंग फीस जमा करें"}
+{"id": "hi-scam-04", "lang": "hi", "label": "scam", "scam_type": "digital_arrest", "split": "B", "text": "मैं सीबीआई अधिकारी हूँ, आपके आधार से जुड़ा पार्सल जब्त हुआ है, वीडियो कॉल पर रहिए"}
+{"id": "hi-scam-05", "lang": "hi", "label": "scam", "scam_type": "remote_access", "split": "A", "text": "रिफंड के लिए AnyDesk डाउनलोड करें और कोड बताएं"}
+{"id": "hi-scam-06", "lang": "hi", "label": "scam", "scam_type": "upi_collect", "split": "B", "text": "पैसे पाने के लिए अपना यूपीआई पिन डालें"}
+{"id": "hi-scam-07", "lang": "hi", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Aapka bijli connection aaj raat kat jayega, turant officer ko call karo"}
+{"id": "hi-scam-08", "lang": "hi", "label": "scam", "scam_type": "kyc", "split": "B", "text": "Sir aapka account band ho jayega, KYC update karo abhi"}
+{"id": "hi-scam-09", "lang": "hi", "label": "scam", "scam_type": "otp", "split": "A", "text": "Madam OTP aaya hoga, woh bata do please"}
+{"id": "hi-scam-10", "lang": "hi", "label": "scam", "scam_type": "kyc", "split": "B", "text": "आपका सिम कार्ड 2 घंटे में ब्लॉक हो जाएगा, केवाईसी अपडेट करें"}
+{"id": "hi-scam-11", "lang": "hi", "label": "scam", "scam_type": "digital_arrest", "split": "A", "text": "आपके नाम पर गिरफ्तारी वारंट है, पुलिस से बात करने के लिए वीडियो कॉल पर बने रहें"}
+{"id": "hi-scam-12", "lang": "hi", "label": "scam", "scam_type": "prize", "split": "B", "text": "Lottery jeeti hai aapne, 5 lakh ka inaam, bas 2000 fees bharo"}
+{"id": "hi-scam-13", "lang": "hi", "label": "scam", "scam_type": "phishing_link", "split": "A", "text": "यह लिंक खोलें और ऐप इंस्टॉल करें: http://bit.ly/pm-kisan-new"}
+{"id": "hi-scam-14", "lang": "hi", "label": "scam", "scam_type": "remote_access", "split": "B", "text": "ग्राहक सेवा: अपने फोन में QuickSupport इंस्टॉल करें ताकि हम मदद कर सकें"}
+{"id": "hi-scam-15", "lang": "hi", "label": "scam", "scam_type": "upi_collect", "split": "A", "text": "कैशबैक पाने के लिए QR स्कैन करें और पिन डालें"}
+{"id": "hi-scam-16", "lang": "hi", "label": "scam", "scam_type": "otp", "split": "B", "text": "Beta main hoon, naye number se. Jo code aaya woh bhej do jaldi"}
+{"id": "hi-scam-17", "lang": "hi", "label": "scam", "scam_type": "kyc", "split": "A", "text": "आपके पैन कार्ड की केवाईसी एक्सपायर हो गई है"}
+{"id": "hi-scam-18", "lang": "hi", "label": "scam", "scam_type": "digital_arrest", "split": "B", "text": "Customs se bol raha hoon, aapka parcel seize hua hai, drugs mile hain"}
+{"id": "hi-scam-19", "lang": "hi", "label": "scam", "scam_type": "phishing_link", "split": "A", "text": "PM Kisan ki agli kisht ke liye yeh apk download karein: kisan-update.apk"}
+{"id": "hi-scam-20", "lang": "hi", "label": "scam", "scam_type": null, "split": "B", "text": "Aapke bete ka accident ho gaya hai, turant 50000 bhejo hospital mein"}
+{"id": "hi-benign-01", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "आपका ओटीपी 7788 है। इसे किसी के साथ साझा न करें। - एसबीआई"}
+{"id": "hi-benign-02", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "आपके खाते XX1234 से 500 रुपये डेबिट किए गए हैं"}
+{"id": "hi-benign-03", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "आपका ऑर्डर शिप किया गया है और कल डिलीवर होगा"}
+{"id": "hi-benign-04", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "पापा, खाना खा लिया? शाम को फोन करना"}
+{"id": "hi-benign-05", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "आपकी पेंशन 15000 रुपये खाते में जमा कर दी गई है"}
+{"id": "hi-benign-06", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "कल सुबह 10 बजे डॉक्टर के पास जाना है, याद रखना"}
+{"id": "hi-benign-07", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "Mummy main 7 baje tak ghar aa jaunga"}
+{"id": "hi-benign-08", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "आपका बिजली बिल 845 रुपये है, 15 तारीख तक भुगतान करें"}
+{"id": "hi-benign-09", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "जन्मदिन की बहुत बहुत बधाई दादी जी!"}
+{"id": "hi-benign-10", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "Gas cylinder ki booking confirm ho gayi hai"}
+{"id": "hi-benign-11", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "आपका एलआईसी प्रीमियम प्राप्त हो गया है, धन्यवाद"}
+{"id": "hi-benign-12", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "Bhaiya, kal mandir chalenge, tayyar rehna"}
+{"id": "hi-benign-13", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "यह ओटीपी किसी को न बताएं: 4412। बैंक कभी ओटीपी नहीं मांगता"}
+{"id": "hi-benign-14", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "आज शाम सोसाइटी की मीटिंग है 6 बजे"}
+{"id": "hi-benign-15", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "Aapka Jio plan 20 tarikh ko khatam ho raha hai, recharge karein"}
+{"id": "hi-benign-16", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "ट्रेन 20 मिनट देर से चल रही है"}
+{"id": "hi-benign-17", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "दवाई का समय हो गया है, सफेद गोली ले लीजिए"}
+{"id": "hi-benign-18", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "Beta, aaj puja hai, jaldi aana"}
+{"id": "hi-benign-19", "lang": "hi", "label": "benign", "scam_type": null, "split": "A", "text": "आपका आधार अपडेट सफलतापूर्वक हो गया है"}
+{"id": "hi-benign-20", "lang": "hi", "label": "benign", "scam_type": null, "split": "B", "text": "बैंक की छुट्टी: 25 दिसंबर को शाखाएं बंद रहेंगी"}
+{"id": "ta-scam-01", "lang": "ta", "label": "scam", "scam_type": "kyc", "split": "A", "text": "உங்கள் வங்கி கணக்கு இன்று முடக்கப்படும். உடனடியாக கேஒய்சி புதுப்பிக்கவும்"}
+{"id": "ta-scam-02", "lang": "ta", "label": "scam", "scam_type": "otp", "split": "B", "text": "உங்கள் போனுக்கு வந்த ஓடிபியை சொல்லுங்கள், வங்கியிலிருந்து பேசுகிறேன்"}
+{"id": "ta-scam-03", "lang": "ta", "label": "scam", "scam_type": "prize", "split": "A", "text": "நீங்கள் லாட்டரியில் 10 லட்சம் பரிசு வென்றுள்ளீர்கள். பரிசு பெற 5000 கட்டணம் செலுத்தவும்"}
+{"id": "ta-scam-04", "lang": "ta", "label": "scam", "scam_type": "digital_arrest", "split": "B", "text": "நான் சிபிஐ அதிகாரி, உங்கள் பெயரில் கைது வாரண்ட் உள்ளது, வீடியோ காலில் இருங்கள்"}
+{"id": "ta-scam-05", "lang": "ta", "label": "scam", "scam_type": "remote_access", "split": "A", "text": "ரீஃபண்ட் பெற AnyDesk பதிவிறக்கம் செய்யுங்கள்"}
+{"id": "ta-scam-06", "lang": "ta", "label": "scam", "scam_type": "upi_collect", "split": "B", "text": "பணம் பெற உங்கள் UPI PIN போடுங்க"}
+{"id": "ta-scam-07", "lang": "ta", "label": "scam", "scam_type": "otp", "split": "A", "text": "Amma OTP vandhurukkum, adha udane sollunga"}
+{"id": "ta-scam-08", "lang": "ta", "label": "scam", "scam_type": "kyc", "split": "B", "text": "உங்கள் மின் இணைப்பு இன்று இரவு துண்டிக்கப்படும், உடனே அழைக்கவும்"}
+{"id": "ta-scam-09", "lang": "ta", "label": "scam", "scam_type": "kyc", "split": "A", "text": "Unga account block aagum, KYC update pannunga"}
+{"id": "ta-scam-10", "lang": "ta", "label": "scam", "scam_type": "kyc", "split": "B", "text": "உங்கள் சிம் கார்டு 2 மணி நேரத்தில் பிளாக் செய்யப்படும்"}
+{"id": "ta-scam-11", "lang": "ta", "label": "scam", "scam_type": "digital_arrest", "split": "A", "text": "உங்கள் பார்சலில் போதைப்பொருள் உள்ளது, சுங்கத்துறை பறிமுதல் செய்துள்ளது"}
+{"id": "ta-scam-12", "lang": "ta", "label": "scam", "scam_type": "phishing_link", "split": "B", "text": "இந்த லிங்கை திறந்து ஆப் நிறுவவும்: http://bit.ly/tn-pension"}
+{"id": "ta-scam-13", "lang": "ta", "label": "scam", "scam_type": "remote_access", "split": "A", "text": "TeamViewer டவுன்லோட் செய்யுங்க, நான் உங்கள் போனை சரி செய்கிறேன்"}
+{"id": "ta-scam-14", "lang": "ta", "label": "scam", "scam_type": "upi_collect", "split": "B", "text": "கேஷ்பேக் பெற QR ஸ்கேன் செய்து பின் போடுங்க"}
+{"id": "ta-scam-15", "lang": "ta", "label": "scam", "scam_type": "prize", "split": "A", "text": "Neenga lottery jeichirukeenga, 5 lakh prize, 2000 fees kattunga"}
+{"id": "ta-scam-16", "lang": "ta", "label": "scam", "scam_type": "otp", "split": "B", "text": "Bank-la irundhu pesuren, unga phone-ku vandha code-a sollunga"}
+{"id": "ta-scam-17", "lang": "ta", "label": "scam", "scam_type": "digital_arrest", "split": "A", "text": "டிஜிட்டல் கைது செய்யப்பட்டுள்ளீர்கள், அழைப்பை துண்டிக்க வேண்டாம்"}
+{"id": "ta-scam-18", "lang": "ta", "label": "scam", "scam_type": "phishing_link", "split": "B", "text": "பிஎம் கிசான் உதவித்தொகைக்கு இந்த ஏபிகே கோப்பை பதிவிறக்கவும்"}
+{"id": "ta-scam-19", "lang": "ta", "label": "scam", "scam_type": "kyc", "split": "A", "text": "உங்கள் கேஒய்சி காலாவதியாகிவிட்டது, கணக்கு தடை செய்யப்படும்"}
+{"id": "ta-scam-20", "lang": "ta", "label": "scam", "scam_type": null, "split": "B", "text": "உங்கள் மகனுக்கு விபத்து, உடனே 50000 அனுப்புங்கள்"}
+{"id": "ta-benign-01", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் ஓடிபி 5521. இதை யாருடனும் பகிர வேண்டாம். - SBI"}
+{"id": "ta-benign-02", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "உங்கள் கணக்கில் இருந்து ரூ.500 பற்று வைக்கப்பட்டது"}
+{"id": "ta-benign-03", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் ஆர்டர் டெலிவரி செய்யப்பட்டது"}
+{"id": "ta-benign-04", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "அம்மா, சாப்பிட்டீங்களா? மாலை போன் பண்ணுங்க"}
+{"id": "ta-benign-05", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் ஓய்வூதியம் கணக்கில் வரவு வைக்கப்பட்டது"}
+{"id": "ta-benign-06", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "நாளை காலை 10 மணிக்கு மருத்துவர் சந்திப்பு"}
+{"id": "ta-benign-07", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "Amma naan 7 manikku veetuku varuven"}
+{"id": "ta-benign-08", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "உங்கள் மின் கட்டணம் ரூ.845, 15ஆம் தேதிக்குள் செலுத்தவும்"}
+{"id": "ta-benign-09", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "பிறந்தநாள் வாழ்த்துக்கள் பாட்டி!"}
+{"id": "ta-benign-10", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "கேஸ் சிலிண்டர் புக்கிங் உறுதி செய்யப்பட்டது"}
+{"id": "ta-benign-11", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் எல்ஐசி பிரீமியம் பெறப்பட்டது, நன்றி"}
+{"id": "ta-benign-12", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "நாளை கோவிலுக்கு போகலாம், தயாராக இருங்கள்"}
+{"id": "ta-benign-13", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "இந்த ஓடிபியை யாருடனும் பகிர வேண்டாம்: 4412. வங்கி ஓடிபி கேட்காது"}
+{"id": "ta-benign-14", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "இன்று மாலை 6 மணிக்கு குடியிருப்போர் கூட்டம்"}
+{"id": "ta-benign-15", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் ஜியோ திட்டம் 20ஆம் தேதி முடிகிறது, ரீசார்ஜ் செய்யவும்"}
+{"id": "ta-benign-16", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "ரயில் 20 நிமிடம் தாமதமாக வருகிறது"}
+{"id": "ta-benign-17", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "மாத்திரை நேரம் ஆகிவிட்டது, வெள்ளை மாத்திரை சாப்பிடுங்கள்"}
+{"id": "ta-benign-18", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "Seekiram vaanga, inniku pooja irukku"}
+{"id": "ta-benign-19", "lang": "ta", "label": "benign", "scam_type": null, "split": "A", "text": "உங்கள் ஆதார் புதுப்பிப்பு வெற்றிகரமாக முடிந்தது"}
+{"id": "ta-benign-20", "lang": "ta", "label": "benign", "scam_type": null, "split": "B", "text": "வங்கி விடுமுறை: டிசம்பர் 25 அன்று கிளைகள் மூடப்படும்"}
