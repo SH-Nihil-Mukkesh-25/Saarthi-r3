@@ -102,6 +102,33 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     });
   }
 
+  /// Without "Alarms & reminders" Android may ring a medicine reminder up to an hour late
+  /// (real-user test 2026-12-11). Asks once per saved medicine; the switch is the user's.
+  Future<void> _askExactAlarmsIfNeeded(AppLanguage lang) async {
+    if (await MedBridge.exactAlarmsAllowed() || !mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(pickLang(lang, en: 'Ring on time?', ta: 'சரியான நேரத்தில் ஒலிக்கவா?', hi: 'सही समय पर बजे?')),
+        content: Text(pickLang(lang,
+            en: 'Turn on "Alarms & reminders" for Saarthi so the medicine reminder rings on the minute.',
+            ta: 'மருந்து நினைவூட்டல் சரியான நிமிடத்தில் ஒலிக்க, Saarthi-க்கு "Alarms & reminders" இயக்கவும்.',
+            hi: 'दवा का रिमाइंडर ठीक समय पर बजे, इसके लिए Saarthi के लिए "Alarms & reminders" चालू करें।')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது இல்லை', hi: 'अभी नहीं')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(pickLang(lang, en: 'Open setting', ta: 'அமைப்பைத் திற', hi: 'सेटिंग खोलें')),
+          ),
+        ],
+      ),
+    );
+    if (open == true) await MedBridge.askExactAlarms();
+  }
+
   @override
   void dispose() {
     _serverController.dispose();
@@ -575,6 +602,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                             ta: 'சேமிக்க முடியவில்லை. எண்கள் இல்லாத சிறிய பெயர் கொடுங்கள்.',
                             hi: 'सेव नहीं हुआ। बिना नंबर का छोटा नाम दें।')),
                       ));
+                    } else {
+                      await _askExactAlarmsIfNeeded(lang);
+                      if (!mounted) return;
                     }
                     await _loadFamilyState();
                   },

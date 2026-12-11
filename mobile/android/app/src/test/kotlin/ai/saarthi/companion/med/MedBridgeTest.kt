@@ -175,4 +175,18 @@ class MedBridgeTest {
         assertFalse(bridge.handle("med.nope", emptyMap()) is Boolean)
         assertTrue(bridge.handle("med.nope", emptyMap()) === MedBridge.UNKNOWN)
     }
+
+    @Test
+    fun exactAlarmAccessIsReportedAndCanBeAskedFor() {
+        var asked = 0
+        val late = MedBridge(
+            controller, { error("unused") }, lines, { true }, { null }, { false }, {}, {},
+            clock = { now }, exactAlarms = { false }, askExactAlarms = { asked++; true },
+        )
+        assertEquals(false, late.handle("med.exactAlarms", emptyMap()))
+        assertEquals(true, late.handle("med.askExactAlarms", emptyMap()))
+        assertEquals(1, asked)
+        // Default: treated as allowed, nothing to ask.
+        assertEquals(true, bridge.handle("med.exactAlarms", emptyMap()))
+    }
 }

@@ -19,6 +19,8 @@ class MedBridge(
     private val emit: (CompanionEvent) -> Unit,
     private val flush: () -> Unit,
     private val status: () -> Map<String, Any?> = { emptyMap() },
+    private val exactAlarms: () -> Boolean = { true },
+    private val askExactAlarms: () -> Boolean = { false },
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString().replace("-", "").take(12) },
 ) {
@@ -33,6 +35,8 @@ class MedBridge(
         "med.dialFamily" -> familyPhone()?.let(dial) ?: false
         "med.flush" -> flush().let { true }
         "med.status" -> status()
+        "med.exactAlarms" -> exactAlarms()
+        "med.askExactAlarms" -> askExactAlarms()
         else -> UNKNOWN
     }
 

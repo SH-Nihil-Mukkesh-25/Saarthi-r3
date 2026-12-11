@@ -45,7 +45,25 @@ class ReminderNotifier(
             .addAction(action(dose.id, MedActionReceiver.ACTION_LATER, lines.text("med.card.later", lang)))
         if (present.mode == Presentation.FULL_SCREEN) builder.setFullScreenIntent(card, true)
         runCatching { manager.notify(notificationId(dose.id), builder.build()) }
+        if (speak && screenOn()) openCard(dose.id)
     }
+
+    /**
+     * With the screen on, Android turns a full-screen intent into a heads-up that hides the
+     * Taken / Later buttons (real-user test 2026-12-11), so the card is opened directly. The
+     * alarm-clock wake-up and the overlay grant allow this start; if Android still blocks it,
+     * the notification above remains.
+     */
+    private fun openCard(doseId: String) {
+        val intent = Intent(app, MedReminderActivity::class.java)
+            .putExtra(MedReminderActivity.EXTRA_DOSE_ID, doseId)
+            .putExtra(MedReminderActivity.EXTRA_SPEAK, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        runCatching { app.startActivity(intent) }
+    }
+
+    private fun screenOn(): Boolean =
+        app.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
 
     override fun dismiss(doseId: String) {
         runCatching { manager.cancel(notificationId(doseId)) }

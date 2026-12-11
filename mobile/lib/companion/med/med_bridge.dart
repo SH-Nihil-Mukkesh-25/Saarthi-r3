@@ -121,4 +121,10 @@ class MedBridge {
 
   /// Asks the phone to send queued family events now (it retries on its own too).
   static Future<void> flush() async => _call<bool>('med.flush');
+
+  /// False when Android may deliver reminders late (no "Alarms & reminders" access).
+  static Future<bool> exactAlarmsAllowed() async => await _call<bool>('med.exactAlarms') != false;
+
+  /// Opens the "Alarms & reminders" switch for this app.
+  static Future<bool> askExactAlarms() async => await _call<bool>('med.askExactAlarms') == true;
 }

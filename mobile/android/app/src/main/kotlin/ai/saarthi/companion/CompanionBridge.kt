@@ -11,9 +11,12 @@ import ai.saarthi.companion.memory.MemoryNormalizer
 import ai.saarthi.companion.memory.MemoryStore
 import ai.saarthi.companion.memory.SqliteMemoryRepository
 import ai.saarthi.companion.scam.DialFollowUp
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.time.ZoneId
@@ -165,7 +168,22 @@ object CompanionBridge {
             emit = { CompanionOutbox.enqueue(app, it) },
             flush = { CompanionOutbox.kick(app) },
             status = { mapOf("wakeMechanism" to MedRuntime.lastWakeMechanism()?.name?.lowercase()) },
+            exactAlarms = { exactAlarmsAllowed(app) },
+            askExactAlarms = { openExactAlarmSettings(app) },
         )
+    }
+
+    /** Android 12+: without "Alarms & reminders" a medicine reminder may ring up to an hour late. */
+    private fun exactAlarmsAllowed(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** Opens this app's "Alarms & reminders" switch. The senior or family turns it on. */
+    private fun openExactAlarmSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 
     /** Opens the dialer with the number filled in. The senior presses call; we never do. */
