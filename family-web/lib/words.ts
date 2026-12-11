@@ -227,3 +227,109 @@ export const ADD_MED_WORDS: Record<"en" | "ta" | "hi", AddMedWords> = {
 export function addMedWords(lang: string | null | undefined): AddMedWords {
   return ADD_MED_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
 }
+
+// ---- Lesson packs and the pack maker (Maga port M4). TA and HI lines NEED NATIVE REVIEW.
+
+export type PackWords = {
+  title: string;
+  intro: (name: string) => string;
+  on: string;
+  off: string;
+  turnOn: string;
+  turnOff: string;
+  uses: (n: number) => string;
+  lessons: string;
+  tips: string;
+  never: string;
+  more: string;
+  less: string;
+  empty: string;
+  makerTitle: string;
+  makerIntro: string;
+  fTitle: string;
+  fGoal: string;
+  fLessons: string;
+  fNever: string;
+  makeDraft: string;
+  draftNote: string;
+  pickOne: string;
+};
+
+export const PACK_WORDS: Record<"en" | "ta" | "hi", PackWords> = {
+  en: {
+    title: "Lesson packs",
+    intro: (n) => `Groups of lessons Saarthi can teach ${n}. Each pack is off until you turn it on. Saarthi never pays or books anything for ${n}.`,
+    on: "On",
+    off: "Off",
+    turnOn: "Turn on",
+    turnOff: "Turn off",
+    uses: (n) => (n === 1 ? "Used once" : `Used ${n} times`),
+    lessons: "Lessons",
+    tips: "Spoken tips",
+    never: "Saarthi will never",
+    more: "Show what is inside",
+    less: "Hide",
+    empty: "No lesson packs yet.",
+    makerTitle: "Suggest a new pack",
+    makerIntro: "This makes a draft only. Nothing reaches the phone until the Saarthi team checks it and adds it.",
+    fTitle: "Name of the pack",
+    fGoal: "What should it teach?",
+    fLessons: "Lessons in the pack",
+    fNever: "Things Saarthi must never do (one per line)",
+    makeDraft: "Make a draft",
+    draftNote: "Draft ready. Copy it and send it to the Saarthi team.",
+    pickOne: "Pick at least one lesson.",
+  },
+  ta: {
+    title: "பாடத் தொகுப்புகள்",
+    intro: (n) => `சாரதி ${n}க்குக் கற்றுத்தரக்கூடிய பாடங்களின் தொகுப்புகள். நீங்கள் இயக்கும் வரை ஒவ்வொன்றும் அணைந்தே இருக்கும். சாரதி ${n}க்காக எதையும் பணம் செலுத்தவோ புக் செய்யவோ மாட்டார்.`,
+    on: "இயக்கத்தில்",
+    off: "அணைந்துள்ளது",
+    turnOn: "இயக்கு",
+    turnOff: "அணை",
+    uses: (n) => `${n} முறை பயன்பட்டது`,
+    lessons: "பாடங்கள்",
+    tips: "சொல்லும் குறிப்புகள்",
+    never: "சாரதி ஒருபோதும் செய்யாதவை",
+    more: "உள்ளே என்ன உள்ளது",
+    less: "மறை",
+    empty: "இன்னும் பாடத் தொகுப்புகள் இல்லை.",
+    makerTitle: "புதிய தொகுப்பைப் பரிந்துரைக்கவும்",
+    makerIntro: "இது வரைவு மட்டுமே. சாரதி குழு சரிபார்த்துச் சேர்க்கும் வரை போனுக்குச் செல்லாது.",
+    fTitle: "தொகுப்பின் பெயர்",
+    fGoal: "என்ன கற்றுத்தர வேண்டும்?",
+    fLessons: "தொகுப்பில் உள்ள பாடங்கள்",
+    fNever: "சாரதி ஒருபோதும் செய்யக்கூடாதவை (வரிக்கு ஒன்று)",
+    makeDraft: "வரைவு உருவாக்கு",
+    draftNote: "வரைவு தயார். நகலெடுத்து சாரதி குழுவுக்கு அனுப்புங்கள்.",
+    pickOne: "குறைந்தது ஒரு பாடத்தைத் தேர்ந்தெடுக்கவும்.",
+  },
+  hi: {
+    title: "पाठ पैक",
+    intro: (n) => `पाठों के समूह जो सारथी ${n} को सिखा सकता है। जब तक आप चालू न करें, हर पैक बंद रहता है। सारथी ${n} के लिए कभी पेमेंट या बुकिंग नहीं करता।`,
+    on: "चालू",
+    off: "बंद",
+    turnOn: "चालू करें",
+    turnOff: "बंद करें",
+    uses: (n) => `${n} बार इस्तेमाल हुआ`,
+    lessons: "पाठ",
+    tips: "बोले जाने वाले सुझाव",
+    never: "सारथी कभी नहीं करेगा",
+    more: "अंदर क्या है देखें",
+    less: "छिपाएँ",
+    empty: "अभी कोई पाठ पैक नहीं है।",
+    makerTitle: "नया पैक सुझाएँ",
+    makerIntro: "यह सिर्फ़ ड्राफ्ट बनाता है। सारथी टीम के जाँचकर जोड़ने तक यह फ़ोन पर नहीं जाएगा।",
+    fTitle: "पैक का नाम",
+    fGoal: "यह क्या सिखाए?",
+    fLessons: "पैक के पाठ",
+    fNever: "सारथी कभी क्या न करे (हर पंक्ति में एक)",
+    makeDraft: "ड्राफ्ट बनाएँ",
+    draftNote: "ड्राफ्ट तैयार है। इसे कॉपी करके सारथी टीम को भेजें।",
+    pickOne: "कम से कम एक पाठ चुनें।",
+  },
+};
+
+export function packWords(lang: string | null | undefined): PackWords {
+  return PACK_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
+}

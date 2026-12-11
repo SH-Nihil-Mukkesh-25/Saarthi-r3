@@ -6,11 +6,19 @@ const FAMILY_ID = /^(?!pair$|poke$|phone$|reminders$)[A-Za-z0-9_-]{1,64}$/;
 
 const GET_ROUTES = new Set([
   "day", "brief", "events", "stream", "skills", "tasks", "members", "letters", "nudges",
-  "memory", "context-traces",
+  "memory", "context-traces", "experts",
 ]);
 const POST_ROUTES = new Set(["remind-now", "profile", "tasks", "ask", "contact-number", "leave", "medicine"]);
 // Maga port M1/M2: the memory graph, and hiding one fact ("personal:12" or "household:3").
 const FACT_ID = /^(personal|household):\d{1,12}$/;
+// Maga port M4: one lesson pack by name; PUT turns it on or off; POST draft is the Expert Maker.
+const PACK = /^[a-z][a-z0-9_]{1,30}$/;
+
+function packTarget(base: string, name: string, method: string): string | null {
+  if (method === "POST") return name === "draft" ? `${base}/experts/draft` : null;
+  if ((method === "GET" || method === "PUT") && PACK.test(name) && name !== "draft") return `${base}/experts/${name}`;
+  return null;
+}
 
 function familyTarget(path: readonly string[], method: string): string | null {
   const base = `/v1/family/${path[1]}`;
@@ -19,6 +27,7 @@ function familyTarget(path: readonly string[], method: string): string | null {
     if (method === "DELETE" && FACT_ID.test(path[3])) return `${base}/memory/${path[3]}`;
     return null;
   }
+  if (path.length === 4 && path[2] === "experts") return packTarget(base, path[3], method);
   if (path.length !== 3) return null;
   const allowed = method === "GET" ? GET_ROUTES : method === "POST" ? POST_ROUTES : null;
   return allowed?.has(path[2]) ? `${base}/${path[2]}` : null;

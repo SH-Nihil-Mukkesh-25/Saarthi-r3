@@ -63,6 +63,22 @@ describe("proxy allowlist", () => {
     expect(upstreamTarget(["family", "phone", "memory", "sync"], "POST")).toBeNull();
   });
 
+  it("allows the lesson pack routes and nothing else under experts", () => {
+    const fam = "fam_0123456789ab";
+    const base = `/v1/family/${fam}/experts`;
+    expect(upstreamTarget(["family", fam, "experts"], "GET")).toBe(base);
+    expect(upstreamTarget(["family", fam, "experts", "youtube"], "GET")).toBe(`${base}/youtube`);
+    expect(upstreamTarget(["family", fam, "experts", "youtube"], "PUT")).toBe(`${base}/youtube`);
+    expect(upstreamTarget(["family", fam, "experts", "draft"], "POST")).toBe(`${base}/draft`);
+    expect(upstreamTarget(["family", fam, "experts", "youtube"], "POST")).toBeNull();
+    expect(upstreamTarget(["family", fam, "experts", "youtube"], "DELETE")).toBeNull();
+    expect(upstreamTarget(["family", fam, "experts", "..%2f"], "GET")).toBeNull();
+    expect(upstreamTarget(["family", fam, "experts", "Youtube"], "PUT")).toBeNull();
+    expect(upstreamTarget(["family", fam, "experts"], "PUT")).toBeNull();
+    expect(upstreamTarget(["family", fam, "day"], "PUT")).toBeNull();
+    expect(upstreamTarget(["family", "phone", "experts"], "GET")).toBeNull();
+  });
+
   it("passes the memory filters", () => {
     expect(upstreamQuery(new URLSearchParams("kind=medication&q=sugar"))).toBe("?kind=medication&q=sugar");
     expect(upstreamQuery(new URLSearchParams("kind=turn"))).toBe("");

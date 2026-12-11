@@ -3,9 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X } from "lucide-react";
+import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X, Library } from "lucide-react";
 import { useParents } from "@/lib/parents-context";
 import { Initials } from "./bits";
+
+/** The longest nav link the path is under, so /lessons/packs does not also light up /lessons. */
+function activeHref(path: string): string | undefined {
+  return NAV.map((n) => n.href)
+    .filter((h) => (h === "/" ? path === "/" : path === h || path.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+}
 
 const NAV = [
   { href: "/", label: "Home", icon: Home },
@@ -13,6 +20,7 @@ const NAV = [
   { href: "/medicines", label: "Medicines", icon: Pill },
   { href: "/alerts", label: "Alerts", icon: Bell },
   { href: "/lessons", label: "Lessons", icon: BookOpen },
+  { href: "/lessons/packs", label: "Lesson packs", icon: Library },
   { href: "/ask", label: "Ask about the day", icon: MessageCircleQuestion },
   { href: "/letters", label: "Daily letters", icon: Mail },
   { href: "/memory", label: "Memory", icon: Network },
@@ -59,7 +67,7 @@ function Nav({ onPick }: { onPick: () => void }) {
       </Link>
       <ul className="space-y-1">
         {NAV.map(({ href, label, icon: Icon }) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href);
+          const on = href === activeHref(path);
           return (
             <li key={href}>
               <Link

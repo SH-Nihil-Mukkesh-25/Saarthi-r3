@@ -20,7 +20,7 @@ async function forward(req: Request, ctx: Ctx): Promise<Response> {
   const token = req.headers.get("x-caregiver-token");
   if (token) headers.set("x-caregiver-token", token);
   let body: string | undefined;
-  if (req.method === "POST") {
+  if (req.method === "POST" || req.method === "PUT") {
     const declared = Number(req.headers.get("content-length") ?? "0");
     if (declared > MAX_BODY) return Response.json({ detail: "Too large" }, { status: 413 });
     body = await req.text();
@@ -56,4 +56,4 @@ async function forward(req: Request, ctx: Ctx): Promise<Response> {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
-export { forward as DELETE, forward as GET, forward as POST };
+export { forward as DELETE, forward as GET, forward as POST, forward as PUT };

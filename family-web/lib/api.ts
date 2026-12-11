@@ -32,7 +32,7 @@ const FRIENDLY: Record<number, string> = {
 export async function api<T>(
   parent: Parent | null,
   path: string,
-  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; signal?: AbortSignal } = {},
+  init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (parent) headers["x-caregiver-token"] = parent.token;

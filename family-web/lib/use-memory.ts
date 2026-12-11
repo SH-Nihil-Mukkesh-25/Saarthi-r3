@@ -15,7 +15,8 @@ export type MemoryState<T> =
   | { status: "error"; message: string }
   | { status: "ok"; data: T };
 
-export function useMemoryWords(parent: Parent): MemoryWords {
+/** The family member's language from /day; null (English) until it arrives or on error. */
+export function useCaregiverLang(parent: Parent): string | null {
   const [lang, setLang] = useState<string | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
@@ -24,7 +25,11 @@ export function useMemoryWords(parent: Parent): MemoryWords {
       .catch(() => undefined); // English is a fine fallback; the page shows its own errors
     return () => ctl.abort();
   }, [parent]);
-  return memoryWords(lang);
+  return lang;
+}
+
+export function useMemoryWords(parent: Parent): MemoryWords {
+  return memoryWords(useCaregiverLang(parent));
 }
 
 export function useMemoryRoute<T>(parent: Parent, route: string): { state: MemoryState<T>; reload: () => void } {
