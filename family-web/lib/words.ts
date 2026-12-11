@@ -482,3 +482,49 @@ export const SETUP_WORDS: Record<"en" | "ta" | "hi", SetupWords> = {
 export function setupWords(lang: string | null | undefined): SetupWords {
   return SETUP_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
 }
+
+// ---- History (Maga port M2). TA and HI lines NEED NATIVE REVIEW.
+
+export type HistoryWords = {
+  title: string;
+  sub: (name: string) => string;
+  filters: Record<"all" | "medicine" | "safety" | "lessons", string>;
+  empty: (name: string) => string;
+  older: string;
+  noMore: string;
+  filterLabel: string;
+};
+
+export const HISTORY_WORDS: Record<"en" | "ta" | "hi", HistoryWords> = {
+  en: {
+    title: "History",
+    sub: (n) => `Everything Saarthi told you about ${n}'s days, newest first.`,
+    filters: { all: "Everything", medicine: "Medicines", safety: "Safety", lessons: "Lessons" },
+    empty: (n) => `Nothing here yet. When ${n} takes a medicine, Saarthi stops a scam or a lesson is learned, it shows up here.`,
+    older: "Show older",
+    noMore: "That is everything.",
+    filterLabel: "Show",
+  },
+  ta: {
+    title: "வரலாறு",
+    sub: (n) => `${n}வின் நாட்களைப் பற்றி சாரதி சொன்னவை எல்லாம், புதியது முதலில்.`,
+    filters: { all: "எல்லாம்", medicine: "மருந்துகள்", safety: "பாதுகாப்பு", lessons: "பாடங்கள்" },
+    empty: (n) => `இன்னும் எதுவும் இல்லை. ${n} மருந்து எடுத்தால், சாரதி மோசடியைத் தடுத்தால் அல்லது பாடம் கற்றால், இங்கே தெரியும்.`,
+    older: "பழையவற்றைக் காட்டு",
+    noMore: "அவ்வளவுதான்.",
+    filterLabel: "காட்டு",
+  },
+  hi: {
+    title: "इतिहास",
+    sub: (n) => `${n} के दिनों के बारे में सारथी ने जो कुछ बताया, नया पहले।`,
+    filters: { all: "सब कुछ", medicine: "दवाएँ", safety: "सुरक्षा", lessons: "पाठ" },
+    empty: (n) => `अभी कुछ नहीं। जब ${n} दवा लेंगे, सारथी कोई धोखा रोकेगा या कोई पाठ सीखा जाएगा, यह यहाँ दिखेगा।`,
+    older: "पुराने देखें",
+    noMore: "बस इतना ही।",
+    filterLabel: "दिखाएँ",
+  },
+};
+
+export function historyWords(lang: string | null | undefined): HistoryWords {
+  return HISTORY_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
+}

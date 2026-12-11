@@ -120,6 +120,7 @@ async def ingest_event(
 async def event_history(
     family_id: str,
     since: Annotated[datetime | None, Query()] = None,
+    before: Annotated[datetime | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=_HISTORY_MAX)] = 50,
     x_caregiver_token: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),  # noqa: B008
@@ -131,6 +132,8 @@ async def event_history(
     )
     if since is not None:
         query = query.where(SafetyEventRow.ts > since)
+    if before is not None:  # Maga port M2 /history: the next older page
+        query = query.where(SafetyEventRow.ts < before)
     rows = (await db.execute(query.order_by(SafetyEventRow.ts.desc()).limit(limit))).scalars()
     return {"events": [_row_to_public(r) for r in rows]}
 

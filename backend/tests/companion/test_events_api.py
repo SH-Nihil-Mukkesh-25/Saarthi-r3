@@ -236,3 +236,20 @@ def test_red_flag_and_dose_events_are_stored_once_on_a_live_household() -> None:
         history = client.get(f"/v1/family/{fam}/events", headers=cg).json()["events"]
         kinds = sorted(e["kind"] for e in history)
         assert kinds == ["missed_dose", "red_flag"]
+
+
+def test_history_pages_back_with_before() -> None:
+    """Maga port M2 /history: `before` returns the next older page."""
+    with TestClient(app) as client:
+        headers = _register(client)
+        fam, cg = _pair(client, headers)
+        for hour in ("08", "09", "10"):
+            ev = _event(ts=f"2026-12-10T{hour}:00:00Z")
+            assert client.post(f"/v1/family/{fam}/events", headers=headers, json=ev).status_code == 201
+
+        first = client.get(f"/v1/family/{fam}/events?limit=2", headers=cg).json()["events"]
+        assert [e["ts"][11:13] for e in first] == ["10", "09"]
+        older = client.get(
+            f"/v1/family/{fam}/events", headers=cg, params={"limit": 2, "before": first[-1]["ts"]}
+        ).json()["events"]
+        assert [e["ts"][11:13] for e in older] == ["08"]

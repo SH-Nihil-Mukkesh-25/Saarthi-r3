@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X, Library } from "lucide-react";
+import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X, Library, History } from "lucide-react";
 import { useParents } from "@/lib/parents-context";
 import { Initials } from "./bits";
 import { ChatDock } from "./dock/chat-dock";
@@ -20,6 +20,7 @@ const NAV = [
   { href: "/today", label: "Today", icon: Sun },
   { href: "/medicines", label: "Medicines", icon: Pill },
   { href: "/alerts", label: "Alerts", icon: Bell },
+  { href: "/history", label: "History", icon: History },
   { href: "/lessons", label: "Lessons", icon: BookOpen },
   { href: "/lessons/packs", label: "Lesson packs", icon: Library },
   { href: "/ask", label: "Ask about the day", icon: MessageCircleQuestion },

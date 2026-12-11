@@ -45,6 +45,7 @@ const QUERY_RULES: Record<string, RegExp> = {
   lang: /^(en|ta|hi)$/,
   limit: /^\d{1,3}$/,
   since: /^[0-9T:.+\-Z]{10,40}$/,
+  before: /^[0-9T:.+\-Z]{10,40}$/,
   kind: /^(person|doctor|medication|condition|place|routine|preference|fact)$/,
   q: /^[^<>\u0000-\u001f\u007f]{1,120}$/,
 };

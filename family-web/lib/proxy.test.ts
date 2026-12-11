@@ -50,6 +50,9 @@ describe("proxy allowlist", () => {
     const q = upstreamQuery(new URLSearchParams("lang=ta&limit=20&token=cg_x&since=2026-12-11T00:00:00Z"));
     expect(q).toBe("?lang=ta&limit=20&since=2026-12-11T00%3A00%3A00Z");
     expect(upstreamQuery(new URLSearchParams("lang=fr"))).toBe("");
+    // M2 /history pages back with before=<ts>; anything that is not a timestamp is dropped.
+    expect(upstreamQuery(new URLSearchParams("before=2026-12-10T08:00:00Z"))).toBe("?before=2026-12-10T08%3A00%3A00Z");
+    expect(upstreamQuery(new URLSearchParams("before=<script>"))).toBe("");
   });
 
   it("allows the memory routes and nothing else under memory", () => {
