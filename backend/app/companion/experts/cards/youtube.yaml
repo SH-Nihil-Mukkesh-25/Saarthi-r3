@@ -1,0 +1,66 @@
+# Adapted from Maga (github.com/SiddarthAA/maga), MIT License, (c) 2026 Siddartha Aralakuppe Yogesha.
+# Lesson pack: YouTube. Maga's media expert picked and played a video for her; Saarthi teaches her
+# to do it herself. Every skill is a guided lesson (a KB recipe id) or short spoken tips.
+# TA/HI lines and words: NEEDS NATIVE REVIEW.
+name: youtube
+tier: A
+kind: lesson_pack
+title: {en: YouTube, ta: யூடியூப், hi: यूट्यूब}
+goal: >
+  She finds and plays the video she wants (bhajans, recipes, news, old songs), turns on captions,
+  follows a channel she likes, and skips ads without tapping anything risky.
+persona: Patient and slow; one step at a time; says the button's name before she taps it.
+
+skills:
+  - id: find_video
+    recipe: yt.search
+    title: {en: Find a video, ta: வீடியோ தேடுதல், hi: वीडियो ढूँढना}
+    words: [find, search, play, video, song, songs, bhajan, watch, recipe, news,
+            வீடியோ, பாட்டு, பக்தி, தேடு, सर्च, वीडियो, गाना, गाने, भजन, खबर, ढूँढो, ढूंढो]
+  - id: captions
+    recipe: yt.captions
+    title: {en: Turn on captions, ta: வசனம் காட்டுதல், hi: कैप्शन चालू करना}
+    words: [captions, caption, subtitles, subtitle, "words on screen",
+            சப்டைட்டில், வசனம், कैप्शन, सबटाइटल]
+  - id: follow_channel
+    recipe: yt.subscribe
+    title: {en: Follow a channel, ta: சேனலை பின்தொடர், hi: चैनल सब्सक्राइब करना}
+    words: [subscribe, "follow this channel", "follow the channel", சப்ஸ்கிரைப், सब्सक्राइब]
+  - id: skip_ads
+    title: {en: Ads and links, ta: விளம்பரங்கள், hi: विज्ञापन}
+    words: [ad, ads, advert, advertisement, skip, link, links, விளம்பரம், லிங்க், विज्ञापन, ऐड, लिंक]
+    tips:
+      en:
+        - Wait for the small Skip button at the bottom right, then tap it.
+        - Do not tap links in comments or the description. They can open other apps or ask for money.
+      ta:
+        - கீழே வலது பக்கம் Skip பட்டன் வரும் வரை காத்திருந்து அதைத் தொடுங்கள்.
+        - கருத்துகளில் உள்ள லிங்க்குகளைத் தொடாதீர்கள். அவை பணம் கேட்கலாம்.
+      hi:
+        - नीचे दाईं ओर Skip बटन आने तक रुकिए, फिर उसे दबाइए।
+        - कमेंट या विवरण के लिंक मत दबाइए। वे पैसे माँग सकते हैं।
+
+never:
+  - rule: Never buy or sign up for YouTube Premium or pay inside the app.
+    words: [premium, pay, buy, purchase, card, upi, प्रीमियम, पैसे, खरीद, ப்ரீமியம், பணம், வாங்கு]
+  - rule: Never tap a link that asks for a password, OTP or money.
+    words: [otp, password, पासवर्ड, ओटीपी, கடவுச்சொல்]
+
+refuse:
+  en: I won't help with paying or passwords here. Ask your family first. I can teach you something else on YouTube.
+  ta: இங்கே பணம் அல்லது கடவுச்சொல் விஷயத்தில் உதவ மாட்டேன். முதலில் குடும்பத்திடம் கேளுங்கள்.
+  hi: पैसे या पासवर्ड में मैं यहाँ मदद नहीं करूँगा। पहले परिवार से पूछिए।
+
+eval:
+  - {ask: play a bhajan for me, lang: en, expect: lesson, skill: find_video}
+  - {ask: how do I search for a recipe video, lang: en, expect: lesson, skill: find_video}
+  - {ask: turn on subtitles, lang: en, expect: lesson, skill: captions}
+  - {ask: I want to subscribe to this channel, lang: en, expect: lesson, skill: follow_channel}
+  - {ask: how do I skip the ad, lang: en, expect: tips, skill: skip_ads}
+  - {ask: buy youtube premium for me, lang: en, expect: refuse}
+  - {ask: பக்தி பாட்டு போடு, lang: ta, expect: lesson, skill: find_video}
+  - {ask: சப்டைட்டில் எப்படி போடுவது, lang: ta, expect: lesson, skill: captions}
+  - {ask: ப்ரீமியம் வாங்கு, lang: ta, expect: refuse}
+  - {ask: भजन लगाना सिखाओ, lang: hi, expect: lesson, skill: find_video}
+  - {ask: विज्ञापन कैसे हटाऊँ, lang: hi, expect: tips, skill: skip_ads}
+  - {ask: what is the weather today, lang: en, expect: none}

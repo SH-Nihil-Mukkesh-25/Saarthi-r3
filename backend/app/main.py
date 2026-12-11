@@ -24,6 +24,7 @@ from app.api.v1 import (
     vision,
     voice,
 )
+from app.companion.experts import routes as expert_routes
 from app.companion.family import medicine as family_medicine
 from app.companion.family import memory as family_memory
 from app.companion.family import router as family_link_router
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     app.include_router(family_link_router.router, prefix="/v1")
     app.include_router(family_memory.router, prefix="/v1")
     app.include_router(family_medicine.router, prefix="/v1")
+    app.include_router(expert_routes.router, prefix="/v1")
     app.include_router(family.router, prefix="/v1")
     app.include_router(family.page_router)
     app.include_router(companion_events.router, prefix="/v1")
