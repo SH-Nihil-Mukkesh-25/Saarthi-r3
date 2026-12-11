@@ -106,6 +106,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Keyless mock & latency instrumentation
     saarthi_mock: bool = False
+    # Maga mode (Tier C of the Maga port): server-side turn memory, conversation history, Q&A
+    # experts. OFF by default; set SAARTHI_MAGA_MODE=1 only for the maga demo build.
+    saarthi_maga_mode: bool = False
+    # Per-person memory files for the ported context engine (Tier B, memory_family_share).
+    context_dir: str = "data/context"
     latency_log_path: str = Field(
         default="logs/latency.jsonl",
         validation_alias=AliasChoices("LATENCY_LOG", "LATENCY_LOG_PATH", "latency_log_path"),

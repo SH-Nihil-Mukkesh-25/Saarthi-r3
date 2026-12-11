@@ -32,6 +32,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### Maga full port (2026-12-11 onward): code adapted directly
+
+From the Maga full port (`docs/companion/MAGA_MIGRATION_TRACKER.md`, Tier column), some Saarthi
+files are adapted directly from Maga source rather than re-implemented. Each such file starts with
+the line `Adapted from Maga (github.com/SiddarthAA/maga), MIT License, (c) 2026 Siddartha
+Aralakuppe Yogesha.` in its language's comment syntax, and the MIT License above applies to the
+adapted portions. No Maga branding, logo, banner, fonts or media are used; the product name in
+anything a user sees is Saarthi.
+
 ### Saarthi Modules Re-Implementing Inspired Patterns
 
 - **On-Device Screen Understanding & Blocker Recovery (`P-1`–`P-6`):**

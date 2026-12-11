@@ -61,6 +61,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val escapedOcrBaseUrl = saarthiOcrModelBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "OCR_MODEL_BASE_URL", "\"$escapedOcrBaseUrl\"")
+        // Maga mode (Tier C) is compiled only into the "maga" build type below.
+        buildConfigField("boolean", "MAGA_MODE", "false")
         externalNativeBuild {
             cmake {
                 cppFlags += listOf(
@@ -105,7 +107,17 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
         }
+        // Maga mode (Tier C, docs/companion/MAGA_MIGRATION_TRACKER.md): acting for her, SMS
+        // intake, server-side turn memory. Its code lives only in src/maga/, which release and
+        // demo never compile. A build type, not a product flavor, so Flutter's flavorless
+        // commands keep working. Built with: ./gradlew assembleMaga
+        create("maga") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("debug")
+            buildConfigField("boolean", "MAGA_MODE", "true")
+        }
     }
+    sourceSets.getByName("maga").res.srcDir(debugNetResDir)
     // The medicine demo switches live in one directory shared by debug and demo only.
     sourceSets.getByName("debug").java.srcDir("src/medDemo/kotlin")
     sourceSets.getByName("demo").java.srcDir("src/medDemo/kotlin")

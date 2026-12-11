@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Maga mode (Tier C) manifest additions. Merged only into the "maga" build type.
+  Release and demo builds never see these permissions; scripts/check_release_permissions.sh
+  guards that. Permissions are added here as the M6 features that need them land.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
