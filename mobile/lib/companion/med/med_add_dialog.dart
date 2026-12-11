@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
+import 'med_bridge.dart';
 
 /// What the add-medicine form returns. [time] is "HH:MM", 24-hour.
 class MedDraft {
@@ -111,4 +112,51 @@ class _AddMedicineDialogState extends State<_AddMedicineDialog> {
       ],
     );
   }
+}
+
+/// Add-medicine flow shared by the Medicines tab and Settings: the form, the save on the phone,
+/// and (once saved) the "Alarms & reminders" ask. Returns true when a reminder was saved.
+Future<bool> addMedicineReminder(BuildContext context, AppLanguage lang) async {
+  final draft = await showAddMedicineDialog(context, lang);
+  if (draft == null || !context.mounted) return false;
+  final id = await MedBridge.upsert(label: draft.label, times: [draft.time], purpose: draft.purpose);
+  if (!context.mounted) return id != null;
+  if (id == null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(pickLang(lang,
+          en: 'Could not save. Use a short name without numbers like PAN or phone.',
+          ta: 'சேமிக்க முடியவில்லை. எண்கள் இல்லாத சிறிய பெயர் கொடுங்கள்.',
+          hi: 'सेव नहीं हुआ। बिना नंबर का छोटा नाम दें।')),
+    ));
+    return false;
+  }
+  await _askExactAlarmsIfNeeded(context, lang);
+  return true;
+}
+
+/// Without "Alarms & reminders" Android may ring a medicine reminder up to an hour late
+/// (real-user test 2026-12-11). Asks once per saved medicine; the switch is the user's.
+Future<void> _askExactAlarmsIfNeeded(BuildContext context, AppLanguage lang) async {
+  if (await MedBridge.exactAlarmsAllowed() || !context.mounted) return;
+  final open = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(pickLang(lang, en: 'Ring on time?', ta: 'சரியான நேரத்தில் ஒலிக்கவா?', hi: 'सही समय पर बजे?')),
+      content: Text(pickLang(lang,
+          en: 'Turn on "Alarms & reminders" for Saarthi so the medicine reminder rings on the minute.',
+          ta: 'மருந்து நினைவூட்டல் சரியான நிமிடத்தில் ஒலிக்க, Saarthi-க்கு "Alarms & reminders" இயக்கவும்.',
+          hi: 'दवा का रिमाइंडर ठीक समय पर बजे, इसके लिए Saarthi के लिए "Alarms & reminders" चालू करें।')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(pickLang(lang, en: 'Not now', ta: 'இப்போது இல்லை', hi: 'अभी नहीं')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(pickLang(lang, en: 'Open setting', ta: 'அமைப்பைத் திற', hi: 'सेटिंग खोलें')),
+        ),
+      ],
+    ),
+  );
+  if (open == true) await MedBridge.askExactAlarms();
 }

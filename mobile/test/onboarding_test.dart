@@ -13,7 +13,7 @@ void main() {
   group('OnboardingScreen single-language & language selector', () {
     testWidgets('shows only English by default and lets user switch to Tamil or Hindi', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: OnboardingScreen()),
+        MaterialApp(home: OnboardingScreen(speak: (_, __) async {})),
       );
       await tester.pumpAndSettle();
 
@@ -37,7 +37,7 @@ void main() {
 
     testWidgets('tapping agree advances to step 2', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: OnboardingScreen()),
+        MaterialApp(home: OnboardingScreen(speak: (_, __) async {})),
       );
       await tester.pumpAndSettle();
 
@@ -53,7 +53,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           routes: {'/home': (_) => const Scaffold(body: Text('HOME_ROUTE'))},
-          home: const OnboardingScreen(),
+          home: OnboardingScreen(speak: (_, __) async {}),
         ),
       );
       await tester.pumpAndSettle();

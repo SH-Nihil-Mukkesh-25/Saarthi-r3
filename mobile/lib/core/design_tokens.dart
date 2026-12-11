@@ -25,20 +25,20 @@ class SaarthiPalette {
   final Color accent, accentInk, success, successBg, danger, outline, divider;
 
   static const light = SaarthiPalette(
-    bg: Color(0xFFFBF6F0),
-    surface: Color(0xFFFFFFFF),
-    card: Color(0xFFF5E8DA),
-    ink: Color(0xFF2B1B10),
-    inkMuted: Color(0xFF6B5444),
-    primary: Color(0xFF7A3E12),
+    bg: Color(0xFFFDF6EE),
+    surface: Color(0xFFFFFDFA),
+    card: Color(0xFFFBEADB),
+    ink: Color(0xFF4A2410),
+    inkMuted: Color(0xFF6B4A36),
+    primary: Color(0xFFB3562B),
     onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFFF2A93B),
-    accentInk: Color(0xFF8A4B0F),
-    success: Color(0xFF1E6B34),
-    successBg: Color(0xFFE6F4EA),
+    accentInk: Color(0xFF9A4A1C),
+    success: Color(0xFF2F6B2A),
+    successBg: Color(0xFFEAF3E1),
     danger: Color(0xFF9E2A1C),
-    outline: Color(0xFF8C7262),
-    divider: Color(0xFFE7D6C6),
+    outline: Color(0xFF9A7A66),
+    divider: Color(0xFFF0DFCF),
   );
 
   static const dark = SaarthiPalette(

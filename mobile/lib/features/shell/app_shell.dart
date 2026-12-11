@@ -17,10 +17,11 @@ import '../../core/starter_curriculum.dart';
 import '../conversation/chat_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
-import '../home/starter_curriculum_screen.dart';
+import '../medicines/medicines_screen.dart';
 import '../preferences/preferences_screen.dart';
 
-/// Bottom-navigation shell: Home, Learn, History, Settings (target design).
+/// Bottom-navigation shell: Home, Medicines, History, Settings (target design).
+/// Learn (the starter lessons) opens from the Home tile "Learn something".
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -42,11 +43,11 @@ class AppShell extends StatefulWidget {
 }
 
 class AppShellState extends State<AppShell> {
-  static const home = 0, learn = 1, history = 2, settings = 3;
+  static const home = 0, medicines = 1, history = 2, settings = 3;
   late int _index = widget.initialIndex;
 
-  /// Bumped when History / Learn are opened or a chat returns, so they re-read the phone's
-  /// task log (a guide may have finished meanwhile).
+  /// Bumped when History / Medicines are opened or a chat returns, so they re-read the phone's
+  /// task log and reminders (a guide or the family may have changed them meanwhile).
   int _refresh = 0;
 
   FamilyPoller? _familyPoller;
@@ -218,7 +219,7 @@ class AppShellState extends State<AppShell> {
 
   void select(int index) => setState(() {
         _index = index;
-        if (index == history || index == learn) _refresh++;
+        if (index == history || index == medicines) _refresh++;
       });
 
   Future<void> _openChat(String prompt, {CurriculumTask? task}) async {
@@ -242,11 +243,7 @@ class AppShellState extends State<AppShell> {
       builder: (context, lang, _) {
         final tabs = <Widget>[
           HomeScreen(accessibilityEnabled: widget.accessibilityEnabled, onOpenTab: select),
-          StarterCurriculumScreen(
-            key: ValueKey('learn_$_refresh'),
-            onSelectTask: _openChat,
-            onSelectCurriculumTask: (task, prompt) => _openChat(prompt, task: task),
-          ),
+          MedicinesScreen(key: ValueKey('medicines_$_refresh')),
           HistoryScreen(key: ValueKey('history_$_refresh')),
           const PreferencesScreen(),
         ];
@@ -263,13 +260,13 @@ class AppShellState extends State<AppShell> {
                 label: pickLang(lang, en: 'Home', ta: 'முகப்பு', hi: 'होम'),
               ),
               NavigationDestination(
-                icon: const Icon(Icons.menu_book_outlined),
-                selectedIcon: const Icon(Icons.menu_book_rounded),
-                label: pickLang(lang, en: 'Learn', ta: 'கற்க', hi: 'सीखें'),
+                icon: const Icon(Icons.medication_outlined),
+                selectedIcon: const Icon(Icons.medication_rounded),
+                label: pickLang(lang, en: 'Medicines', ta: 'மருந்துகள்', hi: 'दवाइयाँ'),
               ),
               NavigationDestination(
                 icon: const Icon(Icons.history_rounded),
-                selectedIcon: const Icon(Icons.history_toggle_off_rounded),
+                selectedIcon: const Icon(Icons.history_rounded),
                 label: pickLang(lang, en: 'History', ta: 'வரலாறு', hi: 'इतिहास'),
               ),
               NavigationDestination(

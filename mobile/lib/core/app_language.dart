@@ -64,57 +64,129 @@ String pickLang(
   };
 }
 
-/// Reusable language selection section for Onboarding and Home/Preferences.
+/// Reusable language selection (UI makeover): one large row per language with a script glyph,
+/// the native name, the English name in brackets and a check when selected.
 class LanguageSelectorSection extends StatelessWidget {
   const LanguageSelectorSection({
     super.key,
     required this.selected,
     required this.onChanged,
+    this.showTitle = true,
   });
 
   final AppLanguage selected;
   final ValueChanged<AppLanguage> onChanged;
+  final bool showTitle;
+
+  static const _glyph = {AppLanguage.en: 'Aa', AppLanguage.ta: 'அ', AppLanguage.hi: 'अ'};
+  static const _english = {AppLanguage.en: null, AppLanguage.ta: '(Tamil)', AppLanguage.hi: '(Hindi)'};
 
   @override
   Widget build(BuildContext context) {
-    final title = pickLang(
-      selected,
-      en: 'Language',
-      ta: 'மொழி',
-      hi: 'भाषा',
-    );
+    final scheme = Theme.of(context).colorScheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: AppLanguage.values.map((lang) {
-            final isSelected = lang == selected;
-            return ChoiceChip(
-              label: Text(
-                lang.nativeName,
-                // U19: full-strength ink (the chip default measured 3.17:1) and 18 sp body size.
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected ? null : Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              selected: isSelected,
-              onSelected: (_) => onChanged(lang),
-            );
-          }).toList(),
-        ),
+        if (showTitle) ...[
+          Text(
+            pickLang(selected, en: 'Language', ta: 'மொழி', hi: 'भाषा'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+        ],
+        for (final lang in AppLanguage.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _LanguageRow(
+              glyph: _glyph[lang]!,
+              name: lang.nativeName,
+              english: _english[lang],
+              selected: lang == selected,
+              onTap: () => onChanged(lang),
+              primary: scheme.primary,
+              onPrimary: scheme.onPrimary,
+              ink: scheme.onSurface,
+              tint: scheme.surfaceContainer,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({
+    required this.glyph,
+    required this.name,
+    required this.english,
+    required this.selected,
+    required this.onTap,
+    required this.primary,
+    required this.onPrimary,
+    required this.ink,
+    required this.tint,
+  });
+
+  final String glyph, name;
+  final String? english;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color primary, onPrimary, ink, tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? onPrimary : ink;
+    final accent = selected ? onPrimary : primary;
+    return Semantics(
+      selected: selected,
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected ? primary : tint,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 56,
+                    child: ExcludeSemantics(
+                      child: Text(glyph,
+                          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: accent, height: 1.1)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: fg)),
+                        if (english != null) Text(english!, style: TextStyle(fontSize: 17, color: fg)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? onPrimary : Colors.transparent,
+                      border: Border.all(color: selected ? onPrimary : primary, width: 2.5),
+                    ),
+                    child: selected ? Icon(Icons.check_rounded, color: primary, size: 24) : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/design_tokens.dart';
+import '../../core/saarthi_ui.dart';
 import '../../core/saarthi_bridge.dart';
 
 /// alreadyDone (Phase 1b B2): the goal was true before guidance started. A success, not practice.
@@ -133,7 +134,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final items = _items;
         return Scaffold(
           appBar: AppBar(
-            title: Text(pickLang(lang, en: 'History', ta: 'வரலாறு', hi: 'इतिहास')),
+            toolbarHeight: 76,
+            titleSpacing: SaarthiSpace.lg,
+            title: const SaarthiWordmark(size: 28),
+            flexibleSpace: const SafeArea(
+              child: Align(alignment: Alignment.topRight, child: LeafSprig(width: 72, height: 76)),
+            ),
             actions: [
               if (items != null && items.isNotEmpty)
                 IconButton(
@@ -150,6 +156,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               : ListView(
                   padding: const EdgeInsets.all(SaarthiSpace.lg),
                   children: [
+                    SaarthiPageTitle(title: pickLang(lang, en: 'History', ta: 'வரலாறு', hi: 'इतिहास')),
+                    const SizedBox(height: SaarthiSpace.sm),
                     Text(
                       pickLang(lang,
                           en: 'Kept on this phone only. Transcripts are never saved.',

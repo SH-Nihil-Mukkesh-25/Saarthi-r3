@@ -26,20 +26,21 @@ void main() {
         ),
       );
 
-  testWidgets('shell has Home, Learn, History, Settings and switches tabs', (tester) async {
+  testWidgets('shell has Home, Medicines, History, Settings and switches tabs', (tester) async {
     await tester.pumpWidget(app(const AppShell(accessibilityEnabled: true)));
     await tester.pumpAndSettle();
     final nav = find.byType(NavigationBar);
     expect(nav, findsOneWidget);
-    for (final label in ['Home', 'Learn', 'History', 'Settings']) {
+    for (final label in ['Home', 'Medicines', 'History', 'Settings']) {
       expect(find.descendant(of: nav, matching: find.text(label)), findsOneWidget);
     }
     await tester.tap(find.descendant(of: nav, matching: find.text('History')));
     await tester.pumpAndSettle();
     expect(find.textContaining('No tasks yet'), findsOneWidget);
-    await tester.tap(find.descendant(of: nav, matching: find.text('Learn')));
+    await tester.tap(find.descendant(of: nav, matching: find.text('Medicines')));
     await tester.pumpAndSettle();
-    expect(find.text('First 15 Phone Skills'), findsWidgets);
+    expect(find.text('Read a medicine label'), findsOneWidget);
+    expect(find.text('Learn'), findsNothing);
   });
 
   testWidgets('Home fits a small phone at 2.0 text scale without overflow', (tester) async {

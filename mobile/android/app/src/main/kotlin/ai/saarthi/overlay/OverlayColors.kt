@@ -37,7 +37,8 @@ data class OverlayColors(
                 noticeBg = SaarthiOverlayTheme.NOTICE_BG,
                 noticeInk = SaarthiOverlayTheme.NOTICE_INK,
                 tonalBg = SaarthiOverlayTheme.PEACH_SOFT,
-                tonalFg = SaarthiOverlayTheme.TERRACOTTA,
+                // Deeper brown on peach: the brighter terracotta is 4.2:1 there, under the 4.5 floor.
+                tonalFg = SaarthiOverlayTheme.AMBER_GLOW,
                 primaryBg = SaarthiOverlayTheme.TERRACOTTA,
                 primaryFg = SaarthiOverlayTheme.WHITE,
                 controlsBg = p.surface,
@@ -66,7 +67,14 @@ data class OverlayColors(
             )
         }
 
-        fun isDark(context: Context): Boolean =
+        /**
+         * UI makeover: Saarthi is light-only, so the guide card stays warm and light even when the
+         * phone is in dark mode. [phoneIsDark] still reports the phone's own setting.
+         */
+        @Suppress("UNUSED_PARAMETER")
+        fun isDark(context: Context): Boolean = false
+
+        fun phoneIsDark(context: Context): Boolean =
             (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
 

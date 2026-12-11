@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_language.dart';
 import '../../core/design_tokens.dart';
+import '../../core/saarthi_ui.dart';
 import 'confirm_policy.dart';
 
 enum ConfirmResult { yes, change }
@@ -57,77 +58,131 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     final p = SaarthiPalette.of(context);
     final lang = widget.lang;
     return Scaffold(
-      appBar: AppBar(),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
-            padding: const EdgeInsets.all(SaarthiSpace.xl),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight - SaarthiSpace.xl * 2),
+              constraints: BoxConstraints(minHeight: box.maxHeight),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(Icons.check_circle_outline_rounded, size: 56, color: p.accentInk),
-                      const SizedBox(height: SaarthiSpace.lg),
-                      Text(
-                        pickLang(lang, en: 'I understood this:', ta: 'நான் புரிந்துகொண்டது:', hi: 'मैंने यह समझा:'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted),
-                      ),
-                      const SizedBox(height: SaarthiSpace.sm),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          widget.taskText,
-                          key: const Key('confirm_task_text'),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(SaarthiSpace.sm, SaarthiSpace.sm, 0, 0),
+                    child: SaarthiHeader(
+                      onBack: () => Navigator.of(context).maybePop(),
+                      backTooltip: pickLang(lang, en: 'Back', ta: 'பின்செல்', hi: 'वापस'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: SaarthiSpace.xl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: SaarthiSpace.lg),
+                        Text(
+                          pickLang(lang, en: 'I understood this:', ta: 'நான் புரிந்துகொண்டது:', hi: 'मैंने यह समझा:'),
+                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
                         ),
-                      ),
-                      if (widget.listenForAnswer != null) ...[
+                        const SizedBox(height: SaarthiSpace.md),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: SaarthiSpace.lg, vertical: SaarthiSpace.lg),
+                          decoration: BoxDecoration(
+                            color: p.card,
+                            borderRadius: BorderRadius.circular(SaarthiRadius.card),
+                          ),
+                          child: Row(
+                            children: [
+                              ExcludeSemantics(child: Icon(Icons.graphic_eq_rounded, color: p.primary, size: 32)),
+                              const SizedBox(width: SaarthiSpace.md),
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    widget.taskText,
+                                    key: const Key('confirm_task_text'),
+                                    style: TextStyle(
+                                        fontSize: SaarthiType.title, fontWeight: SaarthiType.bold, color: p.ink),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: SaarthiSpace.xl),
+                        Center(
+                          child: Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              color: p.card,
+                              borderRadius: BorderRadius.circular(36),
+                            ),
+                            child: Icon(Icons.touch_app_rounded, size: 84, color: p.primary),
+                          ),
+                        ),
                         const SizedBox(height: SaarthiSpace.lg),
                         Text(
                           pickLang(lang,
-                              en: 'Say "yes" or "no".',
-                              ta: '"சரி" அல்லது "இல்லை" என்று சொல்லுங்கள்.',
-                              hi: '"हाँ" या "नहीं" बोलिए।'),
+                              en: "I'll guide you step by step on your screen.",
+                              ta: 'உங்கள் திரையில் படிப்படியாக வழிகாட்டுவேன்.',
+                              hi: 'मैं आपकी स्क्रीन पर कदम-दर-कदम राह दिखाऊँगा।'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: SaarthiType.label, color: p.inkMuted),
+                          style: TextStyle(fontSize: SaarthiType.body, color: p.inkMuted),
+                        ),
+                        if (widget.listenForAnswer != null) ...[
+                          const SizedBox(height: SaarthiSpace.sm),
+                          Text(
+                            pickLang(lang,
+                                en: 'Say "yes" or "no".',
+                                ta: '"சரி" அல்லது "இல்லை" என்று சொல்லுங்கள்.',
+                                hi: '"हाँ" या "नहीं" बोलिए।'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: SaarthiType.label, color: p.inkMuted),
+                          ),
+                        ],
+                        const SizedBox(height: SaarthiSpace.xl),
+                        FilledButton(
+                          key: const Key('confirm_yes'),
+                          onPressed: () => _finish(ConfirmResult.yes),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(64),
+                            textStyle: kBigButtonText,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  pickLang(lang,
+                                      en: 'Yes, help me do this',
+                                      ta: 'ஆம், இதைச் செய்ய உதவுங்கள்',
+                                      hi: 'हाँ, यह करने में मदद करें'),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const SizedBox(width: SaarthiSpace.md),
+                              const Icon(Icons.arrow_forward_rounded, size: 28),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: SaarthiSpace.md),
+                        TextButton.icon(
+                          key: const Key('confirm_change'),
+                          onPressed: () => _finish(ConfirmResult.change),
+                          style: TextButton.styleFrom(
+                            backgroundColor: p.card,
+                            foregroundColor: p.ink,
+                            minimumSize: const Size.fromHeight(SaarthiSize.primaryButton),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.edit_outlined),
+                          label:
+                              Text(pickLang(lang, en: 'Change request', ta: 'கோரிக்கையை மாற்று', hi: 'अनुरोध बदलें')),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: SaarthiSpace.xxl),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FilledButton.icon(
-                        key: const Key('confirm_yes'),
-                        onPressed: () => _finish(ConfirmResult.yes),
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(SaarthiSize.primaryButton)),
-                        icon: const Icon(Icons.check_rounded),
-                        label: Text(pickLang(lang,
-                            en: 'Yes, help me do this',
-                            ta: 'ஆம், இதைச் செய்ய உதவுங்கள்',
-                            hi: 'हाँ, यह करने में मदद करें')),
-                      ),
-                      const SizedBox(height: SaarthiSpace.md),
-                      OutlinedButton.icon(
-                        key: const Key('confirm_change'),
-                        onPressed: () => _finish(ConfirmResult.change),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(SaarthiSize.primaryButton),
-                          side: BorderSide(color: p.outline, width: 1.5),
-                        ),
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(pickLang(lang, en: 'Change request', ta: 'கோரிக்கையை மாற்று', hi: 'अनुरोध बदलें')),
-                      ),
-                    ],
-                  ),
+                  const LandscapeFooter(height: 110),
                 ],
               ),
             ),

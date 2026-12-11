@@ -86,6 +86,8 @@ void main() {
     await settle(tester);
     final list = find.descendant(of: find.byKey(const Key('settings_list')), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.byKey(const Key('settings_always_confirm')), 150, scrollable: list);
+    await tester.ensureVisible(find.byKey(const Key('settings_always_confirm')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings_always_confirm')));
     await settle(tester);
 
@@ -102,7 +104,10 @@ void main() {
     SharedPreferences.setMockInitialValues({kOnboardingDoneKey: true});
     await tester.pumpWidget(const SaarthiApp());
     await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Learn')));
+    // Learn is no longer a tab: it opens from the Home tile "Learn something".
+    await tester.ensureVisible(find.byKey(const Key('home_practice_btn')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('home_practice_btn')));
     await settle(tester);
     await tester.tap(find.text('Bigger phone text'));
     await settle(tester);

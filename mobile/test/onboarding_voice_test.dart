@@ -19,17 +19,26 @@ void main() {
         home: OnboardingScreen(speak: (text, lang) async => said.add('$lang:$text')),
       ));
       await tester.pumpAndSettle();
-      expect(said.last, startsWith('en:Welcome to Saarthi.'));
+      expect(said.last, equals("en:Hi, I'm Saarthi. I'll help you use your phone, one step at a time."));
 
       await tester.tap(find.text('தமிழ்'));
       await tester.pumpAndSettle();
-      expect(said.last, startsWith('ta:சாரதிக்கு வரவேற்பு.'));
+      expect(said.last, startsWith('ta:வணக்கம், நான் சாரதி.'));
 
       await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('I agree, continue'));
       await tester.pumpAndSettle();
-      expect(said.last, startsWith('en:Enable Accessibility.'));
+      expect(said.last, startsWith('en:Please turn on Saarthi in Accessibility'));
+    });
+
+    testWidgets('spoken lines stay short (one or two sentences)', (tester) async {
+      final said = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: OnboardingScreen(speak: (text, lang) async => said.add(text)),
+      ));
+      await tester.pumpAndSettle();
+      expect(said.last.length, lessThan(90));
     });
 
     testWidgets('spoken text has no bullet marks', (tester) async {

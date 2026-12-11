@@ -33,7 +33,7 @@ void main() {
     expect(find.text('Ask Saarthi'), findsOneWidget);
     expect(find.text('Tap and speak'), findsOneWidget);
     expect(find.text('Message Chat'), findsOneWidget);
-    expect(find.text('First 15 Phone Skills · Practice'), findsOneWidget);
+    expect(find.text('Learn something'), findsOneWidget);
     // Language tabs are gone: native names appear only inside the picker.
     expect(find.text('தமிழ்'), findsNothing);
 
@@ -46,7 +46,7 @@ void main() {
     expect(y('Ready to help'), lessThan(y('How can I help you today?')));
     expect(y('How can I help you today?'), lessThan(y('Ask Saarthi')));
     expect(y('Ask Saarthi'), lessThan(y('Message Chat')));
-    expect(y('Message Chat'), lessThan(y('First 15 Phone Skills · Practice')));
+    expect(y('Message Chat'), lessThanOrEqualTo(y('Learn something')));
   });
 
   testWidgets('language chip opens a native-script picker grid and switches language', (tester) async {

@@ -6,6 +6,7 @@ import 'package:saarthi/core/app_theme.dart';
 import 'package:saarthi/core/saarthi_fonts.dart';
 import 'package:saarthi/features/confirm/confirm_screen.dart';
 import 'package:saarthi/features/history/history_screen.dart';
+import 'package:saarthi/features/medicines/medicines_screen.dart';
 import 'package:saarthi/features/home/home_screen.dart';
 import 'package:saarthi/features/home/starter_curriculum_screen.dart';
 import 'package:saarthi/features/listening/listening_view.dart';
@@ -31,6 +32,7 @@ Future<void> _loadFonts() async {
 final _screens = <String, Widget Function(AppLanguage lang)>{
   'home': (_) => const HomeScreen(accessibilityEnabled: true),
   'learn': (_) => StarterCurriculumScreen(onSelectTask: (_) {}, verifiedLoader: () async => {'font_size'}),
+  'medicines': (_) => MedicinesScreen(loadReminders: () async => const []),
   'history': (_) => const HistoryScreen(
         outcomes: [
           TaskOutcomeItem(taskLabel: 'Increase font size', appName: 'Settings', outcome: 'completed', completed: true),

@@ -43,6 +43,32 @@ class PathVerifierTest {
     }
 
     @Test
+    fun `last step done but goal not matched reports LastStepDone, not an endless Hold`() {
+        // Phone log 2026-12-11: final step tapped, its post held, goal check never matched ->
+        // VERIFYING->HOLD reason=ambiguous on every tap and the guide never ended.
+        val after = Fx.screen(pkg, Fx.title("Font size"), Fx.row("s", "Small"))
+        val goal = PostSpec.Legacy(PostconditionEvaluator.Postcondition.AnyOfLabels(listOf("Huge")))
+        assertEquals(Verdict.LastStepDone, verify(2, after, Attribution.TapTarget, goal))
+        val goalMet = PostSpec.Legacy(PostconditionEvaluator.Postcondition.AnyOfLabels(listOf("Small")))
+        assertEquals(Verdict.Completed, verify(2, after, Attribution.TapTarget, goalMet))
+    }
+
+    @Test
+    fun `controller finishes the guide after the goal grace when the last step is done`() {
+        val goal = PostSpec.Legacy(PostconditionEvaluator.Postcondition.AnyOfLabels(listOf("Huge")))
+        val ctrl = ai.saarthi.session.GuidanceSessionController(steps, goalPost = goal, planPackage = pkg)
+        ctrl.start(2, nowMs = 0L)
+        val after = Fx.screen(pkg, Fx.title("Font size"), Fx.row("s", "Small"))
+        fun tap(at: Long) = ClickAttributor.ClickRecord(Attribution.TapTarget, at, 1L)
+        val first = ctrl.onSettled(after, tap(1_000L), nowMs = 1_000L)
+        assertEquals(Verdict.LastStepDone, first.verdict)
+        assertEquals(1_000L + GuidanceConfig.GOAL_GRACE_MS, first.recheckAtMs)
+        val later = ctrl.onSettled(after, tap(1_000L + GuidanceConfig.GOAL_GRACE_MS), nowMs = 1_000L + GuidanceConfig.GOAL_GRACE_MS)
+        assertEquals(Verdict.Completed, later.verdict)
+        org.junit.Assert.assertTrue(later.effects.contains(ai.saarthi.session.GuidanceSessionController.Effect.Complete))
+    }
+
+    @Test
     fun `plain last step completes when its control is tapped on the same screen`() {
         // Real-user test 2026-12-11: "Turn on Bluetooth" ended on "Tap Bluetooth 2/2" forever,
         // because the toggle switches in place and the screen never changes.

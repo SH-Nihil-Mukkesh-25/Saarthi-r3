@@ -30,6 +30,8 @@ object GuidanceConfig {
     const val SLOW_LOADING_MS = 3000L
     const val MAX_LOADING_WAIT_MS = 6000L
     const val OFF_APP_GRACE_MS = 4000L
+    /** After the final step is done, how long to wait for the plan's goal check before finishing. */
+    const val GOAL_GRACE_MS = 2500L
     /** U11: one idle help offer after this long (token `idleOfferMs`, default 15 s). */
     val idleOfferMs: Long get() = ai.saarthi.overlay.OverlayTokens.current.idleOfferMs
     const val IDLE_STAGE_1_MS = 10_000L

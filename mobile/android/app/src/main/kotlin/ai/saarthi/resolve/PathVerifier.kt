@@ -25,6 +25,11 @@ object PathVerifier {
         data class ExpectedDialog(val stepIndex: Int) : Verdict()
         data object Hold : Verdict()
         data object Completed : Verdict()
+        /**
+         * The user did the final step (right control, its postcondition seen) but the plan's goal
+         * check does not match yet. The controller waits a short grace for the goal, then ends.
+         */
+        data object LastStepDone : Verdict()
 
         data class Reroute(val edges: List<NavGraphEdgeDto>) : Verdict() { override val isWrong = true }
         data class RecoverBack(val reason: String) : Verdict() { override val isWrong = true }
@@ -125,7 +130,9 @@ object PathVerifier {
         val plainLast = i == steps.lastIndex && steps[i].pre == null && steps[i].post == null &&
             steps[i].expectedAfter == null && input.goalPost == null
         if (plainLast && input.click == Attribution.TapTarget) return Result(Verdict.Completed, presences)
+        var finalTapLeft = false
         if (simplePost && input.click == Attribution.TapTarget && tappedAndLeft(input, steps[i], snap)) {
+            finalTapLeft = i == steps.lastIndex
             val verdict = when {
                 i < steps.lastIndex -> Verdict.Advance(i + 1)
                 input.goalPost == null -> Verdict.Completed
@@ -154,6 +161,7 @@ object PathVerifier {
         if (goal != null && goalApplies && PostSpecEvaluator.holds(goal, snap, input.postContext)) {
             return Result(Verdict.Completed, presences)
         }
+        if (finalTapLeft) return Result(Verdict.LastStepDone, presences)
 
         val cur = steps[i]
         val curPost = cur.post ?: cur.expectedAfter?.let { PostSpec.Legacy(it) }
@@ -163,7 +171,7 @@ object PathVerifier {
                 val verdict = when {
                     i < steps.lastIndex -> Verdict.Advance(i + 1)
                     goal == null -> Verdict.Completed
-                    else -> Verdict.Hold // last step done, waiting for the goal to verify
+                    else -> Verdict.LastStepDone // waiting briefly for the goal to verify
                 }
                 return Result(verdict, presences)
             }

@@ -12,6 +12,7 @@ import '../../companion/memory/memory_live.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/design_tokens.dart';
+import '../../core/saarthi_ui.dart';
 import '../../core/saarthi_bridge.dart';
 import '../../core/settings_store.dart';
 import '../confirm/confirm_policy.dart';
@@ -510,11 +511,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           appBar: AppBar(
             title: Row(
               children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: pal.primary,
-                  child: Icon(Icons.auto_awesome_rounded, color: pal.onPrimary, size: 16),
-                ),
+                const SaarthiFlower(size: 34),
                 const SizedBox(width: 8),
                 // U18: long Tamil/Hindi titles shrink instead of overflowing.
                 Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),

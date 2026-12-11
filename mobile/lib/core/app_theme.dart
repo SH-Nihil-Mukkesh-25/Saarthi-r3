@@ -6,15 +6,15 @@ import 'saarthi_fonts.dart';
 /// Legacy colour names kept as aliases onto the light palette so older screens keep compiling.
 /// New code uses `SaarthiPalette.of(context)` (light/dark aware). See docs/DESIGN_SYSTEM.md.
 class SaarthiColors {
-  static const creamBg = Color(0xFFFBF6F0); // = SaarthiPalette.light.bg
-  static const cardWarm = Color(0xFFFFFFFF); // = surface
-  static const peachSoft = Color(0xFFF5E8DA); // = card
-  static const peachBorder = Color(0xFFE7D6C6); // = divider (decorative only)
-  static const terracotta = Color(0xFF7A3E12); // = primary
-  static const amberGlow = Color(0xFF8A4B0F); // = accentInk (white text on it ≥ 4.5:1)
+  static const creamBg = Color(0xFFFDF6EE); // = SaarthiPalette.light.bg
+  static const cardWarm = Color(0xFFFFFDFA); // = surface
+  static const peachSoft = Color(0xFFFBEADB); // = card
+  static const peachBorder = Color(0xFFF0DFCF); // = divider (decorative only)
+  static const terracotta = Color(0xFFB3562B); // = primary
+  static const amberGlow = Color(0xFF9A4A1C); // = accentInk (white text on it ≥ 4.5:1)
   static const highlightGold = Color(0xFFF2A93B); // = accent (never text)
-  static const inkDark = Color(0xFF2B1B10); // = ink
-  static const inkMuted = Color(0xFF6B5444); // = inkMuted
+  static const inkDark = Color(0xFF4A2410); // = ink
+  static const inkMuted = Color(0xFF6B4A36); // = inkMuted
 }
 
 class SaarthiTheme {
@@ -44,7 +44,8 @@ class SaarthiTheme {
       outlineVariant: p.divider,
     );
     const minButton = Size(SaarthiSize.minTarget, SaarthiSize.primaryButton);
-    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaarthiRadius.control));
+    // Makeover: pill buttons, as in the warm mockups.
+    const buttonShape = StadiumBorder();
     // U18b: component styles replace (not merge with) the text theme, so each names the bundled
     // family; otherwise app-bar titles and button labels fell back to the phone's own fonts.
     const buttonText = TextStyle(
@@ -83,6 +84,48 @@ class SaarthiTheme {
           side: BorderSide(color: p.divider),
         ),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: p.card,
+        elevation: 0,
+        height: 76,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.primary : p.inkMuted, size: 28),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => TextStyle(
+            fontFamily: SaarthiFonts.latin,
+            fontFamilyFallback: SaarthiFonts.fallback,
+            fontSize: 15,
+            fontWeight: s.contains(WidgetState.selected) ? SaarthiType.bold : SaarthiType.regular,
+            color: s.contains(WidgetState.selected) ? p.primary : p.inkMuted,
+          ),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: p.primary,
+        textColor: p.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaarthiRadius.control)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.surface,
+        selectedColor: p.card,
+        side: BorderSide(color: p.divider),
+        shape: const StadiumBorder(),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.bg,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(SaarthiRadius.sheet)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.bg,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaarthiRadius.card)),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: p.primary,
@@ -95,6 +138,7 @@ class SaarthiTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: p.primary,
+          backgroundColor: p.card,
           minimumSize: minButton,
           side: BorderSide(color: p.outline, width: 1.5),
           shape: buttonShape,
@@ -116,6 +160,8 @@ class SaarthiTheme {
       ),
       switchTheme: SwitchThemeData(
         trackOutlineColor: WidgetStatePropertyAll(p.outline),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : p.outline),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.success : p.surface),
       ),
       dividerTheme: DividerThemeData(color: p.divider),
       textTheme: TextTheme(

@@ -91,6 +91,8 @@ class GuidanceSessionController(
     private var restartOffered = false
     private var backAttempts = 0
     private var offAppSinceMs: Long? = null
+    /** When the final step was first seen done while the goal check still failed. */
+    private var lastStepDoneSinceMs: Long? = null
     private var paused = false
     private var inRecovery = false
     private var lastIdleStage = 0
@@ -228,8 +230,36 @@ class GuidanceSessionController(
         lastSettledSnap = snap
         metrics.onVerdict(verdict, nowMs)
 
+        if (verdict == Verdict.LastStepDone) return lastStepDone(nowMs, resumed, scores, clickKind, result)
+        lastStepDoneSinceMs = null
+
         val effects = resumed + effectsFor(verdict, snap, attribution, scores, clickKind) + keyboardHint(snap)
         return Decision(verdict, effects, presences = result.presences)
+    }
+
+    /**
+     * The final step is done on the phone (its own postcondition held after the tap) but the goal
+     * check has not matched. Wait [GuidanceConfig.GOAL_GRACE_MS] for it, then finish: the final
+     * step's postcondition is phone evidence (CompletionGate.Source.PHONE_POSTCONDITION), so the
+     * guide must end instead of holding on the last step forever.
+     */
+    private fun lastStepDone(
+        nowMs: Long,
+        resumed: List<Effect>,
+        scores: List<Pair<Int, Float>>,
+        clickKind: String,
+        result: PathVerifier.Result,
+    ): Decision {
+        val since = lastStepDoneSinceMs ?: nowMs.also { lastStepDoneSinceMs = it }
+        if (nowMs - since < GuidanceConfig.GOAL_GRACE_MS) {
+            stateMachine.transition(GuidanceState.Hold, "await_goal", index, scores, clickKind)
+            return Decision(Verdict.LastStepDone, resumed, recheckAtMs = since + GuidanceConfig.GOAL_GRACE_MS, presences = result.presences)
+        }
+        lastStepDoneSinceMs = null
+        progressMade = true
+        rememberCompleted(index, clickKind, lastClockMs)
+        stateMachine.transition(GuidanceState.Completed, "last_step_done", index, scores, clickKind)
+        return Decision(Verdict.Completed, resumed + listOf(Effect.ClearRecovery, Effect.Complete), presences = result.presences)
     }
 
     fun onRecoveryClickObserved() {
@@ -291,6 +321,8 @@ class GuidanceSessionController(
             stateMachine.transition(GuidanceState.Hold, "ambiguous", index, scores, clickKind)
             emptyList()
         }
+        // Handled before effectsFor (needs the clock); kept here so the when stays exhaustive.
+        Verdict.LastStepDone -> emptyList()
         Verdict.Completed -> {
             stateMachine.transition(GuidanceState.Completed, "goal_post", index, scores, clickKind)
             listOf(Effect.ClearRecovery, Effect.Complete)
