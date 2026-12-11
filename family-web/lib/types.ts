@@ -11,7 +11,7 @@ export type Parent = {
   caregiverName: string;
 };
 
-export type DoseStatus = "due" | "taken" | "skipped" | "snoozed";
+export type DoseStatus = "due" | "taken" | "skipped" | "snoozed" | "missed";
 
 export type DoseRing = { label: string; scheduled_hhmm: string; status: DoseStatus };
 

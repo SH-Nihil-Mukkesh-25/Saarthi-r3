@@ -4,7 +4,7 @@ from __future__ import annotations
 import hmac
 import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -330,6 +330,15 @@ async def record_reminder_outcome(
     )
 
 
+def _ring_status_today(row: FamilyReminderRow, today: date) -> str:
+    """A ring set on an earlier day is due again today."""
+    ts = row.updated_at
+    if ts is None:
+        return row.status
+    ts = ts if ts.tzinfo else ts.replace(tzinfo=UTC)
+    return row.status if ts.astimezone(family_letters.IST).date() == today else "due"
+
+
 @router.get("/{family_id}/day", response_model=FamilyDayResponse)
 async def get_family_day(
     family_id: str,
@@ -368,8 +377,12 @@ async def get_family_day(
             )
         ).all()
     )
+    today = datetime.now(family_letters.IST).date()
     dose_rings = [
-        DoseRingOut(label=r.label, scheduled_hhmm=r.scheduled_hhmm, status=r.status) for r in rems
+        DoseRingOut(
+            label=r.label, scheduled_hhmm=r.scheduled_hhmm, status=_ring_status_today(r, today)
+        )
+        for r in sorted(rems, key=lambda r: r.scheduled_hhmm)
     ]
     top_status = dose_rings[0].status if dose_rings else "due"
     return FamilyDayResponse(

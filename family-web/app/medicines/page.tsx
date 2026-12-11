@@ -12,6 +12,7 @@ const WORDS: Record<DoseStatus, { text: string; tone: string }> = {
   due: { text: "Due", tone: "bg-warn-soft text-warn" },
   snoozed: { text: "Snoozed", tone: "bg-warn-soft text-warn" },
   skipped: { text: "Missed", tone: "bg-bad-soft text-bad" },
+  missed: { text: "Missed", tone: "bg-bad-soft text-bad" },
 };
 
 function Medicines({ parent }: { parent: Parent }) {

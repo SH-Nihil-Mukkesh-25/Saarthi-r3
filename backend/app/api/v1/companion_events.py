@@ -19,11 +19,42 @@ from app.companion.events import CompanionEvent, broker, sse_frames
 from app.core.auth import get_current_install_id
 from app.core.logging import get_logger
 from app.db.database import get_db
-from app.db.models import FamilyHouseholdRow, SafetyEventRow
+from app.db.models import FamilyHouseholdRow, FamilyReminderRow, SafetyEventRow
 
 router = APIRouter(prefix="/family", tags=["companion"])
 log = get_logger(__name__)
 _HISTORY_MAX = 200
+# Dose events also set today's ring for that dose time, so the dashboard rings and the
+# overview status follow the phone (real-user test 2026-12-11: rings stayed empty after Taken).
+_RING_STATUS = {"dose_taken": "taken", "dose_snoozed": "snoozed", "missed_dose": "missed"}
+_RING_LABEL = "Medicine"
+
+
+async def _update_dose_ring(db: AsyncSession, family_id: str, event: CompanionEvent) -> None:
+    ring_status = _RING_STATUS.get(event.kind)
+    dose_time = event.params.get("dose_time")
+    if ring_status is None or not isinstance(dose_time, str):
+        return
+    label = event.params.get("label")
+    label = label if isinstance(label, str) and label else _RING_LABEL
+    ring = (
+        await db.execute(
+            select(FamilyReminderRow).where(
+                FamilyReminderRow.family_id == family_id,
+                FamilyReminderRow.scheduled_hhmm == dose_time,
+                FamilyReminderRow.label == label,
+            )
+        )
+    ).scalar_one_or_none()
+    if ring is None:
+        db.add(
+            FamilyReminderRow(
+                family_id=family_id, label=label, scheduled_hhmm=dose_time, status=ring_status
+            )
+        )
+        return
+    ring.status = ring_status
+    ring.updated_at = datetime.now(UTC)
 
 
 async def _household(db: AsyncSession, family_id: str) -> FamilyHouseholdRow | None:
@@ -77,6 +108,7 @@ async def ingest_event(
             family_visible=event.family_visible,
         )
     )
+    await _update_dose_ring(db, family_id, event)
     await db.commit()
     log.info("companion_event_stored", kind=event.kind, severity=event.severity)
     if event.family_visible:

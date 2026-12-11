@@ -53,7 +53,7 @@ export function dayStatus(
     return { status: "alert", head: `${elder} may need you: a health warning came up.`, sub: "A call may help." };
   }
   const missed = find("missed_dose");
-  const skipped = rings.find((r) => r.status === "skipped");
+  const skipped = rings.find((r) => r.status === "skipped" || r.status === "missed");
   if (missed || skipped) {
     const name = missed ? label(missed, "a medicine") : skipped!.label;
     return { status: "alert", head: `${elder} missed ${name}.`, sub: "Saarthi reminded, then marked it missed." };
