@@ -109,10 +109,10 @@ Real dependencies behind the edges:
 | A22 | Call a contact automatically | ADAPT | DONE-UNVERIFIED | — | `K/resolve/SafeIntentShortcuts.kt` (ACTION_DIAL), `K/companion/memory/PersonResolver.kt` | "call <name>" COMPLETE on Samsung; "call my son" was BROKEN there and fixed in `5f899f6`, not re-run. Never ACTION_CALL. | — |
 | A23 | YouTube play, auto-tap first result | ADAPT | DONE-UNVERIFIED | — | `backend/app/recipes/seed/saarthi_kb_seed_v1.json` (`yt.search`) | Guided search; she taps play. | 9 |
 | A24 | Media controls | DEFER | BLOCKED | B | none | Owner decision: is a media-key event an action taken for her? If yes, EXCLUDE and teach the on-screen controls. | 9 |
-| A25 | Photo search by person | ADAPT | NOT IMPLEMENTED | A | only the `photos.share_to_whatsapp` recipe | Guided Google Photos search lesson. | 9 |
+| A25 | Photo search by person | ADAPT | DEFERRED | A | only the `photos.share_to_whatsapp` recipe | Guided Google Photos search lesson. | 9 |
 | A26 | Maps search and directions | ADAPT | DONE-UNVERIFIED | — | `maps.directions` recipe | Optionally open the Maps search screen through SafeIntentShortcuts; she taps Start. | 9 |
 | A27 | Camera "what is this?" | ADAPT | NOT IMPLEMENTED | A | `K/companion/ConsentStore.kt` has the `camera_reading` key only | "Read This" (Companion 06) behind `camera_reading` and `read_explain_cloud`. | 9 |
-| A28 | Uber booking | ADAPT | NOT IMPLEMENTED | A | none | Guided ride lesson sent as a family lesson; she taps Book. No booking, no OTP reading. | 9 |
+| A28 | Uber booking | ADAPT | DEFERRED | A | none | Guided ride lesson sent as a family lesson; she taps Book. No booking, no OTP reading. | 9 |
 | A29 | Medicine reminder, spoken with a card | REUSE | DONE-UNVERIFIED | — | `K/companion/med/ReminderEngine.kt`, `MedReminderActivity.kt`, `ReminderNotifier.kt`; `ReminderEngineTest` | On-phone engine; works with no connection. Alarm delivery on MIUI/Samsung NOT MEASURED. | 1 |
 | A30 | "Taken" by voice | IMPLEMENT | DONE-UNVERIFIED | — | `K/companion/med/MedQuestionRouter.kt` (`TAKEN`), `MedBridge.kt`; tests `saidTakenWhileADoseIsOpenMarksThatDose`, `saidTakenWithTwoOpenDosesMarksOnlyTheNamedOneOrAsksWhich`, `negationsQuestionsAndClosedDosesNeverMarkTaken`, `routeTakenClosesTheOpenDoseAndSendsTheTakenEvent`, Dart `med_intercept_test` (`72d47ee`) | Only for a plain first-person claim about now while a dose is open: never on negation, a question, a rule, another time or another person; "another/again" is declined; a named medicine that is not open is never closed; the bridge confirms only what the engine closed (`2464f32`, after review). Gap: with several open doses the status line names only the latest. | 1 |
 | A31 | Snooze | REUSE | DONE-UNVERIFIED | — | `ReminderEngine.later` (15 min, max 2) | Maga has none. | 1 |
@@ -249,7 +249,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | F02 | Contracts doc | REUSE | DONE-UNVERIFIED | — | `docs/contracts.md` | Updated for `med.route` kind `taken`. | 0 |
 | F03 | Offline test suites | REUSE | DONE-UNVERIFIED | — | `backend/tests`, `mobile/test`, Android unit tests | Baselines in `docs/companion/baseline_04_05_06.md`. | — |
 | F04 | Benchmarks with results | REUSE | DONE-UNVERIFIED | — | `eval/REPORT.md`, `scripts/latency_report.py` | — | — |
-| F05 | Terminal persona harness | IMPLEMENT | NOT IMPLEMENTED | A | scripted persona cases only (`eval/adversarial/runner.py`) | Interactive chat against the stub backend. | 10 |
+| F05 | Terminal persona harness | IMPLEMENT | DONE-UNVERIFIED | A | `scripts/persona_chat.py` (+ `backend/tests/test_persona_chat.py`) | Interactive or `--say` scripted turns through the real intent/answer nodes; offline stub LLM by default, `--live` for the configured client. | M3 |
 | F06 | Key checker that never prints keys | REUSE | DONE-UNVERIFIED | — | `scripts/doctor.sh`, `doctor.ps1`, `scripts/check_secrets.py` | — | — |
 | F07 | Android setup and adb driver | REUSE | DONE-UNVERIFIED | — | `scripts/dev_phone.ps1` | — | — |
 | F08 | CI | IMPROVE | DONE-UNVERIFIED | — | `.github/workflows/ci.yml` push trigger now includes `companion-layer` | YAML parses; no CI run observed (the branch was not pushed in this work). | 0 |
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 F05 | F05; A25, A28 deferred | Persona harness script. A25/A28 deferred: the KB seed is pinned at 35 tasks with at least 10 utterance variants per language bucket and must be verified on a device before use, so new lessons need the utterance pipeline and a device run. |
 | 2026-12-11 | M3 C17 | C17 | "That lesson again" resolves on the phone to the last verified lesson. Flutter companion 79; chat/shell/flow 32. |
 | 2026-12-11 | M3 E04 | E04, B23 | Family adds a medicine reminder on the website; server relays it once on poke/poll; phone saves it as a FAMILY reminder. Backend companion 174; Flutter companion 76; family-web 35. |
 | 2026-12-11 | M3 B22 | B22 | Phone sends `skill_learned` when a lesson is verified; website already words it "Learned: ...". Android unit suite 769 passed. No device run. |
