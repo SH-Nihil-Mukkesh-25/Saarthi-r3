@@ -333,3 +333,88 @@ export const PACK_WORDS: Record<"en" | "ta" | "hi", PackWords> = {
 export function packWords(lang: string | null | undefined): PackWords {
   return PACK_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
 }
+
+// ---- Chat dock on every page (Maga port E16). TA and HI lines NEED NATIVE REVIEW.
+
+export type DockWords = {
+  placeholder: (name: string) => string;
+  open: string;
+  close: string;
+  title: string;
+  send: string;
+  hello: (name: string) => string;
+  thinking: string;
+  offer: (lesson: string, name: string) => string;
+  sendLesson: string;
+  notNow: string;
+  sent: (lesson: string, name: string) => string;
+  noLesson: string;
+  seeLessons: string;
+  forName: (name: string) => string;
+  fromRecords: string;
+  cancelled: string;
+};
+
+export const DOCK_WORDS: Record<"en" | "ta" | "hi", DockWords> = {
+  en: {
+    placeholder: (n) => `Ask about ${n}'s day, or send a lesson`,
+    open: "Open chat",
+    close: "Close chat",
+    title: "Saarthi",
+    send: "Send",
+    hello: (n) =>
+      `Ask how ${n} is doing, or ask me to teach ${n} something on the phone. Saarthi asks ${n} first, and every tap is ${n}'s own.`,
+    thinking: "Saarthi is thinking",
+    offer: (l, n) => `Send the lesson "${l}" to ${n}? Saarthi asks ${n} first.`,
+    sendLesson: "Send lesson",
+    notNow: "Not now",
+    sent: (l, n) => `Sent. ${n} will be asked "${l}?" and chooses yes or no.`,
+    noLesson: "Saarthi has no lesson for that yet.",
+    seeLessons: "See all lessons",
+    forName: (n) => `For ${n}.`,
+    fromRecords: "From these records:",
+    cancelled: "Not sent.",
+  },
+  ta: {
+    placeholder: (n) => `${n}வின் நாளைப் பற்றிக் கேளுங்கள், அல்லது பாடம் அனுப்புங்கள்`,
+    open: "அரட்டையைத் திற",
+    close: "அரட்டையை மூடு",
+    title: "சாரதி",
+    send: "அனுப்பு",
+    hello: (n) =>
+      `${n} எப்படி இருக்கிறார் என்று கேளுங்கள், அல்லது போனில் ஏதாவது கற்றுத்தரச் சொல்லுங்கள். சாரதி முதலில் ${n}விடம் கேட்கும்; ஒவ்வொரு தொடுதலும் ${n}வுடையதே.`,
+    thinking: "சாரதி யோசிக்கிறது",
+    offer: (l, n) => `"${l}" பாடத்தை ${n}க்கு அனுப்பவா? சாரதி முதலில் ${n}விடம் கேட்கும்.`,
+    sendLesson: "பாடம் அனுப்பு",
+    notNow: "இப்போது வேண்டாம்",
+    sent: (l, n) => `அனுப்பப்பட்டது. ${n}விடம் "${l}?" என்று கேட்கப்படும்; ஆம் அல்லது இல்லை என்று அவர் சொல்வார்.`,
+    noLesson: "அதற்கு சாரதியிடம் இன்னும் பாடம் இல்லை.",
+    seeLessons: "எல்லாப் பாடங்களும்",
+    forName: (n) => `${n}க்காக.`,
+    fromRecords: "இந்தப் பதிவுகளிலிருந்து:",
+    cancelled: "அனுப்பப்படவில்லை.",
+  },
+  hi: {
+    placeholder: (n) => `${n} के दिन के बारे में पूछें, या पाठ भेजें`,
+    open: "चैट खोलें",
+    close: "चैट बंद करें",
+    title: "सारथी",
+    send: "भेजें",
+    hello: (n) =>
+      `पूछें कि ${n} कैसे हैं, या फ़ोन पर कुछ सिखाने को कहें। सारथी पहले ${n} से पूछता है, और हर टैप ${n} का अपना होता है।`,
+    thinking: "सारथी सोच रहा है",
+    offer: (l, n) => `"${l}" पाठ ${n} को भेजें? सारथी पहले ${n} से पूछेगा।`,
+    sendLesson: "पाठ भेजें",
+    notNow: "अभी नहीं",
+    sent: (l, n) => `भेज दिया। ${n} से पूछा जाएगा "${l}?" और वे हाँ या ना चुनेंगे।`,
+    noLesson: "इसके लिए सारथी के पास अभी कोई पाठ नहीं है।",
+    seeLessons: "सभी पाठ देखें",
+    forName: (n) => `${n} के लिए।`,
+    fromRecords: "इन रिकॉर्ड से:",
+    cancelled: "नहीं भेजा।",
+  },
+};
+
+export function dockWords(lang: string | null | undefined): DockWords {
+  return DOCK_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
+}

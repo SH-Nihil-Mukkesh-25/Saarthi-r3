@@ -229,10 +229,10 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E10 | Conversation history | EXCLUDE | EXCLUDED | C | none | No transcripts reach the family. | — |
 | E11 | Alerts and history | REUSE | COMPLETE (L5 SSE, Samsung) | — | `companion_events.py`, `#alerts`, `#highBanner` | Sticky banner NOT MEASURED on the device. | — |
 | E12 | Daily letters | IMPLEMENT | DONE-UNVERIFIED | — | stored daily letters; `tests/companion/test_family_letters.py` (`55fb6c2`); `family-web/app/letters` | One template brief per household per day, newest first. | 2 |
-| E13 | Expert catalog and toggles | DEFER | DEFERRED | B | skill select in `#taskCard` | After D01/D02. | 8 |
+| E13 | Expert catalog and toggles | ADAPT | DONE-UNVERIFIED | B | `family-web/app/lessons/packs/page.tsx`, `components/packs/`, `lib/packs.ts` (+ `packs.test.ts`), proxy allowlist | Lesson-pack catalog with per-parent on/off (default OFF), what each pack teaches and refuses, and a draft-only pack maker. Browser-checked at 1280 and 390 on a throwaway backend. Commit b38973d. | M4 |
 | E14 | Family settings, parent management | IMPROVE | DONE-UNVERIFIED (partial) | A | profile route | Add a dashboard "disconnect" button; her settings stay on the phone. | 2 |
 | E15 | QR and six-digit pairing | REUSE | COMPLETE (L2, Samsung) | — | `family_pair_screen.dart`, `/v1/family/pair/*` | — | — |
-| E16 | Chat dock: ask or task | IMPROVE | NOT IMPLEMENTED | A | separate `#askCard` and `#taskCard` | One box; a lesson request is detected by rules. | 2 |
+| E16 | Chat dock: ask or task | IMPROVE | DONE-UNVERIFIED | A | `family-web/components/dock/`, `lib/dock.ts` (+ `dock.test.ts`), `components/shell.tsx` | One box on every page except pairing. Rules send questions to ask and teach requests to a lesson offer; the family member taps "Send lesson" before anything is sent. History per parent in sessionStorage. Browser-checked at 1280 and 390 on a throwaway backend. | M2 |
 | E17 | Telegram alerts | DEFER | BLOCKED | B | none | Owner decision on a third-party channel; Web Push (L10) is the alternative. | 2 |
 | E18 | Demo and presentation mode | IMPROVE | DONE-UNVERIFIED | — | phone `demo` build type; dashboard demo household hardcoded in `family.py` | — | 2 |
 | E19 | Onboarding ticks | IMPLEMENT | NOT IMPLEMENTED | A | none | Needs B22. | 2 |
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M2 E16, M4 E13 | E13, E16 | Chat dock on every page (ask or lesson offer by rules, confirm before sending); lesson-pack page from b38973d recorded. family-web 50 tests, tsc, eslint, next build clean. Browser pass at 1280/390 against a throwaway SQLite backend. |
 | 2026-12-11 | M4 backend | D01, D02, D05, D06, D09, D11 | Lesson packs (youtube, ride), per-household on/off (default OFF), use counts, Expert Maker drafts; 403 for the wrong household on every family route. Security review: no CRITICAL/HIGH; row lock, card cache and use cap added. Commit a6c1950. |
 | 2026-12-11 | M3 D10 | D10 | Blind-set protocol and template; the set itself needs the owner. |
 | 2026-12-11 | M3 C18 | C18 | Memory resolver benchmark EN/TA/HI; doctor and पोते aliases added after it found them missing. |

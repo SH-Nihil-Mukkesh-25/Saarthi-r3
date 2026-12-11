@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X, Library } from "lucide-react";
 import { useParents } from "@/lib/parents-context";
 import { Initials } from "./bits";
+import { ChatDock } from "./dock/chat-dock";
 
 /** The longest nav link the path is under, so /lessons/packs does not also light up /lessons. */
 function activeHref(path: string): string | undefined {
@@ -123,6 +124,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
       <main className="mx-auto w-full max-w-[1080px] px-4 pb-24 sm:px-8">{children}</main>
+      <ChatDock />
     </div>
   );
 }
