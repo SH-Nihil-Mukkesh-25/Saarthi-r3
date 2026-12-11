@@ -24,15 +24,18 @@ EXPIRE_AFTER = timedelta(hours=2)
 REDELIVER_AFTER = timedelta(minutes=10)
 OPEN = ("sent", "accepted")
 
-Answer = Literal["accepted", "declined", "done"]
+Answer = Literal["accepted", "declined", "done", "stopped"]
+# "stopped": the senior said yes, then stopped the guide. Finishing it later still counts.
 _NEXT: dict[str, dict[str, str]] = {
     "sent": {"accepted": "accepted", "declined": "declined"},
-    "accepted": {"done": "done"},
+    "accepted": {"done": "done", "stopped": "stopped"},
+    "stopped": {"done": "done"},
 }
 ANSWER_EVENT: dict[str, tuple[EventKind, str]] = {
     "accepted": ("task_accepted", "family.task.accepted"),
     "declined": ("task_declined", "family.task.declined"),
     "done": ("task_done", "family.task.done"),
+    "stopped": ("task_stopped", "family.task.stopped"),
 }
 
 

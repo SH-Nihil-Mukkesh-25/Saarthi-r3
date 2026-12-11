@@ -43,6 +43,8 @@ export function eventWords(e: FamilyEvent): string {
       return `Lesson accepted: ${skill}`;
     case "task_declined":
       return `Lesson declined: ${skill}`;
+    case "task_stopped":
+      return `Lesson stopped partway: ${skill}`;
     case "task_done":
       return `Lesson finished: ${skill}`;
     case "skill_learned":

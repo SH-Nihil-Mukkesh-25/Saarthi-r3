@@ -60,8 +60,15 @@ class FamilyTaskFlow {
   /// True when [outcomes] (the phone's task log) has a VERIFIED finish of [skillId] at or after
   /// [since]. ALREADY_DONE does not count: nothing was learned.
   static bool hasVerified(List<Map<dynamic, dynamic>> outcomes, String skillId, DateTime since) =>
+      _has(outcomes, 'VERIFIED', skillId, since);
+
+  /// True when the senior stopped the guide for [skillId] at or after [since].
+  static bool hasStopped(List<Map<dynamic, dynamic>> outcomes, String skillId, DateTime since) =>
+      _has(outcomes, 'STOPPED', skillId, since);
+
+  static bool _has(List<Map<dynamic, dynamic>> outcomes, String outcome, String skillId, DateTime since) =>
       outcomes.any((o) =>
-          o['outcome'] == 'VERIFIED' &&
+          o['outcome'] == outcome &&
           o['taskId'] == skillId &&
           o['at'] is int &&
           (o['at'] as int) >= since.millisecondsSinceEpoch);

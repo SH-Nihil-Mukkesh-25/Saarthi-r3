@@ -79,5 +79,10 @@ void main() {
         expect(FamilyTaskFlow.hasVerified([o], 'wa.video_call', since), isFalse, reason: '$o');
       }
     });
+    test('hasStopped: STOPPED of that skill after the yes, nothing else', () {
+      expect(FamilyTaskFlow.hasStopped([{'outcome': 'STOPPED', 'taskId': 'sys.brightness', 'at': at + 5}], 'sys.brightness', since), isTrue);
+      expect(FamilyTaskFlow.hasStopped([{'outcome': 'STOPPED', 'taskId': 'sys.brightness', 'at': at - 1}], 'sys.brightness', since), isFalse);
+      expect(FamilyTaskFlow.hasStopped([{'outcome': 'VERIFIED', 'taskId': 'sys.brightness', 'at': at + 5}], 'sys.brightness', since), isFalse);
+    });
   });
 }

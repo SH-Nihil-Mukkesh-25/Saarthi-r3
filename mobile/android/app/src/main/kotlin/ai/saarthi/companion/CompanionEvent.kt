@@ -48,8 +48,8 @@ data class CompanionEvent(
     companion object {
         val KINDS = setOf(
             "scam_flagged", "scam_high", "dose_taken", "dose_snoozed", "missed_dose", "red_flag",
-            "task_sent", "task_accepted", "task_declined", "task_done", "read_done", "skill_learned",
-            "pairing_connected", "consent_changed",
+            "task_sent", "task_accepted", "task_declined", "task_stopped", "task_done", "read_done",
+            "skill_learned", "pairing_connected", "consent_changed",
         )
         private val SEVERITIES = setOf("info", "warn", "high")
         private val SCAM_TYPES = setOf("otp", "kyc", "prize", "digital_arrest", "remote_access", "upi_collect", "phishing_link")

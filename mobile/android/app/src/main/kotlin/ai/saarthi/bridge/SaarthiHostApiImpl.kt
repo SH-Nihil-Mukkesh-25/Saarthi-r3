@@ -696,7 +696,10 @@ class SaarthiHostApiImpl(
         }
         val intent = Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         if (context.packageManager.resolveActivity(intent, 0) != null) return intent
-        return Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        // Settings' main screen, not the sub-page it was left on.
+        return Intent(Settings.ACTION_SETTINGS).apply {
+            addFlags(ai.saarthi.resolve.AppLaunchHelper.startFlags("com.android.settings"))
+        }
     }
 
     private fun resolveLaunchIntent(pkgOrName: String, userRequest: String? = null): Intent? {
@@ -711,7 +714,7 @@ class SaarthiHostApiImpl(
         val direct = pm.getLaunchIntentForPackage(pkgOrName)
             ?: if (pkgOrName == "com.whatsapp") pm.getLaunchIntentForPackage("com.whatsapp.w4b") else null
         if (direct != null) {
-            direct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            direct.addFlags(ai.saarthi.resolve.AppLaunchHelper.startFlags(direct.`package` ?: pkgOrName))
             return direct
         }
         // Fallback: search installed launcher apps by package substring or app label

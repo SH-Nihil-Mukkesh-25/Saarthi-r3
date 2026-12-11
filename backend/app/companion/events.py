@@ -29,6 +29,7 @@ EventKind = Literal[
     "task_sent",
     "task_accepted",
     "task_declined",
+    "task_stopped",
     "task_done",
     "read_done",
     "skill_learned",

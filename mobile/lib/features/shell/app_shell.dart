@@ -54,6 +54,9 @@ class AppShellState extends State<AppShell> {
   /// Accepted family lessons waiting for a verified finish: task id → (skill id, accepted at).
   final Map<String, (String, DateTime)> _awaitingDone = {};
 
+  /// Accepted lessons already reported to the family as stopped.
+  final Set<String> _stoppedReported = {};
+
   @override
   void initState() {
     super.initState();
@@ -157,10 +160,20 @@ class AppShellState extends State<AppShell> {
   }
 
   Future<void> _checkAwaitingDone() async {
+    if (_awaitingDone.isEmpty) return;
+    final outcomes = await SaarthiBridge.getTaskOutcomes();
     for (final entry in _awaitingDone.entries.toList()) {
       final (skillId, since) = entry.value;
-      if (await _verifiedSince(skillId, since) && await _familyApi.answerTask(entry.key, 'done')) {
-        _awaitingDone.remove(entry.key);
+      if (FamilyTaskFlow.hasVerified(outcomes, skillId, since)) {
+        if (await _familyApi.answerTask(entry.key, 'done')) _awaitingDone.remove(entry.key);
+        continue;
+      }
+      // Stopped partway: the family sees "Stopped" instead of "Learning now". The lesson stays
+      // awaited, so finishing it later still reports done.
+      if (!_stoppedReported.contains(entry.key) &&
+          FamilyTaskFlow.hasStopped(outcomes, skillId, since) &&
+          await _familyApi.answerTask(entry.key, 'stopped')) {
+        _stoppedReported.add(entry.key);
       }
     }
   }

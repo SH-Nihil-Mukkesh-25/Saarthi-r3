@@ -90,6 +90,25 @@ def test_decline_shows_not_now() -> None:
         assert "task_declined" in _kinds(client, fam, cg)
 
 
+def test_stopped_lesson_shows_stopped_and_can_still_finish() -> None:
+    # Real-user test 2026-12-11: after the senior stopped a lesson, the site still said
+    # "Learning now".
+    with TestClient(app) as client:
+        fam, device, cg = _paired(client)
+        task_id = client.post(
+            f"/v1/family/{fam}/tasks", headers=cg, json={"skill_id": "sys.brightness"}
+        ).json()["task_id"]
+        ans = f"/v1/family/phone/tasks/{task_id}/answer"
+        assert client.post(ans, headers=device, json={"answer": "stopped"}).status_code == 409
+        assert client.post(ans, headers=device, json={"answer": "accepted"}).status_code == 200
+        assert client.post(ans, headers=device, json={"answer": "stopped"}).status_code == 200
+
+        tasks = client.get(f"/v1/family/{fam}/tasks", headers=cg).json()["tasks"]
+        assert tasks[0]["status"] == "stopped"
+        assert "task_stopped" in _kinds(client, fam, cg)
+        assert client.post(ans, headers=device, json={"answer": "done"}).status_code == 200
+
+
 def test_done_needs_accepted_first_and_answers_are_final() -> None:
     with TestClient(app) as client:
         fam, device, cg = _paired(client)

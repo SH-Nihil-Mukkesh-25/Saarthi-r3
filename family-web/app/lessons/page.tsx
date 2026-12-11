@@ -9,6 +9,7 @@ const STATUS: Record<string, string> = {
   sent: "Waiting for a yes",
   accepted: "Learning now",
   declined: "Said not now",
+  stopped: "Stopped partway",
   done: "Finished",
   expired: "No answer in 2 hours",
 };

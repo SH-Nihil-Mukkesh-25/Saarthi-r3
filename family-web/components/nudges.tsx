@@ -11,6 +11,7 @@ const KIND_WORDS: Record<string, string> = {
   scam_high: "Scam warning",
   red_flag: "Health warning",
   task_declined: "Lesson declined",
+  task_stopped: "Lesson stopped partway",
 };
 
 export function NudgeItem({ nudge }: { nudge: Nudge }) {
