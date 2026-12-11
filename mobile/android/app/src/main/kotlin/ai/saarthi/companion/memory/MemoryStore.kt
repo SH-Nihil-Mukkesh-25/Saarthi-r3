@@ -137,6 +137,48 @@ class MemoryStore(
         return found.values.toList()
     }
 
+    /**
+     * C09/C10 (Maga's typed profile kinds): a place, routine or like, kept like a person: only
+     * with memory_save ON, a change is a new version, forget removes every version. Only the
+     * attributes in [ITEM_ATTRS] are kept, and nothing with a long run of digits (account, OTP).
+     */
+    fun upsertItem(type: String, name: String, attrs: Map<String, String>, source: String): Long? {
+        val allowed = ITEM_ATTRS[type] ?: return null
+        if (!consentOn()) return null
+        val clean = name.trim().take(NAME_MAX)
+        if (clean.isEmpty() || DIGITS_RE.containsMatchIn(clean)) return null
+        val kept = attrs.filter { (k, v) -> allowed[k]?.matches(v.trim()) == true && !DIGITS_RE.containsMatchIn(v) }
+            .mapValues { it.value.trim() }
+        val now = clock()
+        val existing = current(type).firstOrNull { it.displayName.equals(clean, ignoreCase = true) }
+        val id = when {
+            existing == null -> repo.insertEntity(
+                MemoryEntity(type = type, displayName = clean, attrs = kept, source = source, createdAt = now, updatedAt = now),
+            ).also { repo.log(it, OP_CREATE, now) }
+            existing.attrs == kept -> existing.id.also { repo.updateEntity(existing.copy(updatedAt = now)) }
+            else -> supersede(existing, kept, now)
+        }
+        repo.indexFact(id, itemText(clean, kept))
+        return id
+    }
+
+    /** Current places, routines or likes of one [type]. */
+    fun items(type: String): List<MemoryEntity> = if (type in ITEM_ATTRS) current(type) else emptyList()
+
+    /** Current items of every typed kind whose name or attributes match [text]. */
+    fun searchItems(text: String): List<MemoryEntity> {
+        val query = ftsQuery(normalize(text)) ?: return emptyList()
+        val ids = repo.searchFacts(query).toSet()
+        return ITEM_ATTRS.keys.flatMap { current(it) }.filter { it.id in ids }
+    }
+
+    private fun itemText(name: String, attrs: Map<String, String>): String =
+        (listOf(name) + attrs.values).map(normalize)
+            .flatMap { it.split(' ') }
+            .filter { it.isNotEmpty() && it.none(Char::isDigit) }
+            .distinct()
+            .joinToString(" ")
+
     /** Revoke of memory_save: everything memory stored is deleted. */
     fun wipe() = repo.wipe()
 
@@ -146,6 +188,18 @@ class MemoryStore(
         const val OP_DELETE = "delete"
         const val OP_SUPERSEDE = "supersede"
         const val NAME_MAX = 40
+        private val HHMM_RE = Regex("""^([01]\d|2[0-3]):[0-5]\d$""")
+        private val TEXT_RE = Regex("^.{1,80}$")
+
+        /** Six or more digits, spaces or dashes between allowed: never kept (account, OTP, card). */
+        private val DIGITS_RE = Regex("""\d(?:[\s-]?\d){5,}""")
+
+        /** C09/C10: the typed kinds and the only attributes each may hold. */
+        val ITEM_ATTRS: Map<String, Map<String, Regex>> = mapOf(
+            EntityType.PLACE to mapOf("address" to TEXT_RE),
+            EntityType.ROUTINE to mapOf("time" to HHMM_RE),
+            EntityType.PREFERENCE to emptyMap(),
+        )
         private val PHONE_RE = Regex("""^\+?[0-9]{6,15}$""")
 
         /**

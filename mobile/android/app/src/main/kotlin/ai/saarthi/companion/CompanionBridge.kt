@@ -107,7 +107,7 @@ class CompanionBridgeLogic(
     companion object {
         /** Sentinel: the method is not part of this channel. */
         val NOT_IMPLEMENTED = Any()
-        private val MEMORY_WRITES = setOf("memory.savePerson", "memory.saveFamilyNumber", "memory.forget")
+        private val MEMORY_WRITES = setOf("memory.savePerson", "memory.saveFamilyNumber", "memory.saveItem", "memory.forget")
     }
 }
 

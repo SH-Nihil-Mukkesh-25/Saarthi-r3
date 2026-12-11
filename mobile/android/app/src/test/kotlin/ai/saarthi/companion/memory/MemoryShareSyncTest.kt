@@ -14,8 +14,11 @@ class MemoryShareSyncTest {
     private var code: Int? = 200
     private var saved = listOf(person(7, "Ravi", "son", "+919845011111"), person(9, "Dr. Rao", "doctor", null))
 
+    private var things = listOf<MemoryEntity>()
+
     private val sync = MemoryShareSync(
         people = { saved },
+        items = { things },
         shareOn = { share },
         memoryOn = { memory },
         paired = { paired },
@@ -95,5 +98,23 @@ class MemoryShareSyncTest {
             createdAt = 1L, updatedAt = 1L,
         )
         return Person(entity, emptyList())
+    }
+
+    @Test
+    fun placesRoutinesAndLikesGoInTheSnapshot() {
+        things = listOf(
+            MemoryEntity(4, EntityType.PLACE, "Temple", mapOf("address" to "Mylapore"), "senior_voice", 1, 1),
+            MemoryEntity(5, EntityType.ROUTINE, "Morning walk", mapOf("time" to "06:30"), "senior_voice", 1, 1),
+            MemoryEntity(6, EntityType.PREFERENCE, "Old Tamil songs", emptyMap(), "family", 1, 1),
+        )
+        sync.sync()
+        val items = sent.single().second.getJSONArray("upserts")
+        assertEquals(5, items.length())
+        val place = items.getJSONObject(2)
+        assertEquals("i4", place.getString("id"))
+        assertEquals("place", place.getString("kind"))
+        assertEquals("Mylapore", place.getJSONObject("meta").getString("address"))
+        assertEquals("06:30", items.getJSONObject(3).getJSONObject("meta").getString("schedule"))
+        assertEquals("preference", items.getJSONObject(4).getString("kind"))
     }
 }

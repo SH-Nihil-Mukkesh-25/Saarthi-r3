@@ -99,4 +99,25 @@ class MemoryBridgeTest {
     fun unknownMemoryMethodIsNotImplemented() {
         assertSame(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("memory.nope", emptyMap()))
     }
+
+    @Test
+    fun savesAndListsAPlaceOnlyWithMemoryOn() {
+        val args = mapOf("type" to "place", "name" to "Temple", "attrs" to mapOf("address" to "Mylapore"), "source" to "senior_voice")
+        assertNull(logic.handle("memory.saveItem", args))
+        memoryOn()
+        val id = logic.handle("memory.saveItem", args)
+        assertTrue(id is Long)
+        val place = (logic.handle("memory.items", mapOf("type" to "place")) as List<*>).single() as Map<*, *>
+        assertEquals(id, place["id"])
+        assertEquals("Temple", place["name"])
+        assertEquals(mapOf("address" to "Mylapore"), place["attrs"])
+        assertEquals(1, (logic.handle("memory.searchItems", mapOf("text" to "temple")) as List<*>).size)
+    }
+
+    @Test
+    fun saveItemRefusesAnUnknownTypeOrSource() {
+        memoryOn()
+        assertNull(logic.handle("memory.saveItem", mapOf("type" to "person", "name" to "Ravi", "source" to "family")))
+        assertNull(logic.handle("memory.saveItem", mapOf("type" to "place", "name" to "Temple", "source" to "server")))
+    }
 }

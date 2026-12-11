@@ -27,6 +27,7 @@ object MemoryShareRuntime {
 
     fun build(store: MemoryStore, consent: ConsentStore, link: FamilyLink): MemoryShareSync = MemoryShareSync(
         people = store::people,
+        items = { MemoryStore.ITEM_ATTRS.keys.flatMap(store::items) },
         shareOn = { consent.isOn(ConsentKey.MEMORY_FAMILY_SHARE) },
         memoryOn = { consent.isOn(ConsentKey.MEMORY_SAVE) },
         paired = { link.familyId() != null },

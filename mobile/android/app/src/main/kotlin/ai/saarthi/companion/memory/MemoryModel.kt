@@ -10,6 +10,9 @@ object EntityType {
     const val DOC_FACT = "doc_fact"
     const val SKILL = "skill"
     const val PREFERENCE = "preference"
+
+    /** C10: a place she goes (temple, clinic, a relative's house). */
+    const val PLACE = "place"
 }
 
 object EntitySource {

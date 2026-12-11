@@ -20,6 +20,9 @@ class MemoryBridge(
         "memory.lastCreated" -> store.lastCreated()?.let { mapOf("id" to it.id, "name" to it.displayName) }
         "memory.forget" -> (args["id"] as? Number)?.let { store.forget(it.toLong()) } ?: false
         "memory.people" -> store.people().map { mapOf("name" to it.name, "relation" to it.relation) }
+        "memory.saveItem" -> saveItem(args)
+        "memory.items" -> store.items(args["type"] as? String ?: "").map(::itemMap)
+        "memory.searchItems" -> store.searchItems(args["text"] as? String ?: "").map(::itemMap)
         "memory.search" -> store.search(args["text"] as? String ?: "").map { mapOf("name" to it.name, "relation" to it.relation) }
         else -> UNKNOWN
     }
@@ -39,6 +42,19 @@ class MemoryBridge(
         val relation = (args["relation"] as? String)?.takeIf { it in AliasSeeds.RELATIONS || it == "other" }
         return store.upsertPerson(name, relation, args["phone"] as? String, source)
     }
+
+    /** C09/C10: a place, routine or like. Attributes not allowed for the type are dropped. */
+    private fun saveItem(args: Map<String, Any?>): Long? {
+        val type = args["type"] as? String ?: return null
+        val name = args["name"] as? String ?: return null
+        val source = (args["source"] as? String)?.takeIf { it in SOURCES } ?: return null
+        val attrs = (args["attrs"] as? Map<*, *>).orEmpty()
+            .mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()
+        return store.upsertItem(type, name, attrs, source)
+    }
+
+    private fun itemMap(e: MemoryEntity): Map<String, Any?> =
+        mapOf("id" to e.id, "type" to e.type, "name" to e.displayName, "attrs" to e.attrs)
 
     private fun resolve(utterance: String): Map<String, Any?>? =
         when (val r = PersonResolver.resolve(utterance, store.people())) {

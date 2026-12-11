@@ -84,4 +84,46 @@ class MemoryBridge {
   }
 
   static Future<bool> forget(int id) async => await _call<bool>('memory.forget', {'id': id}) == true;
+
+  /// C09/C10: saves a place (`address`), routine (`time` as HH:MM) or like. Only with
+  /// memory_save ON; attributes not allowed for the type are dropped on the phone.
+  static Future<int?> saveItem({
+    required String type,
+    required String name,
+    Map<String, String> attrs = const {},
+    String source = 'senior_voice',
+  }) =>
+      _call<int>('memory.saveItem', {'type': type, 'name': name, 'attrs': attrs, 'source': source});
+
+  /// Current items of one type: place, routine or preference.
+  static Future<List<MemoryItem>> items(String type) async {
+    final raw = await _call<List<dynamic>>('memory.items', {'type': type});
+    return (raw ?? const []).map(MemoryItem.fromMap).whereType<MemoryItem>().toList();
+  }
+}
+
+/// A remembered place, routine or like (C09/C10).
+class MemoryItem {
+  const MemoryItem({required this.id, required this.type, required this.name, this.attrs = const {}});
+
+  final int id;
+  final String type;
+  final String name;
+  final Map<String, String> attrs;
+
+  static MemoryItem? fromMap(dynamic m) {
+    if (m is! Map) return null;
+    final id = m['id'];
+    final type = m['type'];
+    final name = m['name'];
+    if (id is! int || type is! String || name is! String) return null;
+    final attrs = <String, String>{};
+    final raw = m['attrs'];
+    if (raw is Map) {
+      raw.forEach((k, v) {
+        if (k is String && v is String) attrs[k] = v;
+      });
+    }
+    return MemoryItem(id: id, type: type, name: name, attrs: attrs);
+  }
 }

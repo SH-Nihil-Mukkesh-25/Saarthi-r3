@@ -14,6 +14,8 @@ import org.json.JSONObject
  */
 class MemoryShareSync(
     private val people: () -> List<Person>,
+    /** C09/C10: her places, routines and likes. */
+    private val items: () -> List<MemoryEntity> = { emptyList() },
     private val shareOn: () -> Boolean,
     private val memoryOn: () -> Boolean,
     private val paired: () -> Boolean,
@@ -40,6 +42,7 @@ class MemoryShareSync(
         val upserts = JSONArray()
         if (memoryOn()) {
             people().take(MAX_ITEMS).forEach { upserts.put(item(it)) }
+            items().take(MAX_ITEMS).forEach { upserts.put(typed(it)) }
         }
         return JSONObject().put("upserts", upserts).put("deletes", JSONArray()).put("replace", true)
     }
@@ -54,6 +57,14 @@ class MemoryShareSync(
             .put("kind", if (p.relation == DOCTOR) DOCTOR else "person")
             .put("text", "")
             .put("meta", meta)
+    }
+
+    /** A place (address), routine (time, sent as the server's "schedule") or like. */
+    private fun typed(e: MemoryEntity): JSONObject {
+        val meta = JSONObject().put("name", e.displayName)
+        e.attrs["address"]?.let { meta.put("address", it) }
+        e.attrs["time"]?.let { meta.put("schedule", it) }
+        return JSONObject().put("id", "i${e.id}").put("kind", e.type).put("text", "").put("meta", meta)
     }
 
     private fun outcome(code: Int?): Result = when {
