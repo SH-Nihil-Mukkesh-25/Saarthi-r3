@@ -199,17 +199,17 @@ Real dependencies behind the edges:
 
 | ID | Maga feature | Class | Status | Tier | Saarthi location and tests | Acceptance or gap | Phase |
 |---|---|---|---|---|---|---|---|
-| D01 | Expert card schema | ADAPT | NOT IMPLEMENTED | A | closest: `B/recipes/starter_curriculum.py`, recipe JSON | "Lesson packs": skill ids, sources, never-rules, eval cases; no free answers. | 8 |
-| D02 | Per-parent routing | ADAPT | NOT IMPLEMENTED | A | none | Packs switched on per senior. | 8 |
+| D01 | Expert card schema | ADAPT | DONE-UNVERIFIED | A | `B/app/companion/experts/` `catalog.py` (pydantic, `yaml.safe_load`, extra=forbid) | Lesson pack: skills are KB recipes or spoken tips, never-rules, refuse lines EN/TA/HI, eval cases in the card. Tier C cards load only with SAARTHI_MAGA_MODE=1 (none shipped). | M4 |
+| D02 | Per-parent routing | ADAPT | DONE-UNVERIFIED | A | `PUT /v1/family/{id}/experts/{name}`, `expert_settings` column (migration 0015) | Packs on/off per household, OFF by default. | M4 |
 | D03 | Health expert with citations | EXCLUDE | EXCLUDED | C | `med.decline*` templates | Saarthi gives no medical answers; label-only answers stay. | — |
 | D04 | Never skip or double a dose | ADAPT | DONE-UNVERIFIED | — | `MedQuestionRouter` decline; tests `otherMedicalQuestionsAreDeclinedWithAnOfferToCallFamily`, `negationsQuestionsAndClosedDosesNeverMarkTaken` | Any dose-amount question is declined with a family call offer. | 1 |
-| D05 | Rides expert | ADAPT | NOT IMPLEMENTED | A | none | Becomes the A28 guided lesson. | 9 |
-| D06 | YouTube expert | ADAPT | NOT IMPLEMENTED | A | `yt.*` recipes | Search suggestions from her saved preferences; she taps. | 8 |
+| D05 | Rides expert | ADAPT | DONE-UNVERIFIED | A | `B/app/companion/experts/` `cards/ride.yaml` | Find the way (maps.directions), auto or cab, ride safety tips; never books or pays. 10 eval cases pass. TA/HI NEEDS NATIVE REVIEW. | M4 |
+| D06 | YouTube expert | ADAPT | DONE-UNVERIFIED | A | `B/app/companion/experts/` `cards/youtube.yaml` | Find video, captions, follow channel (yt.* recipes), ads tips; refuses Premium and paying. 12 eval cases pass. | M4 |
 | D07 | Groceries expert | DEFER | DEFERRED | B | none | Payment-adjacent; the Life-admin Library is deferred until approved. | 9 |
 | D08 | Finance (bank SMS) | EXCLUDE | EXCLUDED | C | none | Reading bank SMS. | — |
-| D09 | Expert Maker | DEFER | DEFERRED | B | none | Drafts only; a human publishes. Never auto-publish. | 8 |
+| D09 | Expert Maker | ADAPT | DONE-UNVERIFIED | A | `POST /v1/family/{id}/experts/draft` | Returns a draft card as YAML; never stored or published. Skills must be existing lessons. A person adds words, titles and TA/HI before publishing. | M4 |
 | D10 | Blind evaluation | IMPROVE | NEEDS OWNER | A | `eval/scam/blind/README.md` (protocol), `cases.template.jsonl` | Protocol and shape only. The set must be collected and labelled by people outside the build team; the coding agent must not write it. | M3 |
-| D11 | Expert use log | DEFER | DEFERRED | B | none | Derived counts only. | 8 |
+| D11 | Expert use log | ADAPT | DONE-UNVERIFIED | A | `POST /v1/family/phone/experts/{name}/used`, `GET .../experts/{name}/uses` | Counts only, only while the pack is on, capped. The phone does not call it yet. | M4 |
 
 ## E. Family web dashboard
 
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M4 backend | D01, D02, D05, D06, D09, D11 | Lesson packs (youtube, ride), per-household on/off (default OFF), use counts, Expert Maker drafts; 403 for the wrong household on every family route. Security review: no CRITICAL/HIGH; row lock, card cache and use cap added. Commit a6c1950. |
 | 2026-12-11 | M3 D10 | D10 | Blind-set protocol and template; the set itself needs the owner. |
 | 2026-12-11 | M3 C18 | C18 | Memory resolver benchmark EN/TA/HI; doctor and पोते aliases added after it found them missing. |
 | 2026-12-11 | M3 F05 | F05; A25, A28 deferred | Persona harness script. A25/A28 deferred: the KB seed is pinned at 35 tasks with at least 10 utterance variants per language bucket and must be verified on a device before use, so new lessons need the utterance pipeline and a device run. |
