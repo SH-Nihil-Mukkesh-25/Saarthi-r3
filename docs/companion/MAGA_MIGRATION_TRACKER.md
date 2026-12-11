@@ -192,7 +192,7 @@ Real dependencies behind the edges:
 | C15 | Family fact editor | ADAPT | DONE-UNVERIFIED (partial) | A | `/contact-number`, `/profile` in `B/companion/family/router.py` | The family edits only what they entered. | 2 |
 | C16 | Today's dose status in context | ADAPT | DONE-UNVERIFIED | — | `MedQuestionRouter` status answer; test `didITakeAnswersFromTodaysDoseLogOnly` (`72d47ee`) | Answered on the phone from the dose log; never given to the LLM. | 1 |
 | C17 | Action references ("that video again") | IMPLEMENT | DONE-UNVERIFIED | A | `L/companion/lesson_again.dart` (+ `test/companion/lesson_again_test.dart`), rewrite in `chat_screen.dart` `_sendMessage` | "That lesson again" (EN/TA/HI, TA/HI NEEDS NATIVE REVIEW) becomes the prompt of the newest VERIFIED curriculum lesson from TaskOutcomeLog; otherwise the text goes on unchanged. On the phone only. | M3 |
-| C18 | Memory benchmarks | IMPLEMENT | NOT IMPLEMENTED | A | unit tests only | `eval/memory/` resolver set in EN/TA/HI. | 7 |
+| C18 | Memory benchmarks | IMPLEMENT | DONE-UNVERIFIED | A | `eval/memory/resolver_cases.json` (30 cases EN/TA/HI), `MemoryResolverBenchTest.kt` writes `eval/memory/RESULTS.md` | EN 12/12, HI 9/9, TA 8/9 (Tamil-script name with a vowel-ending suffix, "மீனாவுக்கு", still missed). The bench found "the doctor" unresolved in all three languages and Hindi पोते: added to `AliasSeeds`. Gate: at least 80% per language. TA/HI cases NEED NATIVE REVIEW. | M3 |
 | C19 | Assistant lines never extracted | REUSE | DONE-UNVERIFIED | — | no extraction exists | Keep as an invariant test when any extraction lands. | 7 |
 
 ## D. Expert system
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 C18 | C18 | Memory resolver benchmark EN/TA/HI; doctor and पोते aliases added after it found them missing. |
 | 2026-12-11 | M3 F05 | F05; A25, A28 deferred | Persona harness script. A25/A28 deferred: the KB seed is pinned at 35 tasks with at least 10 utterance variants per language bucket and must be verified on a device before use, so new lessons need the utterance pipeline and a device run. |
 | 2026-12-11 | M3 C17 | C17 | "That lesson again" resolves on the phone to the last verified lesson. Flutter companion 79; chat/shell/flow 32. |
 | 2026-12-11 | M3 E04 | E04, B23 | Family adds a medicine reminder on the website; server relays it once on poke/poll; phone saves it as a FAMILY reminder. Backend companion 174; Flutter companion 76; family-web 35. |

@@ -104,7 +104,7 @@ object AliasSeeds {
         ),
         "grandson" to listOf(
             "grandson" to "en", "peran" to "ta", "பேரன்" to "ta",
-            "pota" to "hi", "nati" to "hi", "पोता" to "hi", "नाती" to "hi",
+            "pota" to "hi", "pote" to "hi", "nati" to "hi", "पोता" to "hi", "पोते" to "hi", "नाती" to "hi",
         ),
         "granddaughter" to listOf(
             "granddaughter" to "en", "pethi" to "ta", "பேத்தி" to "ta",
@@ -129,6 +129,12 @@ object AliasSeeds {
             "husband" to "en", "wife" to "en",
             "veetukarar" to "ta", "manaivi" to "ta", "வீட்டுக்காரர்" to "ta", "மனைவி" to "ta",
             "pati" to "hi", "patni" to "hi", "पति" to "hi", "पत्नी" to "hi",
+        ),
+        // Maga port C18: the benchmark showed "call the doctor" found nobody.
+        "doctor" to listOf(
+            "doctor" to "en", "the doctor" to "en", "my doctor" to "en",
+            "daktar" to "ta", "டாக்டர்" to "ta", "மருத்துவர்" to "ta",
+            "doctor sahab" to "hi", "डॉक्टर" to "hi", "डाक्टर" to "hi",
         ),
     )
 

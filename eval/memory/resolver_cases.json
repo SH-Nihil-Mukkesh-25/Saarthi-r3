@@ -1,0 +1,182 @@
+{
+ "about": "Maga port C18: who does 'call my son' mean? Resolver cases in EN/TA/HI for the phone's PersonResolver. expect=null means Saarthi must not pick anyone. TA/HI lines NEED NATIVE REVIEW.",
+ "people": [
+  {
+   "name": "Ravi",
+   "relation": "son",
+   "phone": "+919876543210"
+  },
+  {
+   "name": "Meena",
+   "relation": "daughter",
+   "phone": "+919800000000"
+  },
+  {
+   "name": "Lakshmi",
+   "relation": "spouse",
+   "phone": "+919811122233"
+  },
+  {
+   "name": "Arun",
+   "relation": "grandson",
+   "phone": "+919822233344"
+  },
+  {
+   "name": "Dr. Rao",
+   "relation": "doctor",
+   "phone": "+919833344455"
+  }
+ ],
+ "cases": [
+  {
+   "utterance": "call my son",
+   "lang": "en",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "Call Ravi",
+   "lang": "en",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "phone my daughter",
+   "lang": "en",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "call Meena",
+   "lang": "en",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "call my wife",
+   "lang": "en",
+   "expect": "Lakshmi"
+  },
+  {
+   "utterance": "call my grandson",
+   "lang": "en",
+   "expect": "Arun"
+  },
+  {
+   "utterance": "call Arun",
+   "lang": "en",
+   "expect": "Arun"
+  },
+  {
+   "utterance": "call the doctor",
+   "lang": "en",
+   "expect": "Dr. Rao"
+  },
+  {
+   "utterance": "call Dr Rao",
+   "lang": "en",
+   "expect": "Dr. Rao"
+  },
+  {
+   "utterance": "call my brother",
+   "lang": "en",
+   "expect": null
+  },
+  {
+   "utterance": "call Suresh",
+   "lang": "en",
+   "expect": null
+  },
+  {
+   "utterance": "WhatsApp call my daughter",
+   "lang": "en",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "மகனுக்கு போன் பண்ணு",
+   "lang": "ta",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "ரவிக்கு கால் பண்ணு",
+   "lang": "ta",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "மகளுக்கு கால் பண்ணு",
+   "lang": "ta",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "மீனாவுக்கு போன் பண்ணு",
+   "lang": "ta",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "பேரனுக்கு போன் பண்ணு",
+   "lang": "ta",
+   "expect": "Arun"
+  },
+  {
+   "utterance": "டாக்டருக்கு போன் பண்ணு",
+   "lang": "ta",
+   "expect": "Dr. Rao"
+  },
+  {
+   "utterance": "magan-ukku call pannu",
+   "lang": "ta",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "magal-ukku call pannu",
+   "lang": "ta",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "சுரேஷுக்கு கால் பண்ணு",
+   "lang": "ta",
+   "expect": null
+  },
+  {
+   "utterance": "बेटे को फोन करो",
+   "lang": "hi",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "रवि को कॉल करो",
+   "lang": "hi",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "बेटी को फोन करो",
+   "lang": "hi",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "मीना को फोन करो",
+   "lang": "hi",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "पोते को फोन करो",
+   "lang": "hi",
+   "expect": "Arun"
+  },
+  {
+   "utterance": "डॉक्टर को फोन करो",
+   "lang": "hi",
+   "expect": "Dr. Rao"
+  },
+  {
+   "utterance": "bete ko call karo",
+   "lang": "hi",
+   "expect": "Ravi"
+  },
+  {
+   "utterance": "beti ko phone karo",
+   "lang": "hi",
+   "expect": "Meena"
+  },
+  {
+   "utterance": "सुरेश को फोन करो",
+   "lang": "hi",
+   "expect": null
+  }
+ ]
+}
