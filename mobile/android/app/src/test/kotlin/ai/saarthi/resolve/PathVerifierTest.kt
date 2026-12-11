@@ -43,6 +43,22 @@ class PathVerifierTest {
     }
 
     @Test
+    fun `plain last step completes when its control is tapped on the same screen`() {
+        // Real-user test 2026-12-11: "Turn on Bluetooth" ended on "Tap Bluetooth 2/2" forever,
+        // because the toggle switches in place and the screen never changes.
+        val settingsPkg = "com.android.settings"
+        val plain = listOf(
+            StepSpec(stepId = "h1", caption = "Tap Connections", speechText = "h1", labels = listOf("Connections")),
+            StepSpec(stepId = "h2", caption = "Tap Bluetooth", speechText = "h2", labels = listOf("Bluetooth")),
+        )
+        val connections = Fx.screen(settingsPkg, Fx.title("Connections"), Fx.row("w", "Wi-Fi"), Fx.row("b", "Bluetooth"))
+        fun at(click: Attribution) =
+            PathVerifier.verify(PathVerifier.Input(plain, 1, connections, click, null, setOf(settingsPkg))).verdict
+        assertEquals(Verdict.Completed, at(Attribution.TapTarget))
+        assertEquals("no tap yet: keep guiding", Verdict.StillHere(Attribution.None), at(Attribution.None))
+    }
+
+    @Test
     fun `map plan last step with package post completes on target tap`() {
         val pkgPost = PostSpec.Legacy(PostconditionEvaluator.Postcondition.PackageOnly(pkg))
         val mapSteps = listOf(

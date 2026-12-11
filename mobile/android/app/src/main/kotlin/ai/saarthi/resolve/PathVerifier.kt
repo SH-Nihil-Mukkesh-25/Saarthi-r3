@@ -120,6 +120,11 @@ object PathVerifier {
         // be checked (e.g. a call or contact picker opened by the final step).
         // Authored v2 steps (exact screen/dialog posts) keep strict verification.
         val simplePost = steps[i].pre == null && (steps[i].post == null || steps[i].post is PostSpec.Legacy)
+        // A plain final step (no screen spec, no postcondition, no goal) is done once its control
+        // is tapped, even when nothing moves: a toggle such as "Bluetooth" switches in place.
+        val plainLast = i == steps.lastIndex && steps[i].pre == null && steps[i].post == null &&
+            steps[i].expectedAfter == null && input.goalPost == null
+        if (plainLast && input.click == Attribution.TapTarget) return Result(Verdict.Completed, presences)
         if (simplePost && input.click == Attribution.TapTarget && tappedAndLeft(input, steps[i], snap)) {
             val verdict = when {
                 i < steps.lastIndex -> Verdict.Advance(i + 1)
