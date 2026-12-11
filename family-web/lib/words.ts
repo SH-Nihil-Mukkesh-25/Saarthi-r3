@@ -159,3 +159,71 @@ export const MEMORY_WORDS: Record<"en" | "ta" | "hi", MemoryWords> = {
 export function memoryWords(lang: string | null | undefined): MemoryWords {
   return MEMORY_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
 }
+
+// ---- Add a medicine reminder (Maga port E04). TA and HI lines NEED NATIVE REVIEW.
+
+export type AddMedWords = {
+  title: string;
+  intro: (name: string) => string;
+  name: string;
+  namePlaceholder: string;
+  times: string;
+  addTime: string;
+  removeTime: string;
+  purpose: string;
+  purposes: Record<string, string>;
+  send: string;
+  sent: (name: string) => string;
+  noNumbers: string;
+};
+
+const PURPOSES_EN = { "": "Not sure", bp: "Blood pressure", sugar: "Sugar", thyroid: "Thyroid", heart: "Heart", pain: "Pain", other: "Other" };
+
+export const ADD_MED_WORDS: Record<"en" | "ta" | "hi", AddMedWords> = {
+  en: {
+    title: "Add a medicine reminder",
+    intro: (n) => `It reaches ${n}'s phone the next time Saarthi checks in, and rings only if ${n} allowed reminders from family in Saarthi's settings.`,
+    name: "Medicine",
+    namePlaceholder: "e.g. Metformin",
+    times: "Times",
+    addTime: "Add a time",
+    removeTime: "Remove this time",
+    purpose: "What it is for",
+    purposes: PURPOSES_EN,
+    send: "Send to phone",
+    sent: (n) => `Sent. It will appear on ${n}'s phone at the next check-in.`,
+    noNumbers: "Please leave out numbers like codes or account numbers.",
+  },
+  ta: {
+    title: "மருந்து நினைவூட்டல் சேர்க்கவும்",
+    intro: (n) => `அடுத்த முறை சாரதி இணையும்போது ${n} போனுக்குச் செல்லும்; ${n} அமைப்புகளில் குடும்ப நினைவூட்டல்களை அனுமதித்திருந்தால் மட்டுமே ஒலிக்கும்.`,
+    name: "மருந்து",
+    namePlaceholder: "எ.கா. Metformin",
+    times: "நேரங்கள்",
+    addTime: "நேரம் சேர்",
+    removeTime: "இந்த நேரத்தை நீக்கு",
+    purpose: "எதற்காக",
+    purposes: { "": "தெரியாது", bp: "ரத்த அழுத்தம்", sugar: "சர்க்கரை", thyroid: "தைராய்டு", heart: "இதயம்", pain: "வலி", other: "மற்றவை" },
+    send: "போனுக்கு அனுப்பு",
+    sent: (n) => `அனுப்பப்பட்டது. அடுத்த இணைப்பில் ${n} போனில் தெரியும்.`,
+    noNumbers: "குறியீடுகள், கணக்கு எண்கள் போன்ற எண்களைச் சேர்க்க வேண்டாம்.",
+  },
+  hi: {
+    title: "दवा का रिमाइंडर जोड़ें",
+    intro: (n) => `अगली बार सारथी जुड़ने पर यह ${n} के फ़ोन पर पहुँचेगा, और तभी बजेगा जब ${n} ने सेटिंग्स में परिवार के रिमाइंडर की अनुमति दी हो।`,
+    name: "दवा",
+    namePlaceholder: "जैसे Metformin",
+    times: "समय",
+    addTime: "समय जोड़ें",
+    removeTime: "यह समय हटाएं",
+    purpose: "किसलिए",
+    purposes: { "": "पता नहीं", bp: "ब्लड प्रेशर", sugar: "शुगर", thyroid: "थायरॉइड", heart: "दिल", pain: "दर्द", other: "अन्य" },
+    send: "फ़ोन पर भेजें",
+    sent: (n) => `भेज दिया। अगली बार जुड़ने पर ${n} के फ़ोन पर दिखेगा।`,
+    noNumbers: "कृपया कोड या खाता नंबर जैसे नंबर न लिखें।",
+  },
+};
+
+export function addMedWords(lang: string | null | undefined): AddMedWords {
+  return ADD_MED_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
+}

@@ -8,6 +8,10 @@ describe("proxy allowlist", () => {
       "/v1/family/fam_0123456789ab/remind-now",
     );
     expect(upstreamTarget(["family", "pair", "claim"], "POST")).toBe("/v1/family/pair/claim");
+    expect(upstreamTarget(["family", "fam_0123456789ab", "medicine"], "POST")).toBe(
+      "/v1/family/fam_0123456789ab/medicine",
+    );
+    expect(upstreamTarget(["family", "fam_0123456789ab", "medicine"], "GET")).toBeNull();
   });
 
   it("refuses phone-only, admin and unknown routes", () => {

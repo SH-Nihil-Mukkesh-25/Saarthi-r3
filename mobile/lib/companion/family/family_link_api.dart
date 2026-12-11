@@ -38,6 +38,33 @@ class FamilyTaskOffer {
   final String caregiverName;
 }
 
+/// A medicine reminder the family added on the website (Maga port E04). Saved on the phone as a
+/// FAMILY reminder, which rings only while medicine_from_family is ON.
+class FamilyMedicine {
+  const FamilyMedicine({required this.id, required this.label, required this.times, this.days, this.purpose});
+
+  final String id;
+  final String label;
+  final List<String> times;
+  final List<int>? days;
+  final String? purpose;
+
+  static final RegExp _id = RegExp(r'^fam_[a-z0-9]{4,24}$');
+  static final RegExp _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
+  /// Null for anything malformed: the phone re-checks what the server already checked.
+  static FamilyMedicine? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final label = FamilyPoll.cleanLabel(raw['label'] as String?);
+    final times = (raw['times'] as List?)?.whereType<String>().toList() ?? const <String>[];
+    if (id is! String || !_id.hasMatch(id) || label == null) return null;
+    if (times.isEmpty || times.any((t) => !_hhmm.hasMatch(t))) return null;
+    final days = (raw['days'] as List?)?.whereType<int>().where((d) => d >= 1 && d <= 7).toList();
+    return FamilyMedicine(id: id, label: label, times: times, days: days, purpose: raw['purpose'] as String?);
+  }
+}
+
 /// One poll result. Every field is optional; most polls carry nothing.
 class FamilyPoll {
   const FamilyPoll({
@@ -46,6 +73,7 @@ class FamilyPoll {
     this.connectedRelation,
     this.task,
     this.contactNumber,
+    this.medicines = const [],
   });
 
   final String? pokeLabel;
@@ -57,6 +85,9 @@ class FamilyPoll {
 
   /// Delivered once and then deleted on the server (Memory M1.3).
   final String? contactNumber;
+
+  /// Reminders the family added; handed over once (Maga port E04).
+  final List<FamilyMedicine> medicines;
 
   static const empty = FamilyPoll();
 
@@ -94,6 +125,8 @@ class FamilyPoll {
       connectedRelation: c is Map ? c['relation'] as String? : null,
       task: task,
       contactNumber: j['contact_number'] as String?,
+      medicines:
+          (j['medicines'] as List?)?.map(FamilyMedicine.fromJson).whereType<FamilyMedicine>().toList() ?? const [],
     );
   }
 }

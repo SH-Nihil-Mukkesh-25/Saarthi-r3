@@ -66,6 +66,7 @@ class AppShellState extends State<AppShell> {
         say: _sayLine,
         onConnected: _onFamilyConnected,
         onContactNumber: _onFamilyNumber,
+        onMedicine: _onFamilyMedicine,
         onTaskOffer: _offerFamilyTask,
         afterTick: _afterFamilyTick,
       )..start();
@@ -82,6 +83,19 @@ class AppShellState extends State<AppShell> {
 
   /// Memory M1.3: the family's own number, relayed once. The family link keeps it for
   /// "Shall I call your family?"; memory keeps it for "call my son" when memory_save is ON.
+  /// Maga port E04: a reminder the family added. Saved as FAMILY, so it rings only while
+  /// medicine_from_family is ON; the phone's own label rules apply in med.upsert.
+  Future<void> _onFamilyMedicine(FamilyMedicine m) async {
+    await MedBridge.upsert(
+      id: m.id,
+      label: m.label,
+      times: m.times,
+      purpose: m.purpose,
+      days: m.days,
+      source: 'family',
+    );
+  }
+
   Future<void> _onFamilyNumber(String number) async {
     await CompanionBridge.setFamilyLink(phone: number);
     final name = await MemoryBridge.saveFamilyNumber(number);

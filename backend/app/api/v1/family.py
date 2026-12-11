@@ -15,6 +15,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family import letters as family_letters
+from app.companion.family import medicine as family_medicine
 from app.companion.family import memory as family_memory
 from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
@@ -509,6 +510,10 @@ async def poll_pending_poke(
         # Relay only: the phone saves it on-device (memory_save) and the server forgets it.
         out["contact_number"] = row.pending_contact_number
         row.pending_contact_number = None
+    medicines = family_medicine.take_pending(row)
+    if medicines:
+        # E04 relay: the phone saves them as FAMILY reminders (gated by medicine_from_family).
+        out["medicines"] = medicines
     await db.commit()
     return out
 

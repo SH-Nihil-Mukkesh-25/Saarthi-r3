@@ -691,6 +691,8 @@ class FamilyHouseholdRow(Base):
     connected_notice_pending: Mapped[bool] = mapped_column(Boolean, default=False)
     # Memory M1.3: the family member's own number, held only until the phone polls once.
     pending_contact_number: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Maga port E04: medicine reminders the family added, held only until the phone polls once.
+    pending_medicines: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     # B31: every family member linked to this household, each with an own token hash:
     # [{"id", "h" (sha256 of the token), "name", "relation", "lang"}]. A household
     # paired before B31 keeps its single member in caregiver_token_hash.

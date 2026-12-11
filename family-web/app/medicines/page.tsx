@@ -1,4 +1,5 @@
 "use client";
+import { AddMedicine } from "@/components/add-medicine";
 import { Card, ErrorNote, Loading, PageTitle, SectionTitle } from "@/components/bits";
 import { ForParent } from "@/components/for-parent";
 import { MedRings } from "@/components/med-rings";
@@ -6,6 +7,7 @@ import { RemindNow } from "@/components/remind-now";
 import { clock12 } from "@/lib/status";
 import type { DoseStatus, Parent } from "@/lib/types";
 import { useParentDay } from "@/lib/use-parent-day";
+import { addMedWords } from "@/lib/words";
 
 const WORDS: Record<DoseStatus, { text: string; tone: string }> = {
   taken: { text: "Taken", tone: "bg-sage-soft text-sage" },
@@ -51,9 +53,14 @@ function Medicines({ parent }: { parent: Parent }) {
           <RemindNow parent={parent} suggestions={rings.filter((r) => r.status !== "taken").map((r) => r.label)} />
         </div>
       </Card>
+      <Card>
+        <SectionTitle>{addMedWords(day.caregiver_language).title}</SectionTitle>
+        <div className="mt-4">
+          <AddMedicine parent={parent} lang={day.caregiver_language} />
+        </div>
+      </Card>
       <p className="text-sm text-muted">
         Reminders are set on {parent.elderName}&apos;s phone and ring there even without internet.
-        Adding a medicine from this page is not available yet.
       </p>
     </div>
   );

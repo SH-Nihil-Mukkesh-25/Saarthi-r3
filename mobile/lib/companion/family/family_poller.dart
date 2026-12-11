@@ -17,6 +17,7 @@ class FamilyPoller {
     required this.onConnected,
     this.onTaskOffer,
     this.onContactNumber,
+    this.onMedicine,
     this.afterTick,
   });
 
@@ -27,6 +28,7 @@ class FamilyPoller {
   final Future<void> Function(String name, String? relation) onConnected;
   final Future<void> Function(FamilyTaskOffer offer)? onTaskOffer;
   final Future<void> Function(String number)? onContactNumber;
+  final Future<void> Function(FamilyMedicine medicine)? onMedicine;
 
   /// Runs after every poll (e.g. re-checks accepted lessons for a verified finish).
   final Future<void> Function()? afterTick;
@@ -67,6 +69,11 @@ class FamilyPoller {
       if (remind != null) await say('family.remind_now', {'label': remind});
       final number = p.contactNumber;
       if (number != null && onContactNumber != null) await onContactNumber!(number);
+      if (onMedicine != null) {
+        for (final m in p.medicines) {
+          await onMedicine!(m);
+        }
+      }
       final task = p.task;
       if (task != null && onTaskOffer != null) _queueOffer(task);
       if (afterTick != null) await afterTick!();

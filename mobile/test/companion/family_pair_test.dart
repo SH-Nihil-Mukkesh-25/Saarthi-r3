@@ -83,7 +83,10 @@ void main() {
     test('an open lesson does not stop the next poll from delivering the number', () async {
       var polls = 0;
       final replies = [
-        {'pending': false, 'task': {'task_id': 't1', 'skill_id': 'sys.torch', 'caregiver_name': 'Ravi'}},
+        {
+          'pending': false,
+          'task': {'task_id': 't1', 'skill_id': 'sys.torch', 'caregiver_name': 'Ravi'}
+        },
         {'pending': false, 'contact_number': '+919876543210'},
       ];
       final api = FamilyLinkApi(
@@ -104,6 +107,43 @@ void main() {
       expect(polls, 2);
       expect(number, '+919876543210');
       lessonOpen.complete();
+    });
+
+    test('family medicines are handed to onMedicine; malformed ones are dropped', () async {
+      final api = apiReturning({
+        'pending': false,
+        'medicines': [
+          {
+            'id': 'fam_ab12cd',
+            'label': 'Metformin',
+            'times': ['08:00', '21:00'],
+            'purpose': 'sugar',
+            'days': [1, 9]
+          },
+          {
+            'id': '../x',
+            'label': 'Bad',
+            'times': ['08:00']
+          },
+          {
+            'id': 'fam_zz99zz',
+            'label': 'Late',
+            'times': ['25:00']
+          },
+        ],
+      });
+      final got = <FamilyMedicine>[];
+      final poller = FamilyPoller(
+        api: api,
+        say: (_, __) async => true,
+        onConnected: (_, __) async {},
+        onMedicine: (m) async => got.add(m),
+      );
+      await poller.tick();
+      expect(got.map((m) => m.id), ['fam_ab12cd']);
+      expect(got.single.times, ['08:00', '21:00']);
+      expect(got.single.days, [1]);
+      expect(got.single.purpose, 'sugar');
     });
 
     test('a second task waits until the first offer is finished', () async {

@@ -8,7 +8,7 @@ const GET_ROUTES = new Set([
   "day", "brief", "events", "stream", "skills", "tasks", "members", "letters", "nudges",
   "memory", "context-traces",
 ]);
-const POST_ROUTES = new Set(["remind-now", "profile", "tasks", "ask", "contact-number", "leave"]);
+const POST_ROUTES = new Set(["remind-now", "profile", "tasks", "ask", "contact-number", "leave", "medicine"]);
 // Maga port M1/M2: the memory graph, and hiding one fact ("personal:12" or "household:3").
 const FACT_ID = /^(personal|household):\d{1,12}$/;
 

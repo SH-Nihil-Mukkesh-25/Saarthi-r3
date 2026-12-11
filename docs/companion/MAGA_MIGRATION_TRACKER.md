@@ -160,7 +160,7 @@ Real dependencies behind the edges:
 | B20 | Family "ask" with a trace | REUSE | DONE-UNVERIFIED | — | `B/companion/family/ask.py` | Closed verdict with cited event rows. | — |
 | B21 | Brief and rule nudges with evidence | IMPLEMENT | DONE-UNVERIFIED | — | rule nudges in the backend; `tests/companion/test_family_nudges.py` (`2a22267`) | Rules over 7 days of derived events; each nudge cites its rows. | 2 |
 | B22 | Onboarding progress to family | IMPLEMENT | DONE-UNVERIFIED (lessons) | A | `K/companion/LessonEvents.kt` (+ `LessonEventsTest`), sent from `SaarthiAccessibilityService.showCompletionAndScheduleDismiss` | A VERIFIED lesson sends `skill_learned` with the curriculum id only (no label, no app), through the outbox (share_with_family). Onboarding-step events NOT DONE (needs a new event kind on phone, server and site). | M3 |
-| B23 | Family task kinds | IMPROVE | DONE-UNVERIFIED (lessons) | A | `B/companion/family/tasks.py` | Add "family adds a medicine reminder" (E04). | 1 |
+| B23 | Family task kinds | IMPROVE | DONE-UNVERIFIED | A | `B/companion/family/tasks.py` (lessons), `B/companion/family/medicine.py` (reminders, E04) | — | M3 |
 | B24 | Ride lifecycle | EXCLUDE | EXCLUDED | C | none | Booking on a third party's approval and reading her OTP. | — |
 | B25 | Keyless mock mode | IMPROVE | DONE-UNVERIFIED | — | `B/llm/stub.py`, `B/core/config.py` `saarthi_mock` | Compose should default to mock (F01). | 0 |
 | B26 | Warm-up | REUSE | DONE-UNVERIFIED | — | `B/main.py` lifespan, `warm_startup_lines` | — | — |
@@ -220,7 +220,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E01 | Parent overview and status sentence | REUSE | DONE-UNVERIFIED | — | `family.html` header and brief | — | 2 |
 | E02 | Daily brief | REUSE | DONE-UNVERIFIED | — | `B/companion/family/brief.py`, `GET /v1/family/{id}/brief` | Template text only. | 2 |
 | E03 | Day arc with dose rings | IMPROVE | DONE-UNVERIFIED | — | `family-web/` day view renders dose rings (`389db4d`) | Local browser check only; not deployed. | 2 |
-| E04 | Medicine management by the family | IMPLEMENT | NOT IMPLEMENTED | A | `ReminderSource.FAMILY` and the `medicine_from_family` consent exist; no route sends reminders | The family adds or edits a reminder; it reaches the phone on the next poll only when `medicine_from_family` is ON; same label rules as on the phone; revoke deletes family reminders. | 1 |
+| E04 | Medicine management by the family | IMPLEMENT | DONE-UNVERIFIED (add) | A | `B/companion/family/medicine.py` (`POST /v1/family/{id}/medicine`, relay on `poke/poll`, migration 0014; `test_family_medicine.py`), `L/companion/family/family_link_api.dart` `FamilyMedicine`, `app_shell.dart` saves via `med.upsert` source `family`; `family-web/components/add-medicine.tsx` | Server relays once and forgets; phone saves a FAMILY reminder, which rings only with `medicine_from_family` ON. Same label rule (no long digit runs). Edit by id is supported by the API; the website offers add only. Browser-checked website to poll; no device run. | M3 |
 | E05 | Ask about the parent | REUSE | DONE-UNVERIFIED | — | `ask.py`, `POST /v1/family/{id}/ask` | — | — |
 | E06 | Family tasks with progress | REUSE | DONE-UNVERIFIED | — | `tasks.py` | Lessons only. | 6 |
 | E07 | Live screen view | EXCLUDE | EXCLUDED | C | privacy pill on the page | — | — |
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 E04 | E04, B23 | Family adds a medicine reminder on the website; server relays it once on poke/poll; phone saves it as a FAMILY reminder. Backend companion 174; Flutter companion 76; family-web 35. |
 | 2026-12-11 | M3 B22 | B22 | Phone sends `skill_learned` when a lesson is verified; website already words it "Learned: ...". Android unit suite 769 passed. No device run. |
 | 2026-12-11 | M2 | C13, C14, E09, E21 | Website Memory pages (graph, facts with Hide, how-it-remembers) behind `memory_family_share`; proxy allows the memory routes and DELETE of one fact; fact text names her, never the install id; phone snapshot no longer sends contact numbers (the server's number guard refused them). family-web 35 tests; backend companion 168; Kotlin companion 211. Browser check on a throwaway backend; no device run. |
 | 2026-12-11 | `fd26dec`..M1 | C06, C07, C08, C14 | Maga full port M1: context engine ported to `backend/app/companion/context_engine/` (split under 800 lines); family memory routes behind new consent `memory_family_share` (default OFF; migration 0013); phone `MemoryShareSync` sends snapshots, consent off and revoke wipe the server file; Settings toggle. Backend companion 168 passed; Kotlin companion 211 passed; Flutter `test/companion` 75 passed. No device run. |

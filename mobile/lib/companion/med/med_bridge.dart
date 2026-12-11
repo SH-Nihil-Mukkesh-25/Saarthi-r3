@@ -91,6 +91,7 @@ class MedBridge {
     required String label,
     required List<String> times,
     String? purpose,
+    List<int>? days,
     String source = 'local',
   }) async {
     final raw = await _call<Map<dynamic, dynamic>>('med.upsert', {
@@ -98,6 +99,7 @@ class MedBridge {
       'label': label,
       'times': times,
       'purpose': purpose,
+      if (days != null) 'days': days,
       'source': source,
     });
     return raw?['ok'] == true ? raw!['id'] as String? : null;
