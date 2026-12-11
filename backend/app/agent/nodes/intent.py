@@ -11,6 +11,7 @@ from app.agent.intent_fidelity import (
     is_chitchat_utterance,
     is_question_utterance,
     is_unsupported_action,
+    phone_means_dialer,
     resolve_literal_package,
     strip_leading_correction,
 )
@@ -105,6 +106,8 @@ def _match_installed_app_label(
         lbl = str(item.get("label", "")).strip()
         if len(lbl) < 2:
             continue
+        if lbl.lower() == "phone" and not phone_means_dialer(lower):
+            continue  # "phone flashlight", "my phone text": the device, not the dialer
         if re.search(rf"(^|[^\w]){re.escape(lbl.lower())}([^\w]|$)", lower):
             return lbl
     return None
@@ -292,7 +295,58 @@ def _names_an_app_or_setting(
     )
 
 
+_SECRET_CODE_RE = re.compile(r"\b(otp|pin|cvv|password|one[- ]time)\b", re.IGNORECASE)
+
+
+def _mentions_secret_code(transcript: str) -> bool:
+    return bool(_SECRET_CODE_RE.search(transcript)) or "ஓடிபி" in transcript
+
+
+def _secret_code_warning(language: str) -> tuple[str, str]:
+    """Spoken and written warning when someone asks the senior for an OTP or PIN."""
+    caption = (
+        "Never share your OTP or PIN with anyone. Banks never ask for it. "
+        "Cut the call and tell your family."
+    )
+    if language.startswith("ta"):
+        return (
+            "Ungal OTP alladhu PIN-ai yaarukkum sollaadheenga. Bank ketkaadhu. "
+            "Call-ai cut panni, kudumbathidam sollunga.",
+            caption,
+        )
+    if language.startswith("hi"):
+        return (
+            "Apna OTP ya PIN kisi ko mat bataiye. Bank kabhi nahi poochhta. "
+            "Call kaat dijiye aur parivaar ko bataiye.",
+            caption,
+        )
+    return caption, caption
+
+
+_CLEARED_PLAN: dict[str, Any] = {
+    "plan": None,
+    "high_level_plan": [],
+    "live_agent_active": False,
+    "current_step": 0,
+}
+
+
 async def intent_node(state: SessionState) -> dict[str, Any]:
+    """
+    Classify user utterance into one of the 6 intent classes.
+
+    A new utterance that is not a task (a refusal, a scam warning, an answer) and not a
+    control word (yes/no/repeat/stop) drops the previous plan. Without this the session
+    kept the last task's plan and the phone was sent its steps again, so a refused OTP
+    request still started guidance.
+    """
+    result = await _classify_utterance(state)
+    if result.get("control_command") is None and result.get("intent_class") != "task":
+        return {**_CLEARED_PLAN, **result}
+    return result
+
+
+async def _classify_utterance(state: SessionState) -> dict[str, Any]:
     """
     Classify user utterance into one of the 6 intent classes.
     Ignores detected_language (A11) — routes strictly on text + snapshot.
@@ -402,16 +456,15 @@ async def intent_node(state: SessionState) -> dict[str, Any]:
 
     # Check refused / unsupported sensitive & destructive intents
     if is_refused_intent(transcript) or is_unsupported_action(transcript):
+        if _mentions_secret_code(transcript):
+            speech, caption = _secret_code_warning(state.prefs.language)
+        else:
+            speech = "Mannikkavum, panam anuppuvadhu alladhu OTP pagirvadhu naan seiya maatten."
+            caption = "Sorry, I cannot help with payments, OTPs, or deleting accounts."
         return {
             "intent_class": "unsupported_sensitive",
             "goal": transcript,
-            "directive": SpeakDirective(
-                speech_text=(
-                    "Mannikkavum, panam anuppuvadhu alladhu OTP "
-                    "pagirvadhu naan seiya maatten."
-                ),
-                caption_text="Sorry, I cannot help with payments, OTPs, or deleting accounts.",
-            ).model_dump(),
+            "directive": SpeakDirective(speech_text=speech, caption_text=caption).model_dump(),
         }
 
     norm = get_transcript_normalizer().normalize(transcript, state.prefs.language)

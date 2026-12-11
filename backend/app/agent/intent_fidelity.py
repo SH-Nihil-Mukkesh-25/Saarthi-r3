@@ -255,6 +255,20 @@ def resolve_priority_override_package(text: str | None) -> str | None:
     return None
 
 
+_PHONE_APP_RE = re.compile(
+    r"\bphone\s+app\b|\bdialer\b|^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(?:the\s+)?phone\b|^phone$"
+)
+
+
+def phone_means_dialer(lower: str) -> bool:
+    """True when "phone" names the dialer app, not the device.
+
+    Seniors say "my phone text", "phone flashlight", "phone ringtone": the device. Only
+    "phone app", "dialer", "open phone" or "phone" alone mean the Phone app.
+    """
+    return bool(_PHONE_APP_RE.search(lower.strip().rstrip(".!?")))
+
+
 def resolve_literal_package(text: str | None) -> str | None:
     """Resolve Android package using longest specific app/setting phrase first."""
     override = resolve_priority_override_package(text)
@@ -286,6 +300,8 @@ def resolve_literal_package(text: str | None) -> str | None:
         ("setting", "com.android.settings"),
         ("phone", "com.google.android.dialer"),
     ):
+        if phrase == "phone" and not phone_means_dialer(lower):
+            continue
         if re.search(rf"(^|[^a-z0-9]){re.escape(phrase)}([^a-z0-9]|$)", lower):
             return pkg
 
