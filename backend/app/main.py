@@ -27,6 +27,7 @@ from app.api.v1 import (
 from app.companion.experts import routes as expert_routes
 from app.companion.family import medicine as family_medicine
 from app.companion.family import memory as family_memory
+from app.companion.family import setup as family_setup
 from app.companion.family import router as family_link_router
 from app.companion.scam import router as scam_router
 from app.core.config import get_settings
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     app.include_router(nav_admin.router, prefix="/v1")
     app.include_router(family_link_router.router, prefix="/v1")
     app.include_router(family_memory.router, prefix="/v1")
+    app.include_router(family_setup.router, prefix="/v1")
     app.include_router(family_medicine.router, prefix="/v1")
     app.include_router(expert_routes.router, prefix="/v1")
     app.include_router(family.router, prefix="/v1")

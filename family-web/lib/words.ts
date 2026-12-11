@@ -418,3 +418,67 @@ export const DOCK_WORDS: Record<"en" | "ta" | "hi", DockWords> = {
 export function dockWords(lang: string | null | undefined): DockWords {
   return DOCK_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
 }
+
+// ---- Phone setup ticks on the pairing page (Maga port E19). TA and HI lines NEED NATIVE REVIEW.
+
+export type SetupWords = {
+  title: (name: string) => string;
+  steps: Record<"accessibility" | "overlay" | "mic" | "notifications" | "voice_test", string>;
+  progress: (done: number, total: number) => string;
+  waiting: (name: string) => string;
+  done: string;
+  notYet: string;
+  hint: string;
+};
+
+export const SETUP_WORDS: Record<"en" | "ta" | "hi", SetupWords> = {
+  en: {
+    title: (n) => `${n}'s phone setup`,
+    steps: {
+      accessibility: "Saarthi can see the screen to guide",
+      overlay: "Saarthi can show hints over other apps",
+      mic: "Microphone, to talk to Saarthi",
+      notifications: "Notifications, for medicine reminders",
+      voice_test: "Heard Saarthi's voice clearly",
+    },
+    progress: (d, t) => `${d} of ${t} done`,
+    waiting: (n) => `Waiting for ${n}'s phone. Open Saarthi on it once; the ticks appear within a minute.`,
+    done: "Done",
+    notYet: "Not yet",
+    hint: "If a step is not done, Saarthi on the phone shows it again the next time it opens.",
+  },
+  ta: {
+    title: (n) => `${n}வின் போன் அமைப்பு`,
+    steps: {
+      accessibility: "வழிகாட்ட சாரதி திரையைப் பார்க்கலாம்",
+      overlay: "மற்ற ஆப்களின் மேல் சாரதி குறிப்புகளைக் காட்டலாம்",
+      mic: "சாரதியுடன் பேச மைக்ரோஃபோன்",
+      notifications: "மருந்து நினைவூட்டல்களுக்கு அறிவிப்புகள்",
+      voice_test: "சாரதியின் குரல் தெளிவாகக் கேட்டது",
+    },
+    progress: (d, t) => `${t}இல் ${d} முடிந்தது`,
+    waiting: (n) => `${n}வின் போனுக்காகக் காத்திருக்கிறது. அதில் சாரதியை ஒருமுறை திறந்தால், ஒரு நிமிடத்தில் குறிகள் தெரியும்.`,
+    done: "முடிந்தது",
+    notYet: "இன்னும் இல்லை",
+    hint: "ஒரு படி முடியவில்லை என்றால், அடுத்த முறை திறக்கும்போது போனில் சாரதி அதை மீண்டும் காட்டும்.",
+  },
+  hi: {
+    title: (n) => `${n} के फ़ोन की सेटिंग`,
+    steps: {
+      accessibility: "गाइड करने के लिए सारथी स्क्रीन देख सकता है",
+      overlay: "सारथी दूसरे ऐप्स के ऊपर संकेत दिखा सकता है",
+      mic: "सारथी से बात करने के लिए माइक्रोफ़ोन",
+      notifications: "दवा की याद के लिए नोटिफ़िकेशन",
+      voice_test: "सारथी की आवाज़ साफ़ सुनाई दी",
+    },
+    progress: (d, t) => `${t} में से ${d} हो गए`,
+    waiting: (n) => `${n} के फ़ोन का इंतज़ार है। उस पर सारथी एक बार खोलें; एक मिनट में निशान दिखेंगे।`,
+    done: "हो गया",
+    notYet: "अभी नहीं",
+    hint: "अगर कोई कदम बाकी है, तो अगली बार खुलने पर फ़ोन पर सारथी उसे फिर दिखाएगा।",
+  },
+};
+
+export function setupWords(lang: string | null | undefined): SetupWords {
+  return SETUP_WORDS[lang === "ta" || lang === "hi" ? lang : "en"];
+}

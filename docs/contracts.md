@@ -44,7 +44,10 @@ Any other key is rejected. An event never carries message text, numbers or free 
 | `GET /v1/family/{family_id}/events?since&limit` | `X-Caregiver-Token` | `{"events": [...]}` with family-visible events only, newest first |
 | `GET /v1/family/{family_id}/stream` | `X-Caregiver-Token` | SSE. It opens with `: connected`, sends `: heartbeat` every 15 s, and sends `event: companion` / `data: <event json>`. |
 
-Revoking pairing deletes the household's `safety_events` rows.
+| `POST /v1/family/phone/setup` | device Bearer | Maga port E19. Body `{"steps": {"accessibility", "overlay", "mic", "notifications", "voice_test"}}`, all five booleans, no other keys (400 otherwise). `{"saved": true}`; 404 when this install is not paired. The phone sends it from the family poll when the values change, and again every 30 min. |
+| `GET /v1/family/{family_id}/setup` | `X-Caregiver-Token` | `{"steps": {...five booleans...}, "updated_at": ISO or null}`. 403 for another household's token. |
+
+Revoking pairing deletes the household's `safety_events` rows and the setup steps.
 
 The server gate is the household's link (`consent_family_status`, cleared only by `/pair/revoke`), not a per-kind consent. Which kinds leave the phone is decided on the phone (section 8). So a `red_flag` sent with `share_with_family` OFF and `emergency_sharing` ON is stored while the household is linked.
 

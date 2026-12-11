@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../companion/family/setup_report.dart';
 import '../../core/app_language.dart';
 import '../../core/backend_api.dart';
 import '../../core/saarthi_bridge.dart';
@@ -345,6 +346,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               speak: (text) => _say(text, lang.code),
                               slower: _slower,
                               louder: SaarthiBridge.showVolumePanel,
+                              onHeard: () async {
+                                try {
+                                  final prefs = await SharedPreferences.getInstance();
+                                  await prefs.setBool(kVoiceTestDoneKey, true);
+                                } catch (_) {}
+                              },
                             ),
                             const Divider(height: 28),
                           ],

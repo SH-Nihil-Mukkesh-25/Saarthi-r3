@@ -12,12 +12,16 @@ class VoiceTestCard extends StatefulWidget {
     required this.speak,
     required this.slower,
     required this.louder,
+    this.onHeard,
   });
 
   final AppLanguage lang;
   final Future<void> Function(String text) speak;
   final Future<void> Function() slower;
   final Future<void> Function() louder;
+
+  /// Called when she answers "Yes, clearly" (Maga port E19: the family sees the tick).
+  final Future<void> Function()? onHeard;
 
   @override
   State<VoiceTestCard> createState() => _VoiceTestCardState();
@@ -81,7 +85,10 @@ class _VoiceTestCardState extends State<VoiceTestCard> {
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('voice_test_yes'),
-                onPressed: () => setState(() => _stage = _Stage.ok),
+                onPressed: () {
+                  setState(() => _stage = _Stage.ok);
+                  widget.onHeard?.call();
+                },
                 child: Text(pickLang(lang, en: 'Yes, clearly', ta: 'ஆம், தெளிவாக', hi: 'हाँ, साफ़'), style: big),
               ),
               const SizedBox(height: 8),

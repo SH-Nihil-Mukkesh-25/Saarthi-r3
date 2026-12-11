@@ -4,6 +4,7 @@ import '../../companion/companion_bridge.dart';
 import '../../companion/family/family_link_api.dart';
 import '../../companion/family/family_poller.dart';
 import '../../companion/family/family_task_flow.dart';
+import '../../companion/family/setup_report.dart';
 import '../../companion/family/task_banner.dart';
 import '../../companion/med/med_bridge.dart';
 import '../../companion/voice_answer.dart';
@@ -50,6 +51,10 @@ class AppShellState extends State<AppShell> {
 
   FamilyPoller? _familyPoller;
   late final FamilyLinkApi _familyApi = SaarthiBackendApi.shared.familyLink();
+
+  /// Maga port E19: the family's onboarding ticks, sent when they change.
+  late final SetupReporter _setupReporter =
+      SetupReporter(read: readSetupSteps, send: _familyApi.reportSetup);
 
   /// Accepted family lessons waiting for a verified finish: task id → (skill id, accepted at).
   final Map<String, (String, DateTime)> _awaitingDone = {};
@@ -174,6 +179,7 @@ class AppShellState extends State<AppShell> {
   Future<void> _afterFamilyTick() async {
     await _checkAwaitingDone();
     await MedBridge.flush();
+    await _setupReporter.tick();
   }
 
   Future<void> _checkAwaitingDone() async {

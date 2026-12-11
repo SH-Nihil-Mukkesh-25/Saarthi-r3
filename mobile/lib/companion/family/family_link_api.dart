@@ -175,6 +175,12 @@ class FamilyLinkApi {
     return reply?.ok ?? false;
   }
 
+  /// Maga port E19: the five setup steps, for the family's onboarding ticks.
+  Future<bool> reportSetup(Map<String, bool> steps) async {
+    final reply = await _call('POST', '/v1/family/phone/setup', {'steps': steps});
+    return reply?.ok ?? false;
+  }
+
   Future<bool> revoke() async {
     final reply = await _call('POST', '/v1/family/pair/revoke', null);
     return reply?.ok ?? false;

@@ -276,6 +276,7 @@ async def revoke_pairing(
         row.caregiver_lang = None
         row.connected_notice_pending = False
         row.pending_contact_number = None
+        row.setup_steps = None  # E19
         await db.execute(
             delete(FamilyReminderRow).where(FamilyReminderRow.family_id == row.family_id)
         )

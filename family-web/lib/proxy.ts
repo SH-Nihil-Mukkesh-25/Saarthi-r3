@@ -6,7 +6,7 @@ const FAMILY_ID = /^(?!pair$|poke$|phone$|reminders$)[A-Za-z0-9_-]{1,64}$/;
 
 const GET_ROUTES = new Set([
   "day", "brief", "events", "stream", "skills", "tasks", "members", "letters", "nudges",
-  "memory", "context-traces", "experts",
+  "memory", "context-traces", "experts", "setup",
 ]);
 const POST_ROUTES = new Set(["remind-now", "profile", "tasks", "ask", "contact-number", "leave", "medicine"]);
 // Maga port M1/M2: the memory graph, and hiding one fact ("personal:12" or "household:3").

@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Card, PageTitle } from "@/components/bits";
 import { ProfileForm } from "@/components/profile-form";
+import { SetupTicks } from "@/components/setup-ticks";
 import { api } from "@/lib/api";
 import { useParents } from "@/lib/parents-context";
 import type { Parent } from "@/lib/types";
@@ -61,7 +62,7 @@ function Pair() {
   return (
     <Card>
       <ol className="mb-6 list-decimal space-y-1 pl-5 text-muted">
-        <li>On your parent&apos;s phone, open Saarthi, then Family.</li>
+        <li>On your parent&apos;s phone, open Saarthi, then Settings, then Connect family.</li>
         <li>Turn on family sharing. A QR code and a 6-digit code appear.</li>
         <li>Scan the QR, or type the 6 digits here.</li>
       </ol>
@@ -100,6 +101,12 @@ function Pair() {
   );
 }
 
+/** E19: the chosen parent's phone setup ticks; a parent linked here becomes the chosen one. */
+function CurrentSetup() {
+  const { current } = useParents();
+  return current ? <SetupTicks key={current.familyId} parent={current} /> : null;
+}
+
 export default function PairPage() {
   return (
     <>
@@ -107,6 +114,7 @@ export default function PairPage() {
       <Suspense>
         <Pair />
       </Suspense>
+      <CurrentSetup />
     </>
   );
 }

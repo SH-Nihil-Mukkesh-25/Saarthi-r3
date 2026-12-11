@@ -12,6 +12,10 @@ describe("proxy allowlist", () => {
       "/v1/family/fam_0123456789ab/medicine",
     );
     expect(upstreamTarget(["family", "fam_0123456789ab", "medicine"], "GET")).toBeNull();
+    // E19: the family reads the phone's setup ticks; only the phone may write them.
+    expect(upstreamTarget(["family", "fam_0123456789ab", "setup"], "GET")).toBe("/v1/family/fam_0123456789ab/setup");
+    expect(upstreamTarget(["family", "fam_0123456789ab", "setup"], "POST")).toBeNull();
+    expect(upstreamTarget(["family", "phone", "setup"], "POST")).toBeNull();
   });
 
   it("refuses phone-only, admin and unknown routes", () => {
