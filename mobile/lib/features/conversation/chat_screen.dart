@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../companion/lesson_again.dart';
 import '../../companion/family/sharing_control.dart';
 import '../../companion/med/med_intercept.dart';
 import '../../companion/med/med_live.dart';
@@ -279,6 +280,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         return;
       }
       text = outcome.rewrite ?? text;
+    }
+
+    // Maga port C17: "that lesson again" becomes the prompt of the last lesson Saarthi verified.
+    if (LessonAgain.matches(text)) {
+      final task = LessonAgain.lastVerified(await SaarthiBridge.getTaskOutcomes());
+      if (!mounted) return;
+      if (task != null) text = task.promptFor(lang);
     }
 
     // A new request replaces any guide still running; its controls bar covered this chat box.

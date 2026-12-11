@@ -191,7 +191,7 @@ Real dependencies behind the edges:
 | C14 | Memory graph for the family | ADAPT | DONE-UNVERIFIED | B | `GET /v1/family/{id}/memory/graph`; `family-web/app/memory/page.tsx`, `app/remembers/page.tsx`, `components/memory/`, `lib/memory.ts` (+ `memory.test.ts`), proxy allowlist (`lib/proxy.test.ts`) | Only facts she saved, only with `memory_family_share` ON (default OFF). Browser-checked at 1280 and 375 on a throwaway backend. | M2 |
 | C15 | Family fact editor | ADAPT | DONE-UNVERIFIED (partial) | A | `/contact-number`, `/profile` in `B/companion/family/router.py` | The family edits only what they entered. | 2 |
 | C16 | Today's dose status in context | ADAPT | DONE-UNVERIFIED | — | `MedQuestionRouter` status answer; test `didITakeAnswersFromTodaysDoseLogOnly` (`72d47ee`) | Answered on the phone from the dose log; never given to the LLM. | 1 |
-| C17 | Action references ("that video again") | IMPLEMENT | NOT IMPLEMENTED | A | "show again" in `K/voice/ControlGrammar.kt`, Continue on Home | Resolve "that lesson again" to the last verified task on the phone. | 7 |
+| C17 | Action references ("that video again") | IMPLEMENT | DONE-UNVERIFIED | A | `L/companion/lesson_again.dart` (+ `test/companion/lesson_again_test.dart`), rewrite in `chat_screen.dart` `_sendMessage` | "That lesson again" (EN/TA/HI, TA/HI NEEDS NATIVE REVIEW) becomes the prompt of the newest VERIFIED curriculum lesson from TaskOutcomeLog; otherwise the text goes on unchanged. On the phone only. | M3 |
 | C18 | Memory benchmarks | IMPLEMENT | NOT IMPLEMENTED | A | unit tests only | `eval/memory/` resolver set in EN/TA/HI. | 7 |
 | C19 | Assistant lines never extracted | REUSE | DONE-UNVERIFIED | — | no extraction exists | Keep as an invariant test when any extraction lands. | 7 |
 
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 C17 | C17 | "That lesson again" resolves on the phone to the last verified lesson. Flutter companion 79; chat/shell/flow 32. |
 | 2026-12-11 | M3 E04 | E04, B23 | Family adds a medicine reminder on the website; server relays it once on poke/poll; phone saves it as a FAMILY reminder. Backend companion 174; Flutter companion 76; family-web 35. |
 | 2026-12-11 | M3 B22 | B22 | Phone sends `skill_learned` when a lesson is verified; website already words it "Learned: ...". Android unit suite 769 passed. No device run. |
 | 2026-12-11 | M2 | C13, C14, E09, E21 | Website Memory pages (graph, facts with Hide, how-it-remembers) behind `memory_family_share`; proxy allows the memory routes and DELETE of one fact; fact text names her, never the install id; phone snapshot no longer sends contact numbers (the server's number guard refused them). family-web 35 tests; backend companion 168; Kotlin companion 211. Browser check on a throwaway backend; no device run. |
