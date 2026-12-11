@@ -51,6 +51,10 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+# Ported from Maga (MIT) close to verbatim; Maga's own line length is 140.
+"app/companion/context_engine/*" = ["E501", "E731", "SIM108", "SIM105", "SIM905", "B007", "B023", "B905", "SIM117"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
