@@ -91,6 +91,10 @@
   "text": "Saarthi can remember small things you tell it, like names and due dates, on this phone only. Say yes to turn this on.",
   "review": "ok"
  },
+ "consent.memory_family_share.disclosure": {
+  "text": "Your family can see what Saarthi remembers for you, like names, medicines and places, on their website. Say yes to allow this.",
+  "review": "ok"
+ },
  "scam.share.checking": {
   "text": "Checking this message.",
   "review": "ok"

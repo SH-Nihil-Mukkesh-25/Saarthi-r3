@@ -71,7 +71,7 @@ class ConsentStoreTest {
         assertEquals(
             listOf(
                 "scam_read_messages", "share_with_family", "emergency_sharing",
-                "camera_reading", "medicine_from_family", "memory_save",
+                "camera_reading", "medicine_from_family", "memory_save", "memory_family_share",
             ),
             ConsentKey.values().map { it.wire },
         )

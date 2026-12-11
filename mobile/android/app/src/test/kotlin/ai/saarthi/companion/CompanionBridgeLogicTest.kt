@@ -123,4 +123,21 @@ class CompanionBridgeLogicTest {
     fun taskBannerWithoutAnOverlayIsNotImplemented() {
         assertEquals(CompanionBridgeLogic.NOT_IMPLEMENTED, logic.handle("family.showTaskBanner", mapOf("line" to "x")))
     }
+
+    @Test
+    fun memoryShareConsentAndMemoryOffReachTheFamilySync() {
+        val shared = mutableListOf<Boolean>()
+        var changed = 0
+        val l = CompanionBridgeLogic(
+            consent, lines, { _, _, _ -> },
+            onMemoryChanged = { changed++ },
+            onMemoryShareConsent = { shared += it },
+        )
+        assertEquals(true, l.handle("setConsent", mapOf("key" to "memory_family_share", "on" to true, "source" to "settings")))
+        assertTrue(consent.isOn(ConsentKey.MEMORY_FAMILY_SHARE))
+        l.handle("setConsent", mapOf("key" to "memory_family_share", "on" to false, "source" to "settings"))
+        assertEquals(listOf(true, false), shared)
+        l.handle("setConsent", mapOf("key" to "memory_save", "on" to false, "source" to "settings"))
+        assertEquals(1, changed)
+    }
 }

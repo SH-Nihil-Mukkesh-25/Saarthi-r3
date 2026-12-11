@@ -12,6 +12,8 @@ enum class ConsentKey(val wire: String) {
     CAMERA_READING("camera_reading"),
     MEDICINE_FROM_FAMILY("medicine_from_family"),
     MEMORY_SAVE("memory_save"),
+    // Maga port M1 (Tier B): the family website shows what Saarthi remembers. Needs memory_save.
+    MEMORY_FAMILY_SHARE("memory_family_share"),
     ;
 
     companion object {

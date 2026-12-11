@@ -35,7 +35,11 @@ class SharingControl {
 
   /// Consents that "stop sharing with my family" turns OFF. Emergency sharing goes too, so no
   /// red-flag alert reaches the family after the senior said stop (owner decision 8).
-  static const List<String> consentsOffOnStop = ['share_with_family', 'emergency_sharing'];
+  static const List<String> consentsOffOnStop = [
+    'share_with_family',
+    'emergency_sharing',
+    'memory_family_share',
+  ];
 
   static bool isStopSharingRequest(String text) => _stopPhrases.any((r) => r.hasMatch(text));
 

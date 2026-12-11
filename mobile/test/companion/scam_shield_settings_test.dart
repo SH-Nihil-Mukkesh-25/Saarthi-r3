@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     final switches = tester.widgetList<SwitchListTile>(find.byType(SwitchListTile));
-    expect(switches.length, 3);
+    expect(switches.length, 4);
     expect(switches.every((s) => !s.value), isTrue);
   });
 

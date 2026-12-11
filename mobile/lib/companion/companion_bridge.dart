@@ -14,6 +14,7 @@ class CompanionBridge {
     'camera_reading',
     'medicine_from_family',
     'memory_save',
+    'memory_family_share',
   ];
 
   static Future<Map<String, bool>> getConsents() async {

@@ -180,15 +180,15 @@ Real dependencies behind the edges:
 | C03 | Background LLM fact extraction | EXCLUDE | EXCLUDED | C | none | No server extraction of her speech. An on-phone rule extractor may come in Phase 7. | — |
 | C04 | Entities and aliases across scripts | REUSE | COMPLETE (M1.2, Samsung) | — | `MemoryNormalizer.kt`, `PersonResolver.kt`; `MemoryNormalizerTest`, `PersonResolverTest` | — | — |
 | C05 | Keyword retrieval (FTS) | IMPROVE | DONE-UNVERIFIED | — | `K/companion/memory/MemoryStore.kt` `search`, `facts_fts`; `MemoryStoreTest` (`ad1db81`) | Names and relation words only, never numbers. SQLite FTS5/FTS4 not run on a device; no UI caller yet. | 7 |
-| C06 | Dense retrieval | DEFER | DEFERRED | B | embeddings used for navigation only | APK size and on-device cost first. | 7 |
-| C07 | Graph retrieval (PPR) | DEFER | DEFERRED | B | `edges` table unused | — | 7 |
-| C08 | Rank fusion and intent budgets | DEFER | DEFERRED | B | RRF exists for navigation (`B/nav/memory.py`) | — | 7 |
+| C06 | Dense retrieval | ADAPT | DONE-UNVERIFIED (server, when shared) | B | `B/companion/context_engine/` (Maga engine port: BM25, e5/hash dense, PPR graph, RRF + intents); `tests/companion/context_engine/test_engine.py` 23/23 | Server side only, behind `memory_family_share`; e5 ONNX when cached, hash fallback otherwise. On-phone dense still deferred. | M1 |
+| C07 | Graph retrieval (PPR) | ADAPT | DONE-UNVERIFIED (server, when shared) | B | `B/companion/context_engine/` (Maga engine port: BM25, e5/hash dense, PPR graph, RRF + intents); `tests/companion/context_engine/test_engine.py` 23/23 | As C06. | M1 |
+| C08 | Rank fusion and intent budgets | ADAPT | DONE-UNVERIFIED (server, when shared) | B | `B/companion/context_engine/` (Maga engine port: BM25, e5/hash dense, PPR graph, RRF + intents); `tests/companion/context_engine/test_engine.py` 23/23 | As C06. | M1 |
 | C09 | Typed profile kinds | IMPROVE | NOT IMPLEMENTED | A | `EntityType` declares person, routine, doc_fact, skill, preference; only person is written | — | 7 |
 | C10 | Saved places | IMPLEMENT | NOT IMPLEMENTED | A | none | On the phone, entered by her or relayed from the family. | 7 |
 | C11 | Supersede, never overwrite | IMPLEMENT | DONE-UNVERIFIED | — | `valid_to`/`supersedes` in `MemorySchema.kt` v2; `MemoryStoreTest` (`ad1db81`) | Forget removes every version. v1 to v2 upgrade not run on a device. | 7 |
 | C12 | Forget a fact | REUSE | COMPLETE (M1.5, Samsung) | — | `MemoryStore.forget`, `L/companion/memory/memory_intercept.dart` | Revoke wipe NOT MEASURED on the device. | — |
 | C13 | Context X-ray | ADAPT | DEFERRED | B | family Ask cites rows (`ask.py`) | On-phone "what I remembered" view, for her only. | 7 |
-| C14 | Memory graph for the family | EXCLUDE | EXCLUDED | C | none | Memory never leaves the phone. | — |
+| C14 | Memory graph for the family | ADAPT | DONE-UNVERIFIED (API only) | B | `GET /v1/family/{id}/memory/graph` (`B/companion/family/memory.py`); `test_family_memory.py` | Only facts she saved, only with `memory_family_share` ON (default OFF); website page is M2. | M1 |
 | C15 | Family fact editor | ADAPT | DONE-UNVERIFIED (partial) | A | `/contact-number`, `/profile` in `B/companion/family/router.py` | The family edits only what they entered. | 2 |
 | C16 | Today's dose status in context | ADAPT | DONE-UNVERIFIED | — | `MedQuestionRouter` status answer; test `didITakeAnswersFromTodaysDoseLogOnly` (`72d47ee`) | Answered on the phone from the dose log; never given to the LLM. | 1 |
 | C17 | Action references ("that video again") | IMPLEMENT | NOT IMPLEMENTED | A | "show again" in `K/voice/ControlGrammar.kt`, Continue on Home | Resolve "that lesson again" to the last verified task on the phone. | 7 |
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | `fd26dec`..M1 | C06, C07, C08, C14 | Maga full port M1: context engine ported to `backend/app/companion/context_engine/` (split under 800 lines); family memory routes behind new consent `memory_family_share` (default OFF; migration 0013); phone `MemoryShareSync` sends snapshots, consent off and revoke wipe the server file; Settings toggle. Backend companion 168 passed; Kotlin companion 211 passed; Flutter `test/companion` 75 passed. No device run. |
 | 2026-12-11 | M0 | F-series | Maga full port, Phase M0: `maga` Android build type with `src/maga/` and `BuildConfig.MAGA_MODE`; backend `SAARTHI_MAGA_MODE` (default off); `scripts/check_release_permissions.sh`; Tier column added to every row. |
 | 2026-12-11 | `4749370`..`ad1db81` | B10, A02, B31, E12, B21, E22, E03, E23, B03, A09, A07, A06, A18, A10, A40, A38, A35, C05, C11 | Maga parity plan P1–P14 (`docs/companion/MAGA_PARITY_PLAN.md`), plus the `family-web/` website. All DONE-UNVERIFIED: tests only, no device run. Backend 560 passed (3 baseline failures); Kotlin 755 passed; Flutter 495 passed (36 baseline golden failures); family-web 28 passed. |
 | 2026-12-10 | `621f854` | E20 | "Remind now" was silently dropped on the phone; now spoken. Flutter `test/companion` 61/61. |

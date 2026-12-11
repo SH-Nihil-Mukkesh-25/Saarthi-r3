@@ -8,6 +8,7 @@ import ai.saarthi.companion.med.RedFlagRules
 import ai.saarthi.companion.memory.AliasSeeds
 import ai.saarthi.companion.memory.MemoryBridge
 import ai.saarthi.companion.memory.MemoryNormalizer
+import ai.saarthi.companion.memory.MemoryShareRuntime
 import ai.saarthi.companion.memory.MemoryStore
 import ai.saarthi.companion.memory.SqliteMemoryRepository
 import ai.saarthi.companion.scam.DialFollowUp
@@ -33,6 +34,10 @@ class CompanionBridgeLogic(
     private val memory: MemoryBridge? = null,
     private val med: MedBridge? = null,
     private val taskBanner: TaskBanner? = null,
+    /** Maga port M1: something memory stores changed; the family copy re-syncs if shared. */
+    private val onMemoryChanged: () -> Unit = {},
+    /** Maga port M1: memory_family_share turned on or off. */
+    private val onMemoryShareConsent: (Boolean) -> Unit = {},
 ) {
     fun handle(method: String, args: Map<String, Any?>): Any? = when (method) {
         "getConsents" -> ConsentKey.values().associate { it.wire to consent.isOn(it) }
@@ -80,7 +85,9 @@ class CompanionBridgeLogic(
     private fun memoryCall(method: String, args: Map<String, Any?>): Any? {
         if (memory == null || !method.startsWith("memory.")) return NOT_IMPLEMENTED
         val value = memory.handle(method, args)
-        return if (value === MemoryBridge.UNKNOWN) NOT_IMPLEMENTED else value
+        if (value === MemoryBridge.UNKNOWN) return NOT_IMPLEMENTED
+        if (method in MEMORY_WRITES) onMemoryChanged()
+        return value
     }
 
     private fun setConsent(args: Map<String, Any?>): Boolean {
@@ -89,13 +96,18 @@ class CompanionBridgeLogic(
         val source = ConsentSource.fromWire(args["source"] as? String ?: "") ?: return false
         consent.set(key, on, source)
         // Revoking memory deletes everything memory stored, at once.
-        if (key == ConsentKey.MEMORY_SAVE && !on) memory?.wipe()
+        if (key == ConsentKey.MEMORY_SAVE && !on) {
+            memory?.wipe()
+            onMemoryChanged() // an empty snapshot: the family copy goes too
+        }
+        if (key == ConsentKey.MEMORY_FAMILY_SHARE) onMemoryShareConsent(on)
         return true
     }
 
     companion object {
         /** Sentinel: the method is not part of this channel. */
         val NOT_IMPLEMENTED = Any()
+        private val MEMORY_WRITES = setOf("memory.savePerson", "memory.saveFamilyNumber", "memory.forget")
     }
 }
 
@@ -114,6 +126,7 @@ object CompanionBridge {
         )
         // C05: people saved before search existed get their facts indexed once (cheap: a few rows).
         runCatching { memoryStore.reindex() }
+        val share = MemoryShareRuntime.build(memoryStore, consent, link)
         val logic = CompanionBridgeLogic(
             consent,
             TemplateLines.get(app),
@@ -129,7 +142,10 @@ object CompanionBridge {
             ),
             med = medBridge(app, link, consent),
             taskBanner = OverlayTaskBanner(app),
+            onMemoryChanged = { MemoryShareRuntime.sync(share) },
+            onMemoryShareConsent = { on -> MemoryShareRuntime.consent(share, on) },
         )
+        MemoryShareRuntime.sync(share) // catch up on anything a failed send left behind
         // App start: the outbox binds its consent revoke hooks, reminders catch up and re-arm.
         CompanionOutbox.get(app)
         MedRuntime.resume(app)

@@ -73,7 +73,7 @@ void main() {
     expect(answer, isTrue);
   });
 
-  testWidgets('stop sharing turns share_with_family and emergency_sharing OFF on the phone', (tester) async {
+  testWidgets('stop sharing turns share_with_family, emergency_sharing and memory_family_share OFF on the phone', (tester) async {
     final calls = <MethodCall>[];
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(CompanionBridge.channel, (call) async {
@@ -88,7 +88,7 @@ void main() {
     })));
     await liveSharingControl(context).setConsentOff('voice');
     final offs = calls.where((c) => c.method == 'setConsent').map((c) => c.arguments as Map).toList();
-    expect(offs.map((a) => a['key']), ['share_with_family', 'emergency_sharing']);
+    expect(offs.map((a) => a['key']), ['share_with_family', 'emergency_sharing', 'memory_family_share']);
     expect(offs.every((a) => a['on'] == false && a['source'] == 'voice'), isTrue);
   });
 }

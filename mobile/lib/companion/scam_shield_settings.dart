@@ -84,7 +84,23 @@ class _ScamShieldSettingsTilesState extends State<ScamShieldSettingsTiles> {
               hi: 'सिर्फ़ यह कि आपने मदद माँगी। आपने क्या कहा, वह नहीं।')),
           value: _consents['emergency_sharing'] ?? false,
           onChanged: (v) => _toggle('emergency_sharing', v),
-        ),      ],
+        ),
+        // Maga port M1 (Tier B). TA/HI NEED NATIVE REVIEW.
+        SwitchListTile(
+          key: const Key('consent_memory_family_share'),
+          secondary: const Icon(Icons.psychology_outlined),
+          title: Text(pickLang(lang,
+              en: 'Show my family what Saarthi remembers',
+              ta: 'சாரதி நினைவில் வைத்திருப்பதை என் குடும்பத்தினருக்கு காட்டு',
+              hi: 'सारथी जो याद रखता है, वह मेरे परिवार को दिखाएं')),
+          subtitle: Text(pickLang(lang,
+              en: 'Names, medicines and places you saved. Never what you said.',
+              ta: 'நீங்கள் சேமித்த பெயர்கள், மருந்துகள், இடங்கள். நீங்கள் சொன்னது அல்ல.',
+              hi: 'आपके सहेजे नाम, दवाइयाँ और जगहें। आपने क्या कहा, वह नहीं।')),
+          value: _consents['memory_family_share'] ?? false,
+          onChanged: (v) => _toggle('memory_family_share', v),
+        ),
+      ],
     );
   }
 }
