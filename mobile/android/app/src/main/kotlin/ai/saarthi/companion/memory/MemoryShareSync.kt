@@ -47,7 +47,8 @@ class MemoryShareSync(
     private fun item(p: Person): JSONObject {
         val meta = JSONObject().put("name", p.name)
         p.relation?.let { meta.put("relation", it) }
-        p.phone?.let { meta.put("phone", it) }
+        // No phone numbers: the server refuses long digit runs (account/OTP guard) and the family
+        // does not need her contacts' numbers to see who she knows.
         return JSONObject()
             .put("id", "p${p.entity.id}")
             .put("kind", if (p.relation == DOCTOR) DOCTOR else "person")

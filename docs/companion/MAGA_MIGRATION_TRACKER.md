@@ -187,8 +187,8 @@ Real dependencies behind the edges:
 | C10 | Saved places | IMPLEMENT | NOT IMPLEMENTED | A | none | On the phone, entered by her or relayed from the family. | 7 |
 | C11 | Supersede, never overwrite | IMPLEMENT | DONE-UNVERIFIED | — | `valid_to`/`supersedes` in `MemorySchema.kt` v2; `MemoryStoreTest` (`ad1db81`) | Forget removes every version. v1 to v2 upgrade not run on a device. | 7 |
 | C12 | Forget a fact | REUSE | COMPLETE (M1.5, Samsung) | — | `MemoryStore.forget`, `L/companion/memory/memory_intercept.dart` | Revoke wipe NOT MEASURED on the device. | — |
-| C13 | Context X-ray | ADAPT | DEFERRED | B | family Ask cites rows (`ask.py`) | On-phone "what I remembered" view, for her only. | 7 |
-| C14 | Memory graph for the family | ADAPT | DONE-UNVERIFIED (API only) | B | `GET /v1/family/{id}/memory/graph` (`B/companion/family/memory.py`); `test_family_memory.py` | Only facts she saved, only with `memory_family_share` ON (default OFF); website page is M2. | M1 |
+| C13 | Context X-ray | ADAPT | DONE-UNVERIFIED (page only) | B | "How Saarthi remembers" on `family-web/app/remembers/page.tsx`; `GET /v1/family/{id}/context-traces` | Shows traces only when turns are recorded, which is Maga mode (M6); empty note otherwise. | M2 |
+| C14 | Memory graph for the family | ADAPT | DONE-UNVERIFIED | B | `GET /v1/family/{id}/memory/graph`; `family-web/app/memory/page.tsx`, `app/remembers/page.tsx`, `components/memory/`, `lib/memory.ts` (+ `memory.test.ts`), proxy allowlist (`lib/proxy.test.ts`) | Only facts she saved, only with `memory_family_share` ON (default OFF). Browser-checked at 1280 and 375 on a throwaway backend. | M2 |
 | C15 | Family fact editor | ADAPT | DONE-UNVERIFIED (partial) | A | `/contact-number`, `/profile` in `B/companion/family/router.py` | The family edits only what they entered. | 2 |
 | C16 | Today's dose status in context | ADAPT | DONE-UNVERIFIED | — | `MedQuestionRouter` status answer; test `didITakeAnswersFromTodaysDoseLogOnly` (`72d47ee`) | Answered on the phone from the dose log; never given to the LLM. | 1 |
 | C17 | Action references ("that video again") | IMPLEMENT | NOT IMPLEMENTED | A | "show again" in `K/voice/ControlGrammar.kt`, Continue on Home | Resolve "that lesson again" to the last verified task on the phone. | 7 |
@@ -225,7 +225,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E06 | Family tasks with progress | REUSE | DONE-UNVERIFIED | — | `tasks.py` | Lessons only. | 6 |
 | E07 | Live screen view | EXCLUDE | EXCLUDED | C | privacy pill on the page | — | — |
 | E08 | Ride card with OTP | EXCLUDE | EXCLUDED | C | none | — | — |
-| E09 | Memory graph and facts | EXCLUDE | EXCLUDED | C | none | Phone-only memory; C15 covers what the family entered. | — |
+| E09 | Memory graph and facts | ADAPT | DONE-UNVERIFIED | B | `family-web/app/memory/page.tsx`, `app/remembers/page.tsx`, `components/memory/`, `lib/memory.ts` (+ `memory.test.ts`), proxy allowlist (`lib/proxy.test.ts`) | Graph + list with Hide, EN/TA/HI (TA/HI NEEDS NATIVE REVIEW); 403 "sharing is off" note when consent OFF. | M2 |
 | E10 | Conversation history | EXCLUDE | EXCLUDED | C | none | No transcripts reach the family. | — |
 | E11 | Alerts and history | REUSE | COMPLETE (L5 SSE, Samsung) | — | `companion_events.py`, `#alerts`, `#highBanner` | Sticky banner NOT MEASURED on the device. | — |
 | E12 | Daily letters | IMPLEMENT | DONE-UNVERIFIED | — | stored daily letters; `tests/companion/test_family_letters.py` (`55fb6c2`); `family-web/app/letters` | One template brief per household per day, newest first. | 2 |
@@ -237,7 +237,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 | E18 | Demo and presentation mode | IMPROVE | DONE-UNVERIFIED | — | phone `demo` build type; dashboard demo household hardcoded in `family.py` | — | 2 |
 | E19 | Onboarding ticks | IMPLEMENT | NOT IMPLEMENTED | A | none | Needs B22. | 2 |
 | E20 | Remind now | IMPROVE | DONE-UNVERIFIED | — | `POST /v1/family/{id}/remind-now`, `/v1/family/poke/poll`, `L/companion/family/family_poller.dart`; tests `remind now from the family is spoken with the cleaned label (E20)`, `a blank remind-now label says nothing` | Was BROKEN: the server cleared the poke on poll and no phone code read it, so every press was lost. Fixed in `621f854`: the phone speaks `family.remind_now` with the family's label. Gaps: only while the app is open (15 s poll); no card. | 1 |
-| E21 | Context X-ray page | EXCLUDE | EXCLUDED | C | none | Memory stays on the phone; C13 is her view. | — |
+| E21 | Context X-ray page | ADAPT | DONE-UNVERIFIED (page only) | B | section of `family-web/app/remembers/page.tsx` | See C13. | M2 |
 | E22 | Nudges with evidence | IMPLEMENT | DONE-UNVERIFIED | — | same as B21; "Why?" on each nudge in `family-web/` (`2a22267`, `389db4d`) | Evidence shown on request. | 2 |
 | E23 | Parent switcher | IMPLEMENT | DONE-UNVERIFIED | — | `family-web/lib/parents-context.tsx` switcher (`389db4d`, `e15d9e9`) | One token per parent, kept in the browser. | 2 |
 
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M2 | C13, C14, E09, E21 | Website Memory pages (graph, facts with Hide, how-it-remembers) behind `memory_family_share`; proxy allows the memory routes and DELETE of one fact; fact text names her, never the install id; phone snapshot no longer sends contact numbers (the server's number guard refused them). family-web 35 tests; backend companion 168; Kotlin companion 211. Browser check on a throwaway backend; no device run. |
 | 2026-12-11 | `fd26dec`..M1 | C06, C07, C08, C14 | Maga full port M1: context engine ported to `backend/app/companion/context_engine/` (split under 800 lines); family memory routes behind new consent `memory_family_share` (default OFF; migration 0013); phone `MemoryShareSync` sends snapshots, consent off and revoke wipe the server file; Settings toggle. Backend companion 168 passed; Kotlin companion 211 passed; Flutter `test/companion` 75 passed. No device run. |
 | 2026-12-11 | M0 | F-series | Maga full port, Phase M0: `maga` Android build type with `src/maga/` and `BuildConfig.MAGA_MODE`; backend `SAARTHI_MAGA_MODE` (default off); `scripts/check_release_permissions.sh`; Tier column added to every row. |
 | 2026-12-11 | `4749370`..`ad1db81` | B10, A02, B31, E12, B21, E22, E03, E23, B03, A09, A07, A06, A18, A10, A40, A38, A35, C05, C11 | Maga parity plan P1–P14 (`docs/companion/MAGA_PARITY_PLAN.md`), plus the `family-web/` website. All DONE-UNVERIFIED: tests only, no device run. Backend 560 passed (3 baseline failures); Kotlin 755 passed; Flutter 495 passed (36 baseline golden failures); family-web 28 passed. |

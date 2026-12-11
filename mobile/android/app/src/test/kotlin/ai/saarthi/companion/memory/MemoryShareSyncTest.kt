@@ -2,6 +2,7 @@ package ai.saarthi.companion.memory
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,6 +34,7 @@ class MemoryShareSyncTest {
         assertEquals("p7", ravi.getString("id"))
         assertEquals("person", ravi.getString("kind"))
         assertEquals("son", ravi.getJSONObject("meta").getString("relation"))
+        assertFalse("numbers never leave the phone", ravi.getJSONObject("meta").has("phone"))
         assertEquals("doctor", items.getJSONObject(1).getString("kind"))
     }
 

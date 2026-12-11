@@ -159,3 +159,23 @@ def test_sync_rejects_engine_internal_meta(engine: Engine) -> None:
         for meta in ({"_emb": [0.1] * 8}, {"name": "x", "supersedes": 1}, {"name": {"a": 1}}):
             item = {"id": "x1", "kind": "fact", "text": "a fact", "meta": meta}
             assert _sync(client, device, upserts=[item]) in (400, 422), meta
+
+
+def test_fact_text_names_her_not_the_install_id(engine: Engine) -> None:
+    with TestClient(app) as client:
+        fam, device, cg = _household(client)
+        _consent(client, device, True)
+        assert _sync(client, device, upserts=[RAVI, MET]) == 200
+        texts = [
+            f["text"] for f in client.get(f"/v1/family/{fam}/memory", headers=cg).json()["facts"]
+        ]
+        assert texts and not any("inst_" in t for t in texts), texts
+        assert any("Meena" in t for t in texts), texts
+
+
+def test_phone_numbers_are_not_accepted_in_meta(engine: Engine) -> None:
+    with TestClient(app) as client:
+        _, device, _ = _household(client)
+        _consent(client, device, True)
+        item = {**RAVI, "meta": {"name": "Ravi", "phone": "+91 98450 11111"}}
+        assert _sync(client, device, upserts=[item]) in (400, 422)

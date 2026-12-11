@@ -43,4 +43,25 @@ describe("proxy allowlist", () => {
     expect(q).toBe("?lang=ta&limit=20&since=2026-12-11T00%3A00%3A00Z");
     expect(upstreamQuery(new URLSearchParams("lang=fr"))).toBe("");
   });
+
+  it("allows the memory routes and nothing else under memory", () => {
+    const fam = "fam_0123456789ab";
+    expect(upstreamTarget(["family", fam, "memory"], "GET")).toBe(`/v1/family/${fam}/memory`);
+    expect(upstreamTarget(["family", fam, "memory", "graph"], "GET")).toBe(`/v1/family/${fam}/memory/graph`);
+    expect(upstreamTarget(["family", fam, "context-traces"], "GET")).toBe(`/v1/family/${fam}/context-traces`);
+    expect(upstreamTarget(["family", fam, "memory", "personal:12"], "DELETE")).toBe(
+      `/v1/family/${fam}/memory/personal:12`,
+    );
+    expect(upstreamTarget(["family", fam, "memory", "personal:12"], "GET")).toBeNull();
+    expect(upstreamTarget(["family", fam, "memory", "..%2f"], "DELETE")).toBeNull();
+    expect(upstreamTarget(["family", fam, "memory", "graph"], "DELETE")).toBeNull();
+    expect(upstreamTarget(["family", fam, "day"], "DELETE")).toBeNull();
+    expect(upstreamTarget(["family", "phone", "memory", "sync"], "POST")).toBeNull();
+  });
+
+  it("passes the memory filters", () => {
+    expect(upstreamQuery(new URLSearchParams("kind=medication&q=sugar"))).toBe("?kind=medication&q=sugar");
+    expect(upstreamQuery(new URLSearchParams("kind=turn"))).toBe("");
+    expect(upstreamQuery(new URLSearchParams("q=a%0Ab"))).toBe("");
+  });
 });

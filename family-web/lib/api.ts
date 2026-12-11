@@ -6,8 +6,19 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The backend's own short reason, when it sent one (e.g. "Memory sharing is off"). */
+    readonly detail: string | null = null,
   ) {
     super(message);
+  }
+}
+
+async function detailOf(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { detail?: unknown };
+    return typeof body.detail === "string" ? body.detail : null;
+  } catch {
+    return null;
   }
 }
 
@@ -21,7 +32,7 @@ const FRIENDLY: Record<number, string> = {
 export async function api<T>(
   parent: Parent | null,
   path: string,
-  init: { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal } = {},
+  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (parent) headers["x-caregiver-token"] = parent.token;
@@ -34,7 +45,8 @@ export async function api<T>(
     signal: init.signal,
   });
   if (!res.ok) {
-    throw new ApiError(res.status, FRIENDLY[res.status] ?? "Something went wrong. Please try again.");
+    const friendly = FRIENDLY[res.status] ?? "Something went wrong. Please try again.";
+    throw new ApiError(res.status, friendly, await detailOf(res));
   }
   return (await res.json()) as T;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, BookOpen, Home, Mail, Menu, MessageCircleQuestion, Pill, Plus, Settings, Sun, X } from "lucide-react";
+import { Bell, BookOpen, Brain, Home, Mail, Menu, MessageCircleQuestion, Network, Pill, Plus, Settings, Sun, X } from "lucide-react";
 import { useParents } from "@/lib/parents-context";
 import { Initials } from "./bits";
 
@@ -15,6 +15,8 @@ const NAV = [
   { href: "/lessons", label: "Lessons", icon: BookOpen },
   { href: "/ask", label: "Ask about the day", icon: MessageCircleQuestion },
   { href: "/letters", label: "Daily letters", icon: Mail },
+  { href: "/memory", label: "Memory", icon: Network },
+  { href: "/remembers", label: "What Saarthi keeps", icon: Brain },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

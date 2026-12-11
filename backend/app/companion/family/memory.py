@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.context_engine import make_engine
 from app.companion.context_engine.engine import Engine
+from app.companion.context_engine.lexicon import _describe
 from app.companion.family.core import household_by_id, household_by_install, require_member
 from app.companion.sensitive import contains_sensitive
 from app.core.auth import get_current_install_id
@@ -41,11 +42,30 @@ MAX_META_CHARS = 1000
 MAX_FACTS_PER_INSTALL = 2000
 # Only these meta keys are accepted from the phone; engine-internal keys (_emb, src, scope,
 # supersedes, deleted, entities, relations, keywords, ref, tool) are the server's alone.
-ALLOWED_META = frozenset({
-    "name", "relation", "phone", "aliases", "dose", "times", "days", "food", "purpose",
-    "prescribed_by", "title", "schedule", "address", "speciality", "clinic", "since", "notes",
-    "part", "ts", "valid_from", "valid_to",
-})
+ALLOWED_META = frozenset(
+    {
+        "name",
+        "relation",
+        "aliases",
+        "dose",
+        "times",
+        "days",
+        "food",
+        "purpose",
+        "prescribed_by",
+        "title",
+        "schedule",
+        "address",
+        "speciality",
+        "clinic",
+        "since",
+        "notes",
+        "part",
+        "ts",
+        "valid_from",
+        "valid_to",
+    }
+)
 
 
 def get_engine() -> Engine:
@@ -145,7 +165,9 @@ async def set_memory_consent(
     return {"on": body.on}
 
 
-def _apply_sync(eng: Engine, fam: str, install: str, body: SyncIn) -> tuple[int, int]:
+def _apply_sync(eng: Engine, fam: str, install: str, body: SyncIn, name: str) -> tuple[int, int]:
+    """Apply one sync. Facts with no text are described with her name (the engine would use the
+    install id, which the family must never see)."""
     for d in body.deletes:
         eng.purge(fam, install, d.kind, d.id)
     gone = 0
@@ -154,7 +176,11 @@ def _apply_sync(eng: Engine, fam: str, install: str, body: SyncIn) -> tuple[int,
         gone = eng.purge_except(fam, install, SHARED_KINDS, keep)
     for it in body.upserts:
         if not _unchanged(eng, fam, install, it):
-            eng.write_sync(fam, install, it.text, it.kind, {**it.meta, "id": it.id})
+            meta = {**it.meta, "id": it.id}
+            text = it.text or _describe(name, it.kind, meta)
+            if contains_sensitive(text):  # the built line is checked too, not only its parts
+                continue
+            eng.write_sync(fam, install, text, it.kind, meta)
     return len(body.upserts), len(body.deletes) + gone
 
 
@@ -189,7 +215,9 @@ async def sync_memory(
     have = await asyncio.to_thread(_live_facts, eng, row.family_id, row.install_id)
     if (0 if body.replace else have) + len(body.upserts) > MAX_FACTS_PER_INSTALL:
         raise HTTPException(status_code=413, detail="Too many memories to share")
-    up, de = await asyncio.to_thread(_apply_sync, eng, row.family_id, row.install_id, body)
+    up, de = await asyncio.to_thread(
+        _apply_sync, eng, row.family_id, row.install_id, body, row.elder_name
+    )
     log.info("family_memory_sync", family_id=row.family_id, upserts=up, deletes=de)
     return {"upserts": up, "deletes": de}
 

@@ -56,4 +56,4 @@ async function forward(req: Request, ctx: Ctx): Promise<Response> {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
-export { forward as GET, forward as POST };
+export { forward as DELETE, forward as GET, forward as POST };
