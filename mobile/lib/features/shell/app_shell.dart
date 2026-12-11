@@ -112,7 +112,12 @@ class AppShellState extends State<AppShell> {
     DateTime? acceptedAt;
     final flow = FamilyTaskFlow(
       answer: (id, a) {
-        if (a == 'accepted') acceptedAt = DateTime.now();
+        if (a == 'accepted') {
+          acceptedAt = DateTime.now();
+          // Tracked from the yes: the guide can be stopped or finished while the chat screen
+          // stays open, long before handle() returns.
+          _awaitingDone[id] = (offer.skillId, acceptedAt!);
+        }
         return _familyApi.answerTask(id, a);
       },
       askYesNo: (key, vars) async {
@@ -131,9 +136,7 @@ class AppShellState extends State<AppShell> {
       say: (key, vars) async => _sayLine(key, vars),
     );
     final result = await flow.handle(offer, lang);
-    if (result == FamilyTaskResult.startedUnverified && acceptedAt != null) {
-      _awaitingDone[offer.taskId] = (offer.skillId, acceptedAt!);
-    }
+    if (result != FamilyTaskResult.startedUnverified) _awaitingDone.remove(offer.taskId);
   }
 
   /// A06/A18: one short listening turn after a yes/no question; never over media.
