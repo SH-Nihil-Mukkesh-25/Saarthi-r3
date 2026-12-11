@@ -1,0 +1,1 @@
+{"id": "EXAMPLE-not-a-case", "kind": "scam", "lang": "en", "label": "scam", "scam_type": "kyc", "agreement": 2, "source": "sms", "text": "Your <bank> KYC expires today. Update at <link> or the account is blocked."}

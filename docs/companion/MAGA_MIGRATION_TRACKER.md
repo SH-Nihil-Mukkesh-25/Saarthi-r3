@@ -208,7 +208,7 @@ Real dependencies behind the edges:
 | D07 | Groceries expert | DEFER | DEFERRED | B | none | Payment-adjacent; the Life-admin Library is deferred until approved. | 9 |
 | D08 | Finance (bank SMS) | EXCLUDE | EXCLUDED | C | none | Reading bank SMS. | — |
 | D09 | Expert Maker | DEFER | DEFERRED | B | none | Drafts only; a human publishes. Never auto-publish. | 8 |
-| D10 | Blind evaluation | IMPROVE | NOT IMPLEMENTED | A | `eval/scam/tier1_results_v1.md`, `docs/evals/HUMAN_RUBRIC.md` | Corpora are agent-written; a blind human set is needed. | 5 |
+| D10 | Blind evaluation | IMPROVE | NEEDS OWNER | A | `eval/scam/blind/README.md` (protocol), `cases.template.jsonl` | Protocol and shape only. The set must be collected and labelled by people outside the build team; the coding agent must not write it. | M3 |
 | D11 | Expert use log | DEFER | DEFERRED | B | none | Derived counts only. | 8 |
 
 ## E. Family web dashboard
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 D10 | D10 | Blind-set protocol and template; the set itself needs the owner. |
 | 2026-12-11 | M3 C18 | C18 | Memory resolver benchmark EN/TA/HI; doctor and पोते aliases added after it found them missing. |
 | 2026-12-11 | M3 F05 | F05; A25, A28 deferred | Persona harness script. A25/A28 deferred: the KB seed is pinned at 35 tasks with at least 10 utterance variants per language bucket and must be verified on a device before use, so new lessons need the utterance pipeline and a device run. |
 | 2026-12-11 | M3 C17 | C17 | "That lesson again" resolves on the phone to the last verified lesson. Flutter companion 79; chat/shell/flow 32. |
