@@ -15,6 +15,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companion.family import letters as family_letters
+from app.companion.family import memory as family_memory
 from app.companion.family import tasks as family_tasks
 from app.companion.family.brief import WEEK, build_brief
 from app.companion.family.core import (
@@ -282,7 +283,10 @@ async def revoke_pairing(
         )
         await family_tasks.purge(db, row.family_id)
         await family_letters.purge(db, row.family_id)
+        row.consent_memory_share = False
         await db.commit()
+        # Maga port M1: her shared memory file goes too.
+        await family_memory.wipe_memory(row.family_id, row.install_id)
     return {"revoked": True}
 
 

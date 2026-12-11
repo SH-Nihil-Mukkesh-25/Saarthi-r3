@@ -14,7 +14,8 @@ RUN pip install --no-cache-dir --retries 5 --timeout 60 \
     "sqlalchemy[asyncio]" asyncpg aiosqlite pgvector alembic httpx \
     "python-jose[cryptography]" passlib structlog python-dotenv websockets \
     langgraph "redis>=5.0" \
-    opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp
+    opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp \
+    numpy scipy
 
 COPY --chown=saarthi:saarthi . .
 

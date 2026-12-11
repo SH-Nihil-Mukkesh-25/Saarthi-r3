@@ -141,16 +141,28 @@ class Engine(RetrieveMixin, DoseMixin, WriteMixin, GraphMixin, TraceMixin):
                 ns.dirty = True
         return n
 
+    def purge_except(self, tenant: str, user: str, kinds, keep: set[str]) -> int:
+        """Snapshot sync: hard delete synced rows of `kinds` in her own file whose source id
+        (kind:id) is not in `keep`. Extracted facts (src extract:...) are never touched."""
+        ns = self.ns(tenant, user)
+        rows = ns.db.execute(
+            f"select src from fact where kind in ({','.join('?' * len(kinds))}) and src like '%:%'",
+            tuple(kinds),
+        ).fetchall()
+        gone = {s for (s,) in rows if s and not s.startswith("extract:") and s not in keep}
+        return sum(self.purge(tenant, user, *src.split(":", 1)) for src in gone)
+
     def wipe(self, tenant: str, user: str) -> bool:
         """Revoke: close her namespace and delete her per-person file (and its WAL). Returns True if a
-        file existed. Household files are shared and not touched here."""
-        key = (_safe(tenant), _safe(user))
+        file existed. Household files are shared and not touched here. Holds the engine lock
+        throughout, so no concurrent ns() call reopens the file mid-delete."""
+        fam, inst = _safe(tenant), _safe(user)
         with self.lock:
-            ns = self.cache.pop(key, None)
-        if ns is not None:
-            ns.close()
-        path = self.root / tenant / f"{user}.db"
-        existed = path.exists()
-        for p in (path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")):
-            p.unlink(missing_ok=True)
+            ns = self.cache.pop((fam, inst), None)
+            if ns is not None:
+                ns.close()
+            path = self.root / fam / f"{inst}.db"
+            existed = path.exists()
+            for p in (path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")):
+                p.unlink(missing_ok=True)
         return existed

@@ -130,6 +130,8 @@ async def init_db(*, drop_first: bool = False) -> None:
                         "pending_contact_number VARCHAR(16)",
                         "ALTER TABLE family_households ADD COLUMN IF NOT EXISTS "
                         "caregivers JSON",
+                        "ALTER TABLE family_households ADD COLUMN IF NOT EXISTS "
+                        "consent_memory_share BOOLEAN NOT NULL DEFAULT FALSE",
                     ):
                         await conn.execute(text(ddl))
                 elif engine.dialect.name == "sqlite":
@@ -186,6 +188,7 @@ async def init_db(*, drop_first: bool = False) -> None:
                                 ("connected_notice_pending", "BOOLEAN NOT NULL DEFAULT 0"),
                                 ("pending_contact_number", "VARCHAR(16)"),
                                 ("caregivers", "JSON"),
+                                ("consent_memory_share", "BOOLEAN NOT NULL DEFAULT 0"),
                             ),
                         ),
                     ):

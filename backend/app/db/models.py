@@ -697,6 +697,9 @@ class FamilyHouseholdRow(Base):
     caregivers: Mapped[list[dict[str, str | None]] | None] = mapped_column(
         JSON, nullable=True
     )
+    # Maga port M1 (Tier B): she shares what Saarthi remembers with the family. OFF by default;
+    # set only by the phone. Off or revoke wipes the server copy (context_engine.wipe).
+    consent_memory_share: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

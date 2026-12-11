@@ -38,3 +38,7 @@ backend/logs/
 # Voice lab audio + raw probe output (local only)
 eval/voice_lab/out/
 backend/.tts_cache/
+
+# Maga port M1: per-person memory files and cached embedder weights (never committed)
+backend/data/context/
+backend/data/hf/
