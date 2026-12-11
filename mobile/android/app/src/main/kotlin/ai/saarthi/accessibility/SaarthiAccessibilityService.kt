@@ -1865,11 +1865,14 @@ class SaarthiAccessibilityService : AccessibilityService() {
         // Phase 1b B1/B2: every verified completion comes through here (one completion path).
         // No step was advanced → the goal was already true when guidance started.
         val alreadyDone = verifiedAdvancesThisSession == 0 && !shadowPracticeMode
-        ai.saarthi.history.TaskOutcomeLog.finishSession(
+        val finished = ai.saarthi.history.TaskOutcomeLog.finishSession(
             this,
             if (alreadyDone) ai.saarthi.history.TaskOutcomeLog.Outcome.ALREADY_DONE
             else ai.saarthi.history.TaskOutcomeLog.Outcome.VERIFIED,
         )
+        // Maga port B22: the family sees "Learned: ..." (outbox sends only with share_with_family on).
+        finished?.let(ai.saarthi.companion.LessonEvents::skillLearned)
+            ?.let { ai.saarthi.companion.CompanionOutbox.enqueue(this, it) }
         if (teachingTaskKey.isNotEmpty() && !alreadyDone) {
             CompletionCounterStore.increment(this, teachingTaskKey)
         }

@@ -159,7 +159,7 @@ Real dependencies behind the edges:
 | B19 | Pairing code create and claim | REUSE | DONE-UNVERIFIED | — | `/v1/family/pair/create`, `/claim`, `/revoke` | Rate-limited claim, single-use code. | — |
 | B20 | Family "ask" with a trace | REUSE | DONE-UNVERIFIED | — | `B/companion/family/ask.py` | Closed verdict with cited event rows. | — |
 | B21 | Brief and rule nudges with evidence | IMPLEMENT | DONE-UNVERIFIED | — | rule nudges in the backend; `tests/companion/test_family_nudges.py` (`2a22267`) | Rules over 7 days of derived events; each nudge cites its rows. | 2 |
-| B22 | Onboarding progress to family | IMPLEMENT | NOT IMPLEMENTED | A | `skill_learned` kind defined, never sent | The phone sends `skill_learned` and onboarding-step events with consent. | 2 |
+| B22 | Onboarding progress to family | IMPLEMENT | DONE-UNVERIFIED (lessons) | A | `K/companion/LessonEvents.kt` (+ `LessonEventsTest`), sent from `SaarthiAccessibilityService.showCompletionAndScheduleDismiss` | A VERIFIED lesson sends `skill_learned` with the curriculum id only (no label, no app), through the outbox (share_with_family). Onboarding-step events NOT DONE (needs a new event kind on phone, server and site). | M3 |
 | B23 | Family task kinds | IMPROVE | DONE-UNVERIFIED (lessons) | A | `B/companion/family/tasks.py` | Add "family adds a medicine reminder" (E04). | 1 |
 | B24 | Ride lifecycle | EXCLUDE | EXCLUDED | C | none | Booking on a third party's approval and reading her OTP. | — |
 | B25 | Keyless mock mode | IMPROVE | DONE-UNVERIFIED | — | `B/llm/stub.py`, `B/core/config.py` `saarthi_mock` | Compose should default to mock (F01). | 0 |
@@ -284,6 +284,7 @@ The dashboard is `B/web/family.html` (vanilla HTML/JS, EN/TA/HI, caregiver token
 
 | Date | Commit | IDs | Change |
 |---|---|---|---|
+| 2026-12-11 | M3 B22 | B22 | Phone sends `skill_learned` when a lesson is verified; website already words it "Learned: ...". Android unit suite 769 passed. No device run. |
 | 2026-12-11 | M2 | C13, C14, E09, E21 | Website Memory pages (graph, facts with Hide, how-it-remembers) behind `memory_family_share`; proxy allows the memory routes and DELETE of one fact; fact text names her, never the install id; phone snapshot no longer sends contact numbers (the server's number guard refused them). family-web 35 tests; backend companion 168; Kotlin companion 211. Browser check on a throwaway backend; no device run. |
 | 2026-12-11 | `fd26dec`..M1 | C06, C07, C08, C14 | Maga full port M1: context engine ported to `backend/app/companion/context_engine/` (split under 800 lines); family memory routes behind new consent `memory_family_share` (default OFF; migration 0013); phone `MemoryShareSync` sends snapshots, consent off and revoke wipe the server file; Settings toggle. Backend companion 168 passed; Kotlin companion 211 passed; Flutter `test/companion` 75 passed. No device run. |
 | 2026-12-11 | M0 | F-series | Maga full port, Phase M0: `maga` Android build type with `src/maga/` and `BuildConfig.MAGA_MODE`; backend `SAARTHI_MAGA_MODE` (default off); `scripts/check_release_permissions.sh`; Tier column added to every row. |

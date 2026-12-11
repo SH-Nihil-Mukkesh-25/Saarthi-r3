@@ -91,9 +91,10 @@ object TaskOutcomeLog {
     }
 
     /** Records the outcome once per session; later calls for the same session do nothing. */
-    fun finishSession(context: Context, outcome: Outcome, nowMs: Long = System.currentTimeMillis()) {
+    /** Records the outcome of the session in progress; returns the entry, or null when none was open. */
+    fun finishSession(context: Context, outcome: Outcome, nowMs: Long = System.currentTimeMillis()): Entry? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val pending = prefs.getString(KEY_PENDING, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
+        val pending = prefs.getString(KEY_PENDING, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
         val entry = Entry(
             atMs = nowMs,
             label = pending.optString("label"),
@@ -105,6 +106,7 @@ object TaskOutcomeLog {
             .putString(KEY_LOG, append(prefs.getString(KEY_LOG, null), entry))
             .remove(KEY_PENDING)
             .apply()
+        return entry
     }
 
     fun read(context: Context): List<Entry> =
