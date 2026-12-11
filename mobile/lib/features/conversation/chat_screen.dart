@@ -281,6 +281,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       text = outcome.rewrite ?? text;
     }
 
+    // A new request replaces any guide still running; its controls bar covered this chat box.
+    await SaarthiBridge.stopActiveGuidance();
+    if (!mounted) return;
+
     setState(() {
       _messages.add(ChatMessage(isUser: true, text: text));
       _sending = true;

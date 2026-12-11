@@ -233,6 +233,13 @@ class SaarthiHostApiImpl(
                     FloatingOverlayService.stop(context)
                     result.success(true)
                 }
+                "stopActiveGuidance" -> {
+                    // A new request replaces a guide that is still running, so its controls bar
+                    // no longer covers the chat box. Returns false when nothing was running.
+                    val wasActive = FloatingOverlayService.isGuidanceActive
+                    if (wasActive) SaarthiAccessibilityService.instance?.stopGuidance()
+                    result.success(wasActive)
+                }
                 "showFloatingBubble" -> {
                     if (SaarthiAccessibilityService.instance != null || Settings.canDrawOverlays(context)) {
                         FloatingOverlayService.startBubble(context)

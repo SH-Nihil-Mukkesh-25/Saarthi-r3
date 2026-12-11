@@ -171,6 +171,15 @@ class SaarthiBridge {
     } catch (_) {}
   }
 
+  /// Ends a guide that is still running before a new request; no-op when none is.
+  static Future<bool> stopActiveGuidance() async {
+    try {
+      return await _channel.invokeMethod<bool>('stopActiveGuidance') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> showPreparingGuide({
     required String caption,
     required AppLanguage language,
